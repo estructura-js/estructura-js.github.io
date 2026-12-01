@@ -9,6 +9,17 @@
 .dev.vars*
 .env*
 wrangler.jsonc
-README.md
-README.es.md
 tools
+tests
+# Root-level Markdown (READMEs and local notes) documents the repository, not the site.
+/*.md
+# Local tooling and editor folders.
+.claude
+.vscode
+.idea
+node_modules
+package.json
+package-lock.json
+# Parts of the SQLite package the browser never loads: the Node.js build and the TypeScript types.
+extensions/sqlite.frontend/_dependencies/_sqlite/node.mjs
+extensions/sqlite.frontend/_dependencies/_sqlite/index.d.mts

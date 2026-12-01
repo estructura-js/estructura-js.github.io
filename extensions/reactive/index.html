@@ -18,7 +18,7 @@
 	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
 
 	<link href="../../shared/docs.css" rel="stylesheet" />
-	<script src="https://cdn.jsdelivr.net/npm/estructura-js"></script>
+	<script src="../../estructura.umd.js"></script>
 	<script src="../dom/estructura.dom.js"></script>
 	<script src="../events/estructura.events.js"></script>
 	<script src="../../shared/docs.js"></script>
@@ -26,7 +26,7 @@
 	<script>
 		document.addEventListener('DOMContentLoaded', function(){
 			console.log('Estructura Reactive ready.');
-			// Root scoped to the demo so the template does not capture other text on the page (such as this script)
+			// Root scoped to the demo so the template does not capture other text on the page
 			var _reactiveDocument = _reactive(document.querySelector('.docs-demo'), {
 				variables_prefix: '__',
 				variables_postfix: '__'
@@ -53,7 +53,7 @@
 				<a href="../../#get_started">Guide</a>
 				<a href="../../#extensions">Extensions</a>
 				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-				<span class="site-version" title="Core version">v1.23.0</span>
+				<span class="site-version" title="Core version">v1.24.0</span>
 				<a class="site-lang" href="../../es/extensions/reactive/" hreflang="es" lang="es">Español</a>
 			</nav>
 		</div>
@@ -110,7 +110,7 @@
 			<h2 id="docs">Documentation</h2>
 			<div class="padding">
 				<h3 id="initialization">1. Initialization and state</h3>
-				<p>Initialize reactivity by passing any DOM element as the root (usually the view’s container) or <code>document</code>, in which case <code>document.documentElement</code> is used. Templates are compiled and rendered for the first time synchronously when the instance is created. Access the reactive state through the <code>Proxy</code> object returned by the <code>.state()</code> method.</p>
+				<p>Initialize reactivity by passing any DOM element as the root (usually the view’s container) or <code>document</code>, in which case <code>document.documentElement</code> is used. Templates are compiled and rendered for the first time synchronously when the instance is created. The text of <code>&lt;script&gt;</code> and <code>&lt;noscript&gt;</code> elements is not compiled, so a root such as <code>document</code> does not alter the page’s scripts; their attributes and the text of <code>&lt;style&gt;</code> are compiled. Access the reactive state through the <code>Proxy</code> object returned by the <code>.state()</code> method.</p>
 <pre><code>// Initialize reactivity on the document
 var myReactive = _reactive(document.documentElement);
 
@@ -122,7 +122,7 @@ state.myVariable = 'Hello World';
 // The DOM is updated in the next microtask, not on this line
 </code><button aria-live="polite" class="copy">Copy</button></pre>
 				<p><b>Reserved names:</b> <code>on</code>, <code>off</code>, <code>stop</code>, and <code>event</code> are methods of the state and cannot be used as variables: assigning them throws an error. <code>Symbol</code> keys are not supported either.</p>
-				<p><b>Initialization failures:</b> if the root is not a valid node, the configuration is not an object, or a template is invalid (for example, a two-way binding with two variables), <code>_reactive()</code> does not throw the error: it shows it in the console with a delay of up to one second and returns an object without the <code>state()</code> method.</p>
+				<p><b>Initialization failures:</b> if the root is not a valid node, the configuration is not an object, or a template is invalid (for example, a two-way binding with two variables), <code>_reactive()</code> does not throw the error: it shows it in the console at once and returns an object without the <code>state()</code> method. If the invalid template appears after startup (in a node that is added or modified later), the error is thrown from the <code>MutationObserver</code> callback, after it has processed the rest of the changes it received.</p>
 				<p><b>Nested roots:</b> avoid creating an instance inside another instance’s root. The first one to compile a template replaces it with its value, and the other one can no longer find it.</p>
 				<h3 id="advanced_configuration">2. Advanced configuration</h3>
 				<p>The constructor accepts an optional second argument (<code>Object</code>) to configure custom template delimiters and processors for names and expressions.</p>
@@ -161,7 +161,7 @@ state.myVariable = 'Hello World';
 				</ul>
 				<p class="docs-callout docs-callout-warn"><b>Important:</b> the value of an expression is computed only once, when it is registered, through <code>variables_processor</code> (without a processor, it stays empty). It is not recomputed when the variables it uses change: in <code>{{a + b}}</code> or <code>{{user.name}}</code>, modifying <code>state.a</code> or <code>state.user</code> does not update the rendered text. In addition, the processor only sees the values the state has at that moment. To change what an expression shows, assign the new value to its virtual key (<code>variables_processor</code> and the <code>createdVariable</code> event receive it) or, better, compute the value in JavaScript and use a simple variable.</p>
 				<h4 id="one_way_binding">One-way binding</h4>
-				<p>Applies to text nodes and to regular attributes (such as <code>class</code>, <code>src</code>, <code>id</code>, etc.). Supports several variables or expressions in the same text. For the boolean attributes <code>disabled</code>, <code>checked</code>, <code>readonly</code>, <code>required</code>, and <code>selected</code>, a falsy value (or the text <code>'false'</code>) removes the attribute, and any other value adds it. Other boolean attributes (such as <code>hidden</code> or <code>open</code>) are treated as regular attributes: they stay present even if the value is empty.</p>
+				<p>Applies to text nodes and to regular attributes (such as <code>class</code>, <code>src</code>, <code>id</code>, etc.). Supports several variables or expressions in the same text. For the boolean attributes <code>disabled</code>, <code>checked</code>, <code>readonly</code>, <code>required</code>, and <code>selected</code>, a falsy value (or the text <code>'false'</code>) removes the attribute, and any other value adds it. These attributes accept a single variable or expression and no other text: otherwise, a <code>console.warn</code> is emitted and only the first variable is bound. In <code>checked</code>, which is also a two-way binding, more than one variable makes initialization fail instead. Other boolean attributes (such as <code>hidden</code> or <code>open</code>) are treated as regular attributes: they stay present even if the value is empty.</p>
 <pre><code>&lt;!-- Text nodes with identifiers and expressions --&gt;
 &lt;h1&gt;Welcome, {{firstName}} {{lastName}}&lt;/h1&gt;
 &lt;p&gt;Operation: {{1 * 2}}&lt;/p&gt;
@@ -172,7 +172,7 @@ state.myVariable = 'Hello World';
 &lt;button disabled="{{locked}}"&gt;Send&lt;/button&gt;
 </code><button aria-live="polite" class="copy">Copy</button></pre>
 				<h4 id="two_way_binding">Two-way binding</h4>
-				<p>Carries the changes the user makes in the interface into the state, through the root node’s <code>input</code> and <code>change</code> events. Applies to the <code>value</code> attribute (or <code>checked</code> on checkboxes and radio buttons) and to the text of <code>&lt;textarea&gt;</code> elements. In the other direction, every state change is reflected in the control, including a <code>&lt;textarea&gt;</code> that the user has already edited. These bindings support only one variable: with more than one, initialization fails (see <i>Initialization failures</i>).</p>
+				<p>Carries the changes the user makes in the interface into the state, through the root node’s <code>input</code> and <code>change</code> events. Applies to the <code>value</code> attribute (or <code>checked</code> on checkboxes and radio buttons) and to the text of <code>&lt;textarea&gt;</code> elements. In the other direction, every state change is reflected in the control, including a <code>&lt;textarea&gt;</code> that the user has already edited and a value that another listener of the same event assigns (for example, to normalize it). When the user checks a radio button, the browser unchecks the rest of its group without any event, so the variables bound to the <code>checked</code> attribute of those radio buttons (same <code>name</code> and same form, inside the root) are set to <code>false</code>. These bindings support only one variable: with more than one, initialization fails (see <i>Initialization failures</i>).</p>
 <pre><code>&lt;!-- Text input --&gt;
 &lt;input type="text" value="{{myVariable}}"&gt;
 
@@ -209,8 +209,8 @@ state.myVariable = 'Hello World';
 				<p>Every time an interpolated attribute is rendered (except boolean ones), the resulting text goes through <code>_reactive.sanitize(value, ctx)</code> before it is written, where <code>ctx</code> is <code>{ type: 'attribute', name, element, variable }</code>. The function returns the value that is finally written (which is also the value the <code>beforeMutateVariable</code>/<code>afterMutateVariable</code> events receive). Text nodes do not go through it.</p>
 				<p><b>What is filtered by default:</b></p>
 				<ul>
-					<li>In URL attributes (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>xlink:href</code>, <code>poster</code>, <code>cite</code>, <code>background</code>), the <code>javascript:</code> and <code>vbscript:</code> schemes are neutralized: <code>''</code> is written and a <code>console.warn</code> is emitted.</li>
-					<li><code>data:</code> is allowed only in <code>src</code> and <code>poster</code>, and only for <code>data:image/</code>, <code>data:video/</code>, or <code>data:audio/</code>; otherwise, it is neutralized in the same way.</li>
+					<li>In URL attributes (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>xlink:href</code>, <code>poster</code>, <code>cite</code>, <code>background</code>, and <code>data</code> in <code>&lt;object&gt;</code>), the <code>javascript:</code> and <code>vbscript:</code> schemes are neutralized: <code>''</code> is written and a <code>console.warn</code> is emitted.</li>
+					<li><code>data:</code> is allowed only in <code>src</code> and <code>poster</code>, and only for <code>data:image/</code>, <code>data:video/</code>, or <code>data:audio/</code>; otherwise, it is neutralized in the same way. In <code>&lt;iframe&gt;</code>, <code>&lt;frame&gt;</code>, <code>&lt;embed&gt;</code>, and <code>&lt;object&gt;</code> no <code>data:</code> URL is allowed, not even an image one: these elements load it as a full document, where an SVG image runs its scripts.</li>
 					<li>To compare the scheme (without changing the value that is written), spaces and control characters are removed and the text is lowercased, since browsers accept variants such as <code>java\tscript:</code>.</li>
 					<li>Any interpolated attribute whose name starts with <code>on</code> (case-insensitive) is blocked, whether or not it is an event handler, such as <code>onclick="{{action}}"</code>: <code>''</code> is written and a <code>console.warn</code> is emitted. The only exceptions are attributes that match a boolean property of the element (native elements have none that starts with <code>on</code>; it can happen with custom elements).</li>
 				</ul>
@@ -242,7 +242,7 @@ var trusted = _reactive(document.getElementById('panel'), { sanitizer: false });
 				<div class="features">
 				<p><strong>Asynchronous updates in microtasks:</strong> assignments to the state do not update the DOM immediately. They are batched and applied together in a microtask (<code>Promise.resolve().then</code>), so after <code>state.x = 1</code> the DOM has not changed yet. To read the updated DOM, wait for a microtask (for example, <code>await Promise.resolve()</code> inside an <code>async</code> function). Assigning a variable the value it already has does not trigger an update.</p>
 				<p><strong>Synchronous initial compilation:</strong> when the instance is created (or when <code>state.on()</code> is called), templates are compiled and rendered in the same step.</p>
-				<p><strong>MutationObserver:</strong> detects nodes and attributes added, removed, or modified inside the root node, registers new templates, and removes deleted nodes from the registry. Nodes added after startup are registered, but they are not rendered until one of their variables next changes. Before a node is updated, the library checks whether it is still connected (<code>.isConnected</code>); disconnected nodes are removed from the registry instead of being updated.</p>
+				<p><strong>MutationObserver:</strong> detects nodes and attributes added, removed, or modified inside the root node, registers new templates, and removes deleted nodes from the registry. Nodes added after startup are registered, but they are not rendered until one of their variables next changes. A node moved inside the root (removed and inserted again in the same synchronous code, as <code>appendChild()</code> and <code>insertBefore()</code> do with a node that is already in the DOM) keeps its bindings. A node that is removed and inserted again later (for example, after an <code>await</code>) loses them: its templates are already rendered and no longer contain the delimiters. Before a node is updated, the library checks whether it is still connected (<code>.isConnected</code>); disconnected nodes are removed from the registry instead of being updated.</p>
 				<p><strong>Memory:</strong> the library uses <code>WeakMap</code> to associate templates and registrations with nodes, so nodes removed from the registry can be freed.</p>
 				</div>
 			</div>

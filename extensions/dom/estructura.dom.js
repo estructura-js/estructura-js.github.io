@@ -20,21 +20,83 @@ For commercial licensing, please visit one of the following:
 - https://okzgn.github.io/#contact
 */
 
-(function (global, factory) {
+(function (root, factory) {
 	'use strict';
+	// The global is created in every environment; require() and AMD also get it.
+	// "root" is looked up by name first (see the call below): "this" is undefined in an ES module or a strict function.
+	var api = factory(root);
+	root._dom = api;
 	if(typeof exports === 'object' && typeof module !== 'undefined'){
-		module.exports = factory();
+		module.exports = api;
 	}
 	else if(typeof define === 'function' && define.amd){
-		define(factory);
+		define(function () { return api; });
 	}
-	else {
-		global._dom = factory();
-	}
-}(this, function () {
+}(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : this, function (root) {
     'use strict';
 
+    // The core is read from the global object, which require(), AMD and ES modules do not see as a variable
+    var _e = root._e;
+    if(typeof _e !== 'function'){
+        throw new Error('_dom: load the Estructura core first as a global ("_e"): UMD <script>, or assign globalThis._e = _e after importing it.');
+    }
+
+    // _e.instance(name) returns this same instance to any script. The options the extension relies on are set again
+    // (an instance created earlier with other values is corrected, with a warning), and .config() is wrapped so that
+    // it cannot change them: those are ignored with a warning and the rest go to the core, which validates them.
+    // Without arguments it still returns a copy of the options.
+    function _lock_options(instance, name, fixed) {
+        var has_own = Object.prototype.hasOwnProperty, core_config = instance.config, restored;
+
+        // The fixed options that "options" sets to another value, as 'name: "fixed value"'
+        function differences(options) {
+            var list = [];
+            for(var option in fixed){
+                if(has_own.call(fixed, option) && has_own.call(options, option) && options[option] !== fixed[option]){
+                    list.push(option + ': "' + fixed[option] + '"');
+                }
+            }
+            return list.join(', ');
+        }
+
+        function warn(text) {
+            if(typeof console !== 'undefined' && console.warn){
+                console.warn('_' + name + ': ' + text);
+            }
+        }
+
+        restored = differences(core_config());
+        if(restored){
+            warn('the instance "' + name + '" already existed with other options; restored what the extension needs (' + restored + ').');
+            core_config(fixed);
+        }
+
+        instance.config = function (options) {
+            var ignored, rest, option;
+            if(arguments.length === 0){
+                return core_config();
+            }
+            // Anything other than a plain object goes to the core, which reports it and changes nothing
+            if(Object.prototype.toString.call(options) === '[object Object]'){
+                ignored = differences(options);
+                rest = {};
+                for(option in options){
+                    if(has_own.call(options, option) && !has_own.call(fixed, option)){
+                        rest[option] = options[option];
+                    }
+                }
+                if(ignored){
+                    warn('.config() cannot change what the extension needs (' + ignored + '); those options were ignored.');
+                }
+                options = rest;
+            }
+            core_config(options);
+            return instance;
+        };
+    }
+
     var _dom = _e.instance('dom');
+    _lock_options(_dom, 'dom', { args: 'array', handlers: 'hidden', collision: 'general' });
     _dom.subtype('browser-dom');
 
     // The core "browser-dom" map lists element constructors by name; any other element
@@ -128,14 +190,16 @@ For commercial licensing, please visit one of the following:
     };
 
     var _property_transform = {
-        style: _camel_case_one_level_properties('style'),
-        dataset: _camel_case_one_level_properties('dataset')
+        style: _camel_case_one_level_properties('style', _clean_style),
+        dataset: _camel_case_one_level_properties('dataset', _clean_dataset)
     };
 
     var _get_functions = {
         style: function (property, value, previousValue, object) {
             if(this.nodeType === 1 && previousValue === ''){
-                return window.getComputedStyle(this)[property];
+                // Old Gecko versions return null for elements inside a hidden <iframe>
+                var computed = window.getComputedStyle(this);
+                return computed ? computed[property] : previousValue;
             }
             return previousValue;
         },
@@ -148,8 +212,18 @@ For commercial licensing, please visit one of the following:
         return property.replace(/-([a-z])/g, function (found, first_letter) { return first_letter.toUpperCase(); });
     }
 
+    // Same rule as HTMLElement.dataset (DOMStringMap): only the "data-" prefix is removed, and every dash
+    // followed by a lowercase letter becomes that letter in uppercase ("data-a--b" is dataset["a-B"]).
     function _clean_dataset(property) {
-        return property.replace(/^data\-/, '').replace(/\-+/g, '-').replace(/^\-+|\-+$/g, '');
+        return property.replace(/^data\-/, '');
+    }
+
+    // CSS names in kebab-case do not depend on case, and the leading dash of a vendor prefix is kept,
+    // so "-moz-orient" becomes "MozOrient" and "-webkit-line-clamp" "WebkitLineClamp"
+    // (Internet Explorer names "-ms-" properties with a lowercase prefix: "msTransform").
+    function _clean_style(property) {
+        if(property.indexOf('-') === -1){ return property; }
+        return property.toLowerCase().replace(/\-+/g, '-').replace(/\-+$/, '').replace(/^\-ms\-/, 'ms-');
     }
 
     function _clean_property(property) {
@@ -157,7 +231,7 @@ For commercial licensing, please visit one of the following:
         return property.replace(/\s+/g, '').replace(/^\.+|\.+$/g, '');
     }
 
-    function _camel_case_one_level_properties(name) {
+    function _camel_case_one_level_properties(name, clean_fn) {
         return function (property_parts) {
             if(property_parts.length > 2){
                 var error = new Error('"' + property_parts.slice(1).join('.') + '"');
@@ -172,7 +246,7 @@ For commercial licensing, please visit one of the following:
             }
 
             var original_property = property_parts[1];
-            property_parts[1] = _clean_dataset(property_parts[1]);
+            property_parts[1] = clean_fn(property_parts[1]);
             if(!property_parts[1]){
                 var error = new Error('resulting an empty string');
                 error.name = '"' + original_property + '" property';
@@ -232,7 +306,12 @@ For commercial licensing, please visit one of the following:
 
         var last_key = keys[keys.length - 1];
         if(is_set && !_unsanitized_prefixes[keys[0]] && typeof _dom.sanitize === 'function'){
-            value = _dom.sanitize(value, { type: 'property', name: last_key, element: object });
+            // "target" is the object that receives the value and "path" the full route, so nested
+            // writes ("href.baseVal", "attributes.href.value") can be checked by what they really change.
+            var sanitized = _dom.sanitize(value, { type: 'property', name: last_key, element: object, target: current, path: keys.slice() });
+            // A blocked URL becomes "", and writing "" to a location reloads the page: leave it untouched.
+            if(sanitized === '' && value !== null && value !== undefined && String(value) !== '' && _is_location_target(current, last_key)){ return; }
+            value = sanitized;
         }
 
         var args = [last_key, value, current[last_key], current];
@@ -258,18 +337,43 @@ For commercial licensing, please visit one of the following:
 
     var
     _unsanitized_prefixes = { style: true, dataset: true },
-    _url_properties = { href: true, src: true, action: true, formaction: true, 'xlink:href': true, poster: true, cite: true, background: true },
-    _data_url_properties = { src: true, poster: true };
+    _url_properties = { href: true, src: true, action: true, formaction: true, 'xlink:href': true, poster: true, cite: true, background: true, location: true },
+    _data_url_properties = { src: true, poster: true },
+    // These elements load their URL as a full document (an SVG image runs its scripts there): no "data:" URL is safe.
+    _frame_tags = { iframe: true, frame: true, embed: true, object: true };
+
+    // A Location object, or a "location" property (window.location, document.location)
+    function _is_location_target(object, key) {
+        return key === 'location' || (!!object && typeof object.assign === 'function' && typeof object.reload === 'function' && typeof object.replace === 'function');
+    }
 
     function _sanitize(value, ctx) {
         if(value === null || value === undefined || !ctx || typeof ctx.name !== 'string'){ return value; }
 
-        var name = ctx.name.toLowerCase();
-        if(!_url_properties[name]){ return value; }
+        var
+        name = ctx.name.toLowerCase(),
+        target = ctx.target || ctx.element,
+        path = ctx.path;
+
+        // Nested paths write the URL through another object: check the attribute they really change.
+        if(path && path.length > 1){
+            // SVG links: "href.baseVal" (SVGAnimatedString)
+            if(name === 'baseval'){ name = String(path[path.length - 2]).toLowerCase(); }
+            // "attributes.href.value" (Attr)
+            else if(name === 'value' && target && target.nodeType === 2 && typeof target.name === 'string'){
+                name = target.name.toLowerCase();
+                target = target.ownerElement || ctx.element;
+            }
+        }
+
+        var tag = target && typeof target.tagName === 'string' ? target.tagName.toLowerCase() : '';
+        // "data" is a URL only in <object>; elsewhere it is plain text (Text.data, custom attributes).
+        if(!_url_properties[name] && !(name === 'data' && tag === 'object')){ return value; }
 
         // Browsers ignore spaces and control characters inside the scheme ("java\tscript:").
         var url = String(value).replace(/[\x00-\x20\x7f-\x9f]+/g, '').toLowerCase();
-        if(/^(javascript|vbscript):/.test(url) || (/^data:/.test(url) && !(_data_url_properties[name] && /^data:(image|video|audio)\//.test(url)))){
+        var media_data_url = _data_url_properties[name] && !_frame_tags[tag] && /^data:(image|video|audio)\//.test(url);
+        if(/^(javascript|vbscript):/.test(url) || (/^data:/.test(url) && !media_data_url)){
             console.warn('Estructura DOM: unsafe URL blocked in "' + ctx.name + '".', ctx.element);
             return '';
         }

@@ -1,0 +1,24 @@
+# Cross-origin isolation (COOP + COEP) for the SQLite Frontend pages: their live demo needs SharedArrayBuffer
+# to keep the database in OPFS. The rules cover each page, its Worker script and the nested OPFS Worker.
+# A header set by two matching rules is joined with a comma, which would make it invalid: the rule for the
+# directory URL first removes (!) what the splat rule may already have added to it.
+
+/extensions/sqlite.frontend/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+/extensions/sqlite.frontend/
+  ! Cross-Origin-Opener-Policy
+  ! Cross-Origin-Embedder-Policy
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+/es/extensions/sqlite.frontend/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+/es/extensions/sqlite.frontend/
+  ! Cross-Origin-Opener-Policy
+  ! Cross-Origin-Embedder-Policy
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp

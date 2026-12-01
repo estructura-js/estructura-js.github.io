@@ -245,6 +245,10 @@
   Docs.Highlight = {
     CSS: 'https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/styles/stackoverflow-dark.min.css',
     JS: 'https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js',
+    /* Subresource Integrity of those exact files: update both hashes when the version changes
+       (curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A) */
+    CSS_SRI: 'sha384-iL+x+BroCyHm/p2c6sMA9umXhdCWp2cKe4QUjPeMzHgwXAk+ZxHyIGP3NZTZensU',
+    JS_SRI: 'sha384-RH2xi4eIQ/gjtbs9fUXM68sLSi99C7ZWBRX1vDrVv6GQXRibxXLbwO2NGZB74MbU',
     loaded: false,
     init: function () {
       if (this.loaded) return;
@@ -252,9 +256,13 @@
       var link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = this.CSS;
+      link.integrity = this.CSS_SRI;
+      link.crossOrigin = 'anonymous';
       document.body.appendChild(link);
       var script = document.createElement('script');
       script.src = this.JS;
+      script.integrity = this.JS_SRI;
+      script.crossOrigin = 'anonymous';
       script.onload = function () {
         try { if (global.hljs) global.hljs.highlightAll(); } catch (e) {}
         /* Once the language has been detected, refine the code block labels */
@@ -619,23 +627,29 @@
     }
   };
 
+  /* Each part starts on its own: one that fails (an old browser, a missing element) does not stop the rest */
+  function start(name, fn) {
+    try { fn(); }
+    catch (e) { if (global.console && global.console.warn) global.console.warn('Docs.' + name + ':', e); }
+  }
+
   Docs.init = function (root) {
-    Docs.Demo.init();
-    Docs.Highlight.init();
-    Docs.Tabs.init(root);
-    Docs.Toggle.init(root);
-    Docs.Copy.init(root);
-    Docs.CodeBars.init(root);
-    Docs.Skip.init();
-    Docs.TOC.init();
-    Docs.Anchors.init();
-    Docs.Pager.init();
-    Docs.Links.init();
-    Docs.Lang.init();
-    Docs.SiteCurrent.init();
-    Docs.Nav.init();
-    Docs.NavCurrent.init();
-    Docs.Scroll.init();
+    start('Demo', function () { Docs.Demo.init(); });
+    start('Highlight', function () { Docs.Highlight.init(); });
+    start('Tabs', function () { Docs.Tabs.init(root); });
+    start('Toggle', function () { Docs.Toggle.init(root); });
+    start('Copy', function () { Docs.Copy.init(root); });
+    start('CodeBars', function () { Docs.CodeBars.init(root); });
+    start('Skip', function () { Docs.Skip.init(); });
+    start('TOC', function () { Docs.TOC.init(); });
+    start('Anchors', function () { Docs.Anchors.init(); });
+    start('Pager', function () { Docs.Pager.init(); });
+    start('Links', function () { Docs.Links.init(); });
+    start('Lang', function () { Docs.Lang.init(); });
+    start('SiteCurrent', function () { Docs.SiteCurrent.init(); });
+    start('Nav', function () { Docs.Nav.init(); });
+    start('NavCurrent', function () { Docs.NavCurrent.init(); });
+    start('Scroll', function () { Docs.Scroll.init(); });
   };
 
   function ready(fn) {

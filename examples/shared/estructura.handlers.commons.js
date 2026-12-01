@@ -4,6 +4,9 @@
   var
     _generic_token = '********',
     _sessStore = window[atob('c2Vzc2lvblN0b3JhZ2U=')],
+    // The session is kept under a fixed key and lasts 3 hours from the moment it is saved (data.timestamp)
+    _sessName = btoa('handlers.commons.session'),
+    _sessTtl = 3 * 60 * 60 * 1000,
     _grlConnState = false,
     _es = /^es\b/i.test(document.documentElement.lang),
     _required_sess_fields = {
@@ -38,6 +41,12 @@
       return str + str2;
 	}
 
+  // Folder of the page, where the routes and the requests of the forms start: "/app/index.html" gives "/app/", as
+  // "/app/" does (GitHub Pages and local servers also serve a page by its file name)
+  function basePath(){
+    return window.location.pathname.replace(/[^\/]*\.html?$/i, '');
+  }
+
 	function hashCode(str, seed) {
       var hash = typeof seed === 'number' ? seed : 5381;
       for (var i = 0; i < str.length; i++) {
@@ -46,86 +55,86 @@
       return hash >>> 0;
   }
 
-	function roundSessName(){
-      var hourMs = 60 * 60 * 1000;
-      var interval = hourMs;
-      return Math.floor((new Date).getTime() / hourMs) * hourMs;
-	}
+  // Base64 of the JSON text. btoa() only takes characters up to U+00FF: the others are written as \uXXXX escapes,
+  // which JSON.parse() reads back as the same characters after atob()
+  function b64json(data){
+    return btoa(JSON.stringify(data).replace(/[^\x00-\xff]/g, function (character) {
+      return '\\u' + ('000' + character.charCodeAt(0).toString(16)).slice(-4);
+    }));
+  }
 
-	function b64json(data){
-	    return btoa(JSON.stringify(data));
-	}
+  function saveSess(data){
+    try {
+      if(!data || typeof data !== 'object'){
+        throw new Error('Unsupported session data.');
+      }
 
-	function saveSess(data){
-		try {
-		  if(!data || typeof data !== 'object'){
-		    throw new Error('Unsupported session data.');
-		  }
+      data.timestamp = new Date().getTime();
 
-		  data.timestamp = new Date().getTime();
+      var sessContent = b64json(data);
 
-      var
-        sessName = roundSessName(),
-        sessContent = b64json(data);
+      data.checksum = hashCode(sessContent);
+      sessContent = b64json(data);
 
-		  data.checksum = hashCode(sessContent, sessName);
-		  sessContent = b64json(data);
-
-		  _sessStore.setItem(btoa(sessName), sessContent);
+      _sessStore.setItem(_sessName, sessContent);
     }
     catch(e){
       e.name = 'saveSess';
       throw e;
     }
-	}
+  }
 
-	function lastSess(data, required){
+  // The saved session if it has the required fields (the keys of an object or the items of an array) and is less than
+  // 3 hours old; an expired session is removed from the store, as data.del() does
+  function lastSess(data, required){
     try {
-      var
-        sessName = roundSessName(),
-        _sessName = btoa(sessName);
-
       data = _sessStore.getItem(_sessName);
 
-  		if (!data) {
+      if (!data) {
         throw new Error('Session not found or expired.');
       }
 
-  		data = atob(data);
+      data = atob(data);
       data = JSON.parse(data);
 
-  	  if (!data.checksum || !data.timestamp) {
-  			throw new Error('Unsupported session data.');
-  		}
+      if (!data.checksum || !data.timestamp) {
+        throw new Error('Unsupported session data.');
+      }
 
-  		if (required) {
-  		  var i = required.length;
-  		  while(i--){
-  				if(typeof data[required[i]] === 'undefined'){
-  				  throw new Error('"' + required[i] + '" required.');
-  				}
-  		  }
-  		}
+      if (required) {
+        var fields = Array.isArray(required) ? required : Object.keys(required);
+        for (var i = 0; i < fields.length; i++) {
+          if (typeof data[fields[i]] === 'undefined') {
+            throw new Error('"' + fields[i] + '" required.');
+          }
+        }
+      }
 
-  		var checksum = Number(data.checksum);
-  		delete data.checksum;
+      var checksum = Number(data.checksum);
+      delete data.checksum;
 
-  		if (hashCode(b64json(data), sessName) == checksum) {
-  		  console.log('lastSess checksum checked:', checksum);
-  		  data.name = _sessName;
-  		  data.del = function(){
-  				_sessStore.removeItem(_sessName);
-  		  };
-  		  return data;
-  		}
-	  }
+      if (hashCode(b64json(data)) == checksum) {
+        var age = new Date().getTime() - data.timestamp;
+        if (!(age >= 0 && age < _sessTtl)) {
+          _sessStore.removeItem(_sessName);
+          throw new Error('Session expired.');
+        }
+
+        console.log('lastSess checksum checked:', checksum);
+        data.name = _sessName;
+        data.del = function(){
+          _sessStore.removeItem(_sessName);
+        };
+        return data;
+      }
+    }
     catch(e){
-		  e.name = 'lastSess';
-			throw e;
+      e.name = 'lastSess';
+      throw e;
     }
 
-	  return false;
-	}
+    return false;
+  }
 
   var _e_handlers = {
     hideAccordions: function (event) {
@@ -166,8 +175,7 @@
         formConnect = this.connect;
 
       if (!/\s*(http\:\/\/|https\:\/\/)/.test(formDataTarget)) {
-        var _pathname = window.location.pathname;
-        formDataTarget = concatUri(_pathname, formDataTarget);
+        formDataTarget = concatUri(basePath(), formDataTarget);
       }
 
       try {
@@ -208,7 +216,8 @@
             formConnect('success', r[formId]);
           }
           catch (e) {
-            if (typeof r.error !== 'undefined') {
+            // r is what JSON.parse() returned (null, for example), or the response text if it was not JSON
+            if (r && typeof r === 'object' && typeof r.error !== 'undefined') {
               e.message = 'forms: ' + r.error;
             }
 
@@ -228,7 +237,7 @@
 
     notification: function (event) {
       if (!this.initialElement || !this.liveElement) {
-        throw new Error(_e_handler_id_required);
+        throw new Error('notification: "data-e-handler-id" required.');
       }
 
       var _element = _dom(this.initialElement);
@@ -297,7 +306,10 @@
     },
 
     routesStart: function () {
-      var _id = this.initialElement.dataset.eHandlerId;
+      var
+        _id = this.initialElement.dataset.eHandlerId,
+        _currentRouteStr = 'data-e-current-route';
+
       if (!this.liveElement.isConnected) {
         throw new Error('routesStart: "' + _id + '" Node is disconnected from DOM.');
       }
@@ -308,13 +320,12 @@
             click: false,
             dispatch: false
           }),
-          base: window.location.pathname
+          base: basePath()
         };
 
         console.log('routesStart base:', this.config.base);
         _routing.base(this.config.base);
 
-        var _currentRouteStr = 'data-e-current-route';
         var _currentRoute = this.liveElement.querySelector('[' + _currentRouteStr + ']');
         if (!_currentRoute || !_currentRoute.dataset.eHandlerRoute) {
           throw new Error('routesStart: "' + _currentRouteStr + '" not found.');

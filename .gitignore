@@ -5,3 +5,5 @@
 .env*
 !.env.example
 tools
+# Claude Code local settings
+.claude/

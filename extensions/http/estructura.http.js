@@ -20,21 +20,85 @@ For commercial licensing, please visit one of the following:
 - https://okzgn.github.io/#contact
 */
 
-(function (global, factory) {
+(function (root, factory) {
   'use strict';
+  // The global is created in every environment (Components reads it from there); require() and AMD also get it.
+  // "root" is looked up by name first (see the call below): "this" is undefined in an ES module or a strict function.
+  var api = factory(root);
+  root._http = api;
   if (typeof exports === 'object' && typeof module !== 'undefined') {
-    module.exports = factory();
+    module.exports = api;
   }
   else if (typeof define === 'function' && define.amd) {
-    define(factory);
+    define(function () { return api; });
   }
-  else {
-    global._http = factory();
-  }
-}(this, function () {
+}(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : this, function (root) {
   "use strict";
 
+  // The core is read from the global object, which require(), AMD and ES modules do not see as a variable
+  var _e = root._e;
+  if (typeof _e !== 'function') {
+    throw new Error('_http: load the Estructura core first as a global ("_e"): UMD <script>, or assign globalThis._e = _e after importing it.');
+  }
+
+  // _e.instance(name) returns this same instance to any script. The options the extension relies on are set again
+  // (an instance created earlier with other values is corrected, with a warning), and .config() is wrapped so that
+  // it cannot change them: those are ignored with a warning and the rest go to the core, which validates them.
+  // Without arguments it still returns a copy of the options.
+  function _lock_options(instance, name, fixed) {
+    var has_own = Object.prototype.hasOwnProperty, core_config = instance.config, restored;
+
+    // The fixed options that "options" sets to another value, as 'name: "fixed value"'
+    function differences(options) {
+      var list = [];
+      for (var option in fixed) {
+        if (has_own.call(fixed, option) && has_own.call(options, option) && options[option] !== fixed[option]) {
+          list.push(option + ': "' + fixed[option] + '"');
+        }
+      }
+      return list.join(', ');
+    }
+
+    function warn(text) {
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('_' + name + ': ' + text);
+      }
+    }
+
+    restored = differences(core_config());
+    if (restored) {
+      warn('the instance "' + name + '" already existed with other options; restored what the extension needs (' + restored + ').');
+      core_config(fixed);
+    }
+
+    instance.config = function (options) {
+      var ignored, rest, option;
+      if (arguments.length === 0) {
+        return core_config();
+      }
+      // Anything other than a plain object goes to the core, which reports it and changes nothing
+      if (Object.prototype.toString.call(options) === '[object Object]') {
+        ignored = differences(options);
+        rest = {};
+        for (option in options) {
+          if (has_own.call(options, option) && !has_own.call(fixed, option)) {
+            rest[option] = options[option];
+          }
+        }
+        if (ignored) {
+          warn('.config() cannot change what the extension needs (' + ignored + '); those options were ignored.');
+        }
+        options = rest;
+      }
+      core_config(options);
+      return instance;
+    };
+  }
+
   var _http = _e.instance('http');
+  // "errors" is fixed too: Components calls _http() and expects a request that cannot start (an invalid URL) to be
+  // reported to the console, not thrown; with "throw" the exception would stop _components.scan() halfway
+  _lock_options(_http, 'http', { args: 'array', handlers: 'hidden', collision: 'general', errors: 'console' });
 
   // Works with prototype-less header maps (Object.create(null))
   var has_own_prop = Object.prototype.hasOwnProperty;
@@ -88,7 +152,17 @@ For commercial licensing, please visit one of the following:
       }
       name = lines[i].slice(0, index).replace(/^\s+|\s+$/g, '').toLowerCase();
       value = lines[i].slice(index + 1).replace(/^\s+|\s+$/g, '');
-      result[name] = result.hasOwnProperty(name) ? result[name] + ', ' + value : value;
+      if (has_own_prop.call(result, name)) {
+        value = result[name] + ', ' + value;
+      }
+      // Assigning "__proto__" would call the inherited setter and drop the header: define it as an own property
+      if (name === '__proto__' && Object.defineProperty) {
+        try {
+          Object.defineProperty(result, name, { value: value, writable: true, enumerable: true, configurable: true });
+          continue;
+        } catch (e) {}
+      }
+      result[name] = value;
     }
     return result;
   }
@@ -112,9 +186,11 @@ For commercial licensing, please visit one of the following:
       url = options.url,
       timeout = options.timeout || 0,
       headers = options.headers || {},
-      data = options.data !== undefined ? options.data : null,
-      // GET/HEAD send no body: no JSON serialization nor Content-Type (which would force a CORS preflight)
-      json_body = !/^(GET|HEAD)$/i.test(method) && is_json_body(data),
+      // GET/HEAD send no body: "data" is not even handed to send(), which converts it to text before ignoring it
+      // (an object without prototype would throw there); no JSON serialization nor Content-Type (CORS preflight)
+      no_body = /^(GET|HEAD)$/i.test(method),
+      data = (!no_body && options.data !== undefined) ? options.data : null,
+      json_body = !no_body && is_json_body(data),
       // Single final outcome: success | error | timeout | abort.
       settled = false,
       failure = null,
@@ -130,11 +206,15 @@ For commercial licensing, please visit one of the following:
       console.warn('_http: "onReadyStateChange" has been defined in conjunction with granular response callbacks ("onSuccess", "onError", or "onHeadersReceived"). Ensure that conflicting executions do not occur.');
     }
 
+    // Some old engines (IE9) throw when reading "status" before a response or after abort(): it is 0 then
+    function read_status() {
+      try { return xhr.status; } catch (e) { return 0; }
+    }
+
     function fail(type, message) {
       var error = new Error(message);
       error.type = type;
-      // Some old engines (IE9) throw when reading "status" after abort()
-      try { error.status = xhr.status; } catch (e) { error.status = 0; }
+      error.status = read_status();
       error.xhr = xhr;
       return error;
     }
@@ -146,7 +226,7 @@ For commercial licensing, please visit one of the following:
     function take_snapshot() {
       snapshot = {
         text: xhr.responseText,
-        status: xhr.status,
+        status: read_status(),
         content_type: xhr.getResponseHeader('Content-Type'),
         raw_headers: xhr.getAllResponseHeaders()
       };
@@ -234,10 +314,10 @@ For commercial licensing, please visit one of the following:
     xhr.onabort = on_abort;
 
     xhr.onreadystatechange = function () {
-      var body, error;
+      var body, error, status = read_status();
 
       if (options.onReadyStateChange) {
-        options.onReadyStateChange(xhr.readyState, xhr.status, xhr);
+        options.onReadyStateChange(xhr.readyState, status, xhr);
       }
 
       if (xhr.readyState === 2) { // HEADERS_RECEIVED
@@ -245,7 +325,7 @@ For commercial licensing, please visit one of the following:
           options.onHeadersReceived(xhr.getAllResponseHeaders(), xhr);
         }
       } else if (xhr.readyState === 4 && !settled) { // DONE
-        if (xhr.status >= 200 && xhr.status < 300) {
+        if (status >= 200 && status < 300) {
           body = xhr.responseText;
           if (options.responseType === 'json') {
             try {
@@ -263,8 +343,8 @@ For commercial licensing, please visit one of the following:
           if (settle(null) && options.onSuccess) {
             options.onSuccess(body, xhr);
           }
-        } else if (xhr.status > 0) {
-          error = fail('http', 'HTTP request failed with status ' + xhr.status + ' at ' + url);
+        } else if (status > 0) {
+          error = fail('http', 'HTTP request failed with status ' + status + ' at ' + url);
           if (settle(error) && options.onError) {
             options.onError(error, xhr);
           }

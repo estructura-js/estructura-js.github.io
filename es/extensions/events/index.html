@@ -18,7 +18,7 @@
 	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
 
 	<link href="../../../shared/docs.css" rel="stylesheet" />
-	<script src="https://cdn.jsdelivr.net/npm/estructura-js"></script>
+	<script src="../../../estructura.umd.js"></script>
 	<script src="../../../extensions/dom/estructura.dom.js"></script>
 	<script src="../../../extensions/events/estructura.events.js"></script>
 	<script src="../../../shared/docs.js"></script>
@@ -50,7 +50,7 @@
 				<a href="../../#get_started">Guía</a>
 				<a href="../../#extensions">Extensiones</a>
 				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-				<span class="site-version" title="Versión del núcleo">v1.23.0</span>
+				<span class="site-version" title="Versión del núcleo">v1.24.0</span>
 				<a class="site-lang" href="../../../extensions/events/" hreflang="en" lang="en">English</a>
 			</nav>
 		</div>
@@ -122,9 +122,9 @@
 				<p><b><code>event</code></b> (<code>String</code>):</p>
 				<p>Nombre del evento. Opcionalmente puede incluir un namespace tras un punto para identificar el registro (ver <a href="#namespaces">Namespaces</a>). Se pueden indicar varios eventos en la misma cadena, separados por comas o espacios: <code>'click, keyup.ns'</code>.</p>
 				<ul>
-					<li>Los nombres de evento se pasan a minúsculas (salvo <code>DOMContentLoaded</code>). Por eso un evento propio con mayúsculas que se despache con <code>dispatchEvent</code> (por ejemplo, <code>'miEvento'</code>) no llega a los callbacks: use nombres en minúsculas.</li>
-					<li>El prefijo <code>on</code> se elimina (<code>'onclick'</code> equivale a <code>'click'</code> y <code>'onfocusin'</code> a <code>'focusin'</code>), salvo en eventos cuyo nombre real empieza por «on»: <code>'online'</code>, o cualquier nombre cuyo manejador <code>'on' + nombre</code> exista en el objetivo.</li>
-					<li>Si la cadena, quitando los separadores del inicio y del final, tiene menos de 2 caracteres (por ejemplo, <code>'x'</code>), la llamada se ignora. Una cadena vacía (<code>''</code>), en cambio, equivale a no indicar <code>event</code> (salvo al registrar: <code>.on('', fn)</code> se ignora sin aviso en la consola).</li>
+					<li>Los nombres de evento se pasan a minúsculas, salvo los nombres nativos con mayúsculas, que las conservan se escriban como se escriban (<code>'webkittransitionend'</code> es <code>'webkitTransitionEnd'</code>): <code>DOMContentLoaded</code>, <code>DOMMouseScroll</code>, <code>MozMousePixelScroll</code>, <code>DOMActivate</code>, <code>DOMFocusIn</code>, <code>DOMFocusOut</code>, <code>webkitTransitionEnd</code>, <code>webkitAnimationStart</code>, <code>webkitAnimationIteration</code>, <code>webkitAnimationEnd</code>, <code>MSPointerDown</code>, <code>MSPointerUp</code>, <code>MSPointerMove</code>, <code>MSPointerOver</code>, <code>MSPointerOut</code>, <code>MSPointerCancel</code>, <code>MSGestureEnd</code>, <code>beginEvent</code>, <code>endEvent</code> y <code>repeatEvent</code>. Por eso un evento propio con mayúsculas que se despache con <code>dispatchEvent</code> (por ejemplo, <code>'miEvento'</code>) no llega a los callbacks: use nombres en minúsculas.</li>
+					<li>El prefijo <code>on</code> se elimina (<code>'onclick'</code> equivale a <code>'click'</code> y <code>'onfocusin'</code> a <code>'focusin'</code>), salvo en eventos cuyo nombre real empieza por «on»: <code>'online'</code>, o cualquier nombre cuyo manejador <code>'on' + nombre</code> exista en el objetivo. Por eso un evento propio no debe empezar por «on»: <code>'onboarding'</code> se registra como <code>'boarding'</code>, y no recibe los eventos despachados como <code>'onboarding'</code>.</li>
+					<li>Si la cadena, quitando los separadores del inicio y del final, tiene menos de 2 caracteres (por ejemplo, <code>'x'</code>), la llamada se ignora. Una cadena vacía (<code>''</code>), <code>null</code> o <code>undefined</code>, en cambio, equivalen a no indicar <code>event</code>, también cuando les sigue <code>config</code>: <code>.on('', { resume: true })</code> es lo mismo que <code>.on({ resume: true })</code> (salvo al registrar: <code>.on('', fn)</code> se ignora sin aviso en la consola).</li>
 				</ul>
 				<p><b><code>fn</code></b> (<code>Function</code>):</p>
 				<p>Callback vinculado al evento; recibe como primer argumento el objeto <code>Event</code>, y <code>this</code> es el objetivo. Si se omite, <code>.on()</code> dispara manualmente los callbacks registrados (ver <a href="#trigger">Ejecución manual</a>).</p>
@@ -132,7 +132,7 @@
 				<p><b>Configuración general:</b></p>
 				<ul>
 					<li><code>overwrite</code>: si es <code>true</code>, reemplaza los callbacks previos de ese mismo evento, namespace y modo por el nuevo.</li>
-					<li><code>resume</code>: si es <code>true</code> (en un disparo manual, sin <code>fn</code>), reactiva los eventos pausados que coincidan, sin ejecutarlos.</li>
+					<li><code>resume</code>: si es <code>true</code> (en un disparo manual, sin <code>fn</code>), reactiva los eventos pausados que coincidan, sin ejecutarlos. Al registrar (con <code>fn</code>) no tiene efecto, ni tampoco <code>execute</code>.</li>
 					<li><code>execute</code>: si es <code>true</code> junto con <code>resume</code>, además ejecuta en ese momento todos los callbacks que coincidan, estuvieran pausados o no. Como <code>resume</code> y <code>execute</code> no son opciones de modo, actúan en todos los modos del evento, salvo que <code>config</code> incluya también <code>once</code>, <code>capture</code>, <code>passive</code> o <code>signal</code>.</li>
 				</ul>
 				<p><b>Configuración específica (modo):</b></p>
@@ -168,7 +168,7 @@ controller.abort(); // Retira el listener y su registro
 				<h3 id="removing_events">3. Eliminación de eventos</h3>
 				<p><b><code>.off(event?, config?)</code></b>: elimina registros de eventos, de forma selectiva mediante nombre y namespace, o todos a la vez.</p>
 				<p><b>Argumentos:</b></p>
-				<p><b><code>event</code></b> (<code>String</code>): nombre del evento que se desvinculará. Opcionalmente puede incluir un namespace para identificar el registro, o ser solo el namespace (<code>'.miMenu'</code>), y admite varios eventos separados por comas o espacios. Sigue las mismas reglas que en <code>.on()</code>: con menos de 2 caracteres la llamada se ignora, y una cadena vacía equivale a <code>.off()</code>, que lo elimina todo.</p>
+				<p><b><code>event</code></b> (<code>String</code>): nombre del evento que se desvinculará. Opcionalmente puede incluir un namespace para identificar el registro, o ser solo el namespace (<code>'.miMenu'</code>), y admite varios eventos separados por comas o espacios. Sigue las mismas reglas que en <code>.on()</code>: con menos de 2 caracteres la llamada se ignora, y una cadena vacía equivale a no indicar <code>event</code>: <code>.off('')</code> lo elimina todo, como <code>.off()</code>, y <code>.off('', { pause: true })</code> lo pausa todo, como <code>.off({ pause: true })</code>.</p>
 				<p><b><code>config</code></b> (<code>Object</code>):</p>
 				<p><b>Configuración general:</b></p>
 				<ul>
@@ -176,7 +176,7 @@ controller.abort(); // Retira el listener y su registro
 				</ul>
 				<p><b>Configuración específica (modo):</b></p>
 				<p>Sin opciones de modo, <code>.off()</code> actúa sobre el evento en todos sus modos. Si <code>config</code> incluye alguna (<code>capture</code>, <code>once</code>, <code>passive</code> o <code>signal</code>, aunque valga <code>false</code>), solo actúa sobre el modo que resulta de esa combinación exacta: <code>{ capture: true }</code> no afecta a un registro hecho con <code>{ capture: true, once: true }</code>. Para <code>signal</code> hay que pasar el mismo objeto <code>AbortSignal</code> usado al registrar (<code>{ signal: miSignal }</code>); <code>signal: true</code> no coincide con ningún registro.</p>
-				<p><b>Sin nombre de evento:</b> <code>config</code> se pasa como primer argumento, y entonces las opciones de modo no filtran. <code>.off({ pause: true })</code> pausa todos los eventos del objetivo, pero <code>.off({ capture: true })</code> los elimina todos. No pase <code>undefined</code> ni <code>null</code> como primer argumento con <code>config</code> en el segundo: la configuración se ignora y <code>.off()</code> lo elimina todo.</p>
+				<p><b>Sin nombre de evento:</b> <code>config</code> se pasa como primer argumento (o como segundo, tras <code>''</code>, <code>null</code> o <code>undefined</code>), y entonces las opciones de modo no filtran. <code>.off({ pause: true })</code> pausa todos los eventos del objetivo, pero <code>.off({ capture: true })</code> los elimina todos.</p>
 				<p><b>Ejemplos:</b></p>
 				<ul>
 					<li>Elimina solo el evento del namespace indicado: <pre><code>_events(target).off('click.miMenu')</code><button aria-live="polite" class="copy">Copiar</button></pre></li>
@@ -203,8 +203,8 @@ _events(window).off('resize.analytics');</code><button aria-live="polite" class=
 				<ul>
 					<li>El segundo argumento es <code>config</code>: además de <code>resume</code> y <code>execute</code>, admite opciones de modo para ejecutar solo los registros de ese modo (por ejemplo, <code>.on('click', { capture: true })</code>). Sin nombre de evento, <code>config</code> va en el primer argumento (<code>.on({ resume: true })</code>).</li>
 					<li>Los callbacks pausados no se ejecutan (salvo con <code>resume</code> y <code>execute</code>).</li>
-					<li>Un disparo manual no consume los registros <code>once</code>: el callback se ejecuta y sigue registrado hasta que ocurre el evento nativo. Para ejecutarlo y eliminarlo, use <code>.on('click', { once: true })</code>.</li>
-					<li>Si un callback lanza un error, el error no llega a quien llama: el núcleo de Estructura lo captura y lo muestra en la consola con hasta un segundo de retraso.</li>
+					<li>Un disparo manual no consume los registros <code>once</code>: el callback se ejecuta y sigue registrado hasta que ocurre el evento nativo. Para ejecutarlo y eliminarlo, use <code>.on('click', { once: true })</code>. Sin nombre de evento, <code>.on({ once: true })</code> ejecuta todos los callbacks del objetivo y elimina todos sus registros <code>once</code>.</li>
+					<li>Si un callback lanza un error, el error no llega a quien llama: el núcleo de Estructura lo captura y lo muestra en la consola al momento.</li>
 				</ul>
 				<p><b>Ejemplos:</b></p>
 				<p>Ejecuta solo los callbacks registrados con ese namespace:</p>
@@ -222,9 +222,11 @@ _events(window).off('resize.analytics');</code><button aria-live="polite" class=
 				<h3 id="technical_considerations">7. Consideraciones técnicas</h3>
 				<ul>
 					<li><b>Memoria:</b> la librería usa <code>WeakMap</code> cuando está disponible. En navegadores sin <code>WeakMap</code>, use <code>.off()</code> antes de retirar nodos del DOM para evitar fugas de memoria.</li>
-					<li><b>Configuración:</b> el listener nativo de cada modo se crea con la configuración del primer registro de ese modo y la sigue leyendo en cada evento. No modifique el objeto <code>config</code> después de registrarlo: si cambia una opción de modo, los callbacks de ese modo dejan de ejecutarse.</li>
+					<li><b>Navegadores sin objeto de opciones:</b> donde <code>addEventListener</code> no admite un objeto de opciones (IE9–11, Chrome anterior a 51, Firefox anterior a 49 y Safari anterior a 10), la librería solo le pasa <code>capture</code>. Allí <code>passive</code> no tiene efecto, y si se aborta una <code>signal</code> (esos navegadores necesitan un polyfill de <code>AbortSignal</code>), es la propia librería la que retira el listener.</li>
+					<li><b>Configuración:</b> el listener nativo de cada modo se crea con la configuración del primer registro de ese modo. Solo conserva el nombre del evento y el modo: cambiar el objeto <code>config</code> después de registrarlo no tiene efecto.</li>
 					<li><b>Sobrescritura:</b> <code>overwrite: true</code> reemplaza los callbacks dentro del mismo evento, namespace y modo. No cambia el modo de un registro existente: registrar con otras opciones (por ejemplo, <code>passive: false</code> en lugar de <code>true</code>) crea un listener distinto; para cambiarlo, elimine antes el anterior con <code>.off()</code>.</li>
 					<li><b>Duplicados:</b> a diferencia de <code>addEventListener</code>, registrar dos veces la misma función hace que se ejecute dos veces.</li>
+					<li><b>Cambios durante el despacho:</b> como en el DOM, cada despacho (un evento nativo o un disparo manual) ejecuta los callbacks registrados cuando empieza. Un callback registrado durante el despacho, incluso el que se está ejecutando, espera al siguiente, y los callbacks que un callback anterior eliminó con <code>.off()</code>, reemplazó con <code>overwrite</code> o pausó no se ejecutan. Un registro <code>once</code> se retira antes de ejecutar sus callbacks: se ejecutan todos, y pueden volver a registrarlo para el siguiente evento.</li>
 					<li><b><code>once</code> y pausa:</b> la librería retira un registro <code>once</code> después de ejecutarlo. Si el evento ocurre mientras está pausado, no se ejecuta ni se retira: se ejecutará (y se retirará) la próxima vez que ocurra el evento tras reactivarlo.</li>
 					<li><b>Errores:</b> si un callback lanza un error, el resto se ejecuta igualmente y al final se lanza un único error con todos los mensajes. En un evento nativo aparece en la consola como error no capturado; en un disparo manual lo captura el núcleo (ver <a href="#trigger">Ejecución manual</a>).</li>
 				</ul>

@@ -20,19 +20,80 @@ For commercial licensing, please visit one of the following:
 - https://okzgn.github.io/#contact
 */
 
-(function (global, factory) {
+(function (root, factory) {
   'use strict';
+  // The global is created in every environment; require() and AMD also get it.
+  // "root" is looked up by name first (see the call below): "this" is undefined in an ES module or a strict function.
+  var api = factory(root);
+  root._sqlite_frontend = api;
   if (typeof exports === 'object' && typeof module !== 'undefined') {
-    module.exports = factory();
+    module.exports = api;
   }
   else if (typeof define === 'function' && define.amd) {
-    define(factory);
+    define(function () { return api; });
   }
-  else {
-    global._sqlite_frontend = factory();
-  }
-}(this, function () {
+}(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : this, function (root) {
   "use strict";
+
+  // The core is read from the global object, which require(), AMD and ES modules do not see as a variable
+  var _e = root._e;
+  if (typeof _e !== 'function') {
+    throw new Error('_sqlite_frontend: load the Estructura core first as a global ("_e"): UMD <script>, or assign globalThis._e = _e after importing it.');
+  }
+
+  // _e.instance(name) returns this same instance to any script. The options the extension relies on are set again
+  // (an instance created earlier with other values is corrected, with a warning), and .config() is wrapped so that
+  // it cannot change them: those are ignored with a warning and the rest go to the core, which validates them.
+  // Without arguments it still returns a copy of the options.
+  function _lock_options(instance, name, fixed) {
+    var has_own = Object.prototype.hasOwnProperty, core_config = instance.config, restored;
+
+    // The fixed options that "options" sets to another value, as 'name: "fixed value"'
+    function differences(options) {
+      var list = [];
+      for (var option in fixed) {
+        if (has_own.call(fixed, option) && has_own.call(options, option) && options[option] !== fixed[option]) {
+          list.push(option + ': "' + fixed[option] + '"');
+        }
+      }
+      return list.join(', ');
+    }
+
+    function warn(text) {
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('_' + name + ': ' + text);
+      }
+    }
+
+    restored = differences(core_config());
+    if (restored) {
+      warn('the instance "' + name + '" already existed with other options; restored what the extension needs (' + restored + ').');
+      core_config(fixed);
+    }
+
+    instance.config = function (options) {
+      var ignored, rest, option;
+      if (arguments.length === 0) {
+        return core_config();
+      }
+      // Anything other than a plain object goes to the core, which reports it and changes nothing
+      if (Object.prototype.toString.call(options) === '[object Object]') {
+        ignored = differences(options);
+        rest = {};
+        for (option in options) {
+          if (has_own.call(options, option) && !has_own.call(fixed, option)) {
+            rest[option] = options[option];
+          }
+        }
+        if (ignored) {
+          warn('.config() cannot change what the extension needs (' + ignored + '); those options were ignored.');
+        }
+        options = rest;
+      }
+      core_config(options);
+      return instance;
+    };
+  }
 
   var
     _sqlite_frontend = _e.instance('sqlite_frontend'),
@@ -42,6 +103,8 @@ For commercial licensing, please visit one of the following:
     _sqlite_frontend_prestart_queue = new Map(),
     _sqlite_frontend_start_error = '',
     _sqlite_run_id = 0;
+
+  _lock_options(_sqlite_frontend, 'sqlite_frontend', { args: 'array', handlers: 'hidden', collision: 'general' });
 
   // Delivers a response to its callback or promise. The entry is removed first, so a callback that throws
   // does not leave it in the queue; a rejected promise keeps the whole response in error.response.

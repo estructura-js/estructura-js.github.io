@@ -1,0 +1,60 @@
+// Components extension: failures of the component JS, and the "allowedOrigins" whitelist after redirects.
+// Run by components.html (scripts injected as blob: URLs) and by components-csp.html, whose policy
+// blocks blob: scripts so the inline fallback path runs instead.
+(async function () {
+  var stage = document.createElement('div');
+  document.body.appendChild(stage);
+  _components({ origin: '/c/' });
+
+  function make(html) {
+    var holder = document.createElement('div');
+    holder.innerHTML = html;
+    var el = holder.firstElementChild;
+    stage.appendChild(el);
+    return el;
+  }
+
+  function ran(name) {
+    return !!(window.__ran && window.__ran[name]);
+  }
+
+  async function load(name, attrs) {
+    var el = make('<div data-e-component="' + name + '" ' + (attrs || '') + '></div>');
+    var events = [], instance = _components(el).ref();
+    instance.on('ready', function () { events.push('ready'); });
+    instance.on('error', function (err) { events.push('error ' + (err && err.name) + ': ' + (err && err.message)); });
+    await T.wait(800);
+    var current = _components.get(name);
+    return { status: current && current.status ? current.status() : 'none', events: events, html: el.innerHTML };
+  }
+
+  try {
+    var failing = ['syntax', 'frozen', 'domException', 'throws', 'throwsText'];
+    for (var i = 0; i < failing.length; i++) {
+      var result = await load(failing[i], 'data-e-component-fallback="fb_' + failing[i] + '"');
+      T.check('H-08.1a: JS "' + failing[i] + '" makes the component use its fallback', ran('fb_' + failing[i]), result);
+    }
+
+    var noFallback = await load('syntaxNoFallback');
+    T.check('H-08.1a: a SyntaxError without fallback leaves the component failed', noFallback.status === 'failed', noFallback);
+    T.check('H-08.1a: the "error" event carries the parse error', /SyntaxError|Unexpected/.test(noFallback.events.join(' ')), noFallback);
+
+    var works = await load('works');
+    T.check('Control: a component whose JS runs fine is ready and runs it once', works.status === 'ready' && window.__ran.works === 1, works);
+
+    _components({ allowedOrigins: [] });
+    var same = await load('sameOrigin');
+    T.check('Control: with allowedOrigins [] the page origin still loads', same.status === 'ready' && ran('sameOrigin'), same);
+    var redirected = await load('evilRedirect', 'data-e-component-src="/redir/evilRedirect/"');
+    T.check('H-08.4a: a redirect to an origin outside allowedOrigins is rejected', redirected.status === 'failed' && !ran('evilRedirect'), redirected);
+    _components({ allowedOrigins: [T.other] });
+    var listed = await load('listedRedirect', 'data-e-component-src="/redir/listedRedirect/"');
+    T.check('H-08.4a: a redirect to a listed origin is accepted', listed.status === 'ready' && ran('listedRedirect'), listed);
+    _components({ allowedOrigins: null });
+
+    T.done();
+  }
+  catch (e) {
+    T.done(e);
+  }
+})();

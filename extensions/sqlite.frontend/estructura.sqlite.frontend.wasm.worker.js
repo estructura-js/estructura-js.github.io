@@ -22,7 +22,9 @@ For commercial licensing, please visit one of the following:
 
 import sqlite3InitModule from './_dependencies/_sqlite/index.mjs';
 
-const dbs = {};
+// Maps without prototype (also "tables" and "columns" below): names such as "constructor" or "__proto__"
+// are valid and must not find inherited properties.
+const dbs = Object.create(null);
 const _supported_queries = ['SELECT', 'UPDATE', 'DELETE'];
 const _auto_id_varName = '_auto_id';
 const _auto_id_limit = Number.MAX_SAFE_INTEGER;
@@ -86,7 +88,8 @@ function processMessage(e){
 
         data.db = currentDb;
 
-        if (data.db && !data.open) {
+        // .close() opens nothing: opening the active database here would reopen one that was already closed
+        if (data.db && !data.open && !data.close) {
           response.db = Object.create(null);
           try {
             if (!dbs[data.db]){
@@ -99,7 +102,7 @@ function processMessage(e){
                 response.opfs = false;
               }
 
-              dbs[data.db] = { db: db, tables: {} };
+              dbs[data.db] = { db: db, tables: Object.create(null) };
             }
             else {
               db = dbs[data.db].db;
@@ -127,7 +130,11 @@ function processMessage(e){
               throw new Error('DB name not a string.');
             }
 
-            const closeDbName = cleanName(response.close.db, 'db');
+            // Without the default name: a name with no valid characters ('---') must not close _default_db
+            const closeDbName = cleanName(response.close.db, 'db', '');
+            if (!closeDbName) {
+              throw new Error('Invalid DB name.');
+            }
 
             if (dbs[closeDbName]) {
               try {
@@ -238,7 +245,7 @@ function processMessage(e){
                 .then(() => {
                   db = new sqlite.oo1.OpfsDb(openDbName);
 
-                  dbs[openDbName] = { db: db, tables: {} };
+                  dbs[openDbName] = { db: db, tables: Object.create(null) };
                   currentDb = openDbName;
                   response.open.name = openDbName;
                   response.done = Date.now();
@@ -258,7 +265,7 @@ function processMessage(e){
               }
             }
 
-            dbs[openDbName] = { db: db, tables: {} };
+            dbs[openDbName] = { db: db, tables: Object.create(null) };
             currentDb = openDbName;
             response.open.name = openDbName;
           }
@@ -278,6 +285,11 @@ function processMessage(e){
             response.sql.error = e.message;
             throw e;
           }
+          finally {
+            // Raw SQL can change the schema (DROP TABLE, ALTER TABLE...), even when a later statement fails:
+            // the cache of tables and columns is discarded, so .table() and .column() check them again.
+            dbs[data.db].tables = Object.create(null);
+          }
           break sqlite_execution;
         }
 
@@ -292,7 +304,7 @@ function processMessage(e){
           try {
             if (!dbs[data.db].tables[data.table]) {
               db.exec('CREATE TABLE IF NOT EXISTS "' + data.table + '" (' + _auto_id_varName + ' INTEGER PRIMARY KEY AUTOINCREMENT)');
-              dbs[data.db].tables[data.table] = { columns: {} };
+              dbs[data.db].tables[data.table] = { columns: Object.create(null) };
             }
             response.table.name = data.table;
           }
@@ -305,9 +317,10 @@ function processMessage(e){
         if (typeof data.column !== 'undefined') {
           data.column = data.column && typeof data.column === 'object' ? data.column : { name: data.column };
           data.column.name = cleanName(data.column.name, 'columnName');
-          data.column.type = cleanName(data.column.type, 'columnType');
           response.column = Object.create(null);
           try {
+            // Inside the try: an unsupported type is reported in res.column.error
+            data.column.type = cleanName(data.column.type, 'columnType');
             if (!dbs[data.db].tables[data.table].columns[data.column.name]){
               try {
                 db.exec('ALTER TABLE "' + data.table + '" ADD COLUMN "' + data.column.name + '" ' + data.column.type);
@@ -334,7 +347,20 @@ function processMessage(e){
           if (keys.length) {
             response.row = Object.create(null);
             try {
-              const cleanKeys = keys.map(key => cleanName(key, 'columnName'));
+              // Without the default name: a key with no valid characters ('---') must not insert into _default_column
+              const cleanKeys = keys.map(key => cleanName(key, 'columnName', ''));
+              // SQLite accepts a repeated column in INSERT and keeps only one of its values, so two keys that end up
+              // as the same column ('a-b' and 'ab', or 'ab' and 'AB': names are case-insensitive) are an error.
+              const usedColumns = new Set();
+              for (let i = 0; i < cleanKeys.length; i++) {
+                if (!cleanKeys[i]) {
+                  throw new Error('Invalid column name (' + keys[i] + ').');
+                }
+                if (usedColumns.has(cleanKeys[i].toLowerCase())) {
+                  throw new Error('Duplicate column (' + cleanKeys[i] + ').');
+                }
+                usedColumns.add(cleanKeys[i].toLowerCase());
+              }
               const values = keys.map(key => data.row[key]);
               const columns = cleanKeys.map(key => '"' + key + '"').join(', ');
               const placeholders = cleanKeys.map(() => '?').join(', ');
@@ -430,12 +456,15 @@ function processMessage(e){
 
 function writeToOpfs(filename, dbContent) {
   const cleanName = filename.replace(/^\//, '');
+  let rootDir;
+  let writing = false;
 
   return navigator.storage.getDirectory()
     .catch(function (e) {
       throw new Error('OPFS storage directory not available.');
     })
-    .then(function (rootDir) {
+    .then(function (directory) {
+      rootDir = directory;
       return rootDir.getFileHandle(cleanName, { create: true });
     })
     .then(function (fileHandle) {
@@ -448,10 +477,31 @@ function writeToOpfs(filename, dbContent) {
         });
     })
     .then(function (accessHandle) {
-      accessHandle.write(dbContent, { at: 0 });
-      accessHandle.truncate(dbContent.byteLength);
-      accessHandle.flush();
-      accessHandle.close();
+      writing = true;
+      // The access handle locks the file: it is closed even if a step fails (e.g. QuotaExceededError),
+      // or the file would stay locked ("already open") until the Worker ends.
+      try {
+        const written = accessHandle.write(dbContent, { at: 0 });
+        if (written !== dbContent.byteLength) {
+          throw new Error('OPFS write incomplete (' + written + '/' + dbContent.byteLength + ' bytes).');
+        }
+        accessHandle.truncate(dbContent.byteLength);
+        accessHandle.flush();
+      }
+      finally {
+        try { accessHandle.close(); }
+        catch (e) {}
+      }
+    })
+    .catch(function (e) {
+      if (!writing) {
+        throw e;
+      }
+      // A partly written file would later open (.db()) as a truncated database, so it is removed
+      // (best effort, once its handle is closed). The error reported is still the one of the write.
+      return Promise.resolve()
+        .then(function () { return rootDir.removeEntry(cleanName); })
+        .then(function () { throw e; }, function () { throw e; });
     });
 }
 
@@ -461,9 +511,24 @@ function cleanName(str, type, _default){
     case 'db': return str.replace(/[^a-zA-Z0-9_\.]/g, '') || (typeof _default !== 'undefined' ? _default : '_default_db');
     case 'table': return str.replace(/[^a-zA-Z0-9_]/g, '') || (typeof _default !== 'undefined' ? _default : '_default_table');
     case 'columnName': return str.replace(/[^a-zA-Z0-9_]/g, '') || (typeof _default !== 'undefined' ? _default : '_default_column');
-    case 'columnType': return str.toUpperCase().replace(/[^A-Z\(\)\,0-9\s]/g, '') || (typeof _default !== 'undefined' ? _default : 'TEXT');
+    case 'columnType':
+      // Removing other characters would change the definition without notice ('DEFAULT -1' would become 'DEFAULT 1'),
+      // so they are an error. Quotes and ";" are not allowed, and "--" is split so it cannot start an SQL comment.
+      if (/[^a-zA-Z0-9\s(),+\-._]/.test(str)) {
+        throw new Error('Unsupported characters in column type (' + str + ').');
+      }
+      return str.toUpperCase().replace(/-(?=-)/g, '- ') || (typeof _default !== 'undefined' ? _default : 'TEXT');
   }
   return str.replace(/[^a-zA-Z0-9]/g, '');
+}
+
+// LIMIT: an integer from 0 to Number.MAX_SAFE_INTEGER, as a number or a numeric string; null for any other value.
+// Without this check, -1 removed the limit, null meant 0 and 'abc' became "LIMIT NaN".
+function cleanLimit (value) {
+  if (typeof value === 'string' && value.trim()) {
+    value = Number(value);
+  }
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
 // sqlite-wasm rejects an empty bind array for statements without parameters
@@ -531,7 +596,9 @@ function sqlQueryBuilder(data, response, callbacks){
           const columnsTransformDetected = columnsTransformSupportedQueries.indexOf(sqlMainQuery) !== -1;
 
           if (columnsTransformDetected) {
-            let specificColumnsValue = columnsValue && typeof columnsValue === 'object';
+            // Only a plain object is the { set, query } form. Any other value (a Date, an array, a Uint8Array...) is the
+            // value itself: read as that form it had no "set", and the UPDATE wrote NULL in every row.
+            let specificColumnsValue = Object.prototype.toString.call(columnsValue) === '[object Object]';
             columnsValue = {
               set: specificColumnsValue ? columnsValue.set : columnsValue,
               query: specificColumnsValue ? columnsValue.query : undefined
@@ -566,12 +633,23 @@ function sqlQueryBuilder(data, response, callbacks){
 
         try {
           let sqlQuery = callbacks.query(transformedColumns);
+          // A criteria object sets it to run its query in "default" (declared here because "default" reads it too)
+          let byTruthyEnding = false;
 
           if (!columnsValue) {
             columnsValue = false;
           }
 
           switch (typeof columnsValue) {
+            case 'bigint':
+              // postMessage keeps a BigInt, which is an ID like the same number (0n, falsy like 0, selects no row).
+              // Its range is checked before converting it: Number() rounds values above Number.MAX_SAFE_INTEGER.
+              if (columnsValue < 1 || columnsValue > _auto_id_limit) {
+                response[columns].error = 'Wrong ID (' + columnsValue + ').';
+                continue;
+              }
+              // Intentional fallthrough
+
             case 'string':
               columnsValue = Number(columnsValue);
               // Intentional fallthrough
@@ -587,7 +665,13 @@ function sqlQueryBuilder(data, response, callbacks){
             break;
 
             case 'object':
-              let byTruthyEnding = false;
+              // Only a plain object is a criteria object. Other objects that postMessage can send (an array, a typed
+              // array, a Date, a Map...) select no rows: an array with elements used to read every row in .get().
+              if (Object.prototype.toString.call(columnsValue) !== '[object Object]') {
+                response[columns].error = 'Wrong ID (' + columnsValue + ').';
+                break;
+              }
+
               const criteriaKeys = Object.keys(columnsValue);
               if (criteriaKeys.length) {
                 const count = columnsValue.count === true;
@@ -664,10 +748,11 @@ function sqlQueryBuilder(data, response, callbacks){
                                   'IS', 'IS NOT', 'IS DISTINCT FROM', 'IS NOT DISTINCT FROM',
                                   'BETWEEN', 'NOT BETWEEN', 'IN', 'NOT IN',
                                   'LIKE', 'NOT LIKE', 'GLOB', 'NOT GLOB',
-                                  '&', '|', '<<', '>>', '~',
-                                  'EXISTS', 'NOT EXISTS', '||',
-                                  'NOT', 'AND', 'OR'
+                                  '&', '|', '<<', '>>', '||'
                                 ];
+                                // Operators that would put their value into the SQL as raw text, or that cannot be
+                                // written as "column operator value". Raw SQL stays available with "where" as a string.
+                                const privateRejectedExpressions = ['AND', 'OR', 'NOT', 'EXISTS', 'NOT EXISTS', '~'];
 
                                 const currentKeys = Object.keys(whereKeyValue);
                                 if (!currentKeys.length) { break; }
@@ -675,6 +760,9 @@ function sqlQueryBuilder(data, response, callbacks){
                                 for (var j = 0, jc = 0; j < currentKeys.length; j++) {
                                   let currentKey = currentKeys[j].trim();
                                   let currentKeyValue = whereKeyValue[currentKeys[j]];
+                                  if (currentKey && privateRejectedExpressions.indexOf(currentKey.toUpperCase()) !== -1) {
+                                    throw new Error('Unsupported operator (' + currentKey.toUpperCase() + ') in a "where" object; write that condition with "where" as a string.');
+                                  }
                                   if (!currentKey || privateComparingExpressions.indexOf(currentKey.toUpperCase()) === -1) {
                                     continue;
                                   }
@@ -721,17 +809,18 @@ function sqlQueryBuilder(data, response, callbacks){
                                       }
                                       sqlQuery.push(')');
                                     break;
-                                    case 'NOT':
-                                    case 'AND':
-                                    case 'OR':
-                                    case 'EXISTS':
-                                    case 'NOT EXISTS':
-                                      sqlQuery.push(currentKey);
-                                      sqlQuery.push('(');
-                                      if (typeof currentKeyValue === 'string') {
-                                        sqlQuery.push(currentKeyValue);
+                                    case 'BETWEEN':
+                                    case 'NOT BETWEEN':
+                                      // [min, max]: "column BETWEEN ? AND ?"
+                                      if (!Array.isArray(currentKeyValue) || currentKeyValue.length !== 2) {
+                                        throw new Error(currentKey + ' requires an array of two values.');
                                       }
-                                      sqlQuery.push(')');
+                                      sqlQuery.push(currentKey);
+                                      sqlQuery.push('?');
+                                      sqlQuery.push('AND');
+                                      sqlQuery.push('?');
+                                      sqlValues.push(currentKeyValue[0]);
+                                      sqlValues.push(currentKeyValue[1]);
                                     break;
                                     default:
                                       sqlQuery.push(currentKey);
@@ -774,8 +863,14 @@ function sqlQueryBuilder(data, response, callbacks){
                 }
 
                 if (limitSupported) {
+                  const limitValue = cleanLimit(columnsValue.limit);
+                  if (limitValue === null) {
+                    response[columns].error = 'Wrong LIMIT (' + columnsValue.limit + ').';
+                    break;
+                  }
                   sqlQuery.push('LIMIT');
-                  sqlQuery.push(Number(columnsValue.limit));
+                  sqlQuery.push('?');
+                  sqlValues.push(limitValue);
 
                   response[columns].result = callbacks.byLimit(sqlQuery.join(' '), sqlValues);
                   break;
@@ -792,8 +887,15 @@ function sqlQueryBuilder(data, response, callbacks){
             }
 
             default:
-              if (columnsValue) {
+              // Only true selects every row; a criteria object arrives here with its WHERE (if any) already built.
+              // Any other truthy value is not a selector, so a value of an unexpected type never runs over every row.
+              if (columnsValue === true || byTruthyEnding) {
                 response[columns].result = callbacks.byTruthyEnding(sqlQuery.join(' '), sqlValues);
+                break;
+              }
+
+              if (columnsValue) {
+                response[columns].error = 'Wrong ID (' + String(columnsValue) + ').';
                 break;
               }
 

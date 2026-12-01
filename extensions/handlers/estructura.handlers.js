@@ -20,21 +20,91 @@ For commercial licensing, please visit one of the following:
 - https://okzgn.github.io/#contact
 */
 
-(function (global, factory) {
+(function (root, factory) {
   'use strict';
+  // The global is created in every environment; require() and AMD also get it.
+  // "root" is looked up by name first (see the call below): "this" is undefined in an ES module or a strict function.
+  var api = factory(root);
+  root._handlers = api;
   if (typeof exports === 'object' && typeof module !== 'undefined') {
-    module.exports = factory();
+    module.exports = api;
   }
   else if (typeof define === 'function' && define.amd) {
-    define(factory);
+    define(function () { return api; });
   }
-  else {
-    global._handlers = factory();
-  }
-}(this, function () {
+}(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : this, function (root) {
   'use strict';
 
+  // The core and Events are read from the global object, which require(), AMD and ES modules do not see as a variable
+  var _e = root._e;
+  if (typeof _e !== 'function') {
+    throw new Error('_handlers: load the Estructura core first as a global ("_e"): UMD <script>, or assign globalThis._e = _e after importing it.');
+  }
+
+  // _e.instance(name) returns this same instance to any script. The options the extension relies on are set again
+  // (an instance created earlier with other values is corrected, with a warning), and .config() is wrapped so that
+  // it cannot change them: those are ignored with a warning and the rest go to the core, which validates them.
+  // Without arguments it still returns a copy of the options.
+  function _lock_options(instance, name, fixed) {
+    var has_own = Object.prototype.hasOwnProperty, core_config = instance.config, restored;
+
+    // The fixed options that "options" sets to another value, as 'name: "fixed value"'
+    function differences(options) {
+      var list = [];
+      for (var option in fixed) {
+        if (has_own.call(fixed, option) && has_own.call(options, option) && options[option] !== fixed[option]) {
+          list.push(option + ': "' + fixed[option] + '"');
+        }
+      }
+      return list.join(', ');
+    }
+
+    function warn(text) {
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('_' + name + ': ' + text);
+      }
+    }
+
+    restored = differences(core_config());
+    if (restored) {
+      warn('the instance "' + name + '" already existed with other options; restored what the extension needs (' + restored + ').');
+      core_config(fixed);
+    }
+
+    instance.config = function (options) {
+      var ignored, rest, option;
+      if (arguments.length === 0) {
+        return core_config();
+      }
+      // Anything other than a plain object goes to the core, which reports it and changes nothing
+      if (Object.prototype.toString.call(options) === '[object Object]') {
+        ignored = differences(options);
+        rest = {};
+        for (option in options) {
+          if (has_own.call(options, option) && !has_own.call(fixed, option)) {
+            rest[option] = options[option];
+          }
+        }
+        if (ignored) {
+          warn('.config() cannot change what the extension needs (' + ignored + '); those options were ignored.');
+        }
+        options = rest;
+      }
+      core_config(options);
+      return instance;
+    };
+  }
+
   function _noop() { };
+
+  // Prototype-less copy of a map of names, so that inherited names ("constructor", "toString") never match.
+  function _dict(object) {
+    var dict = Object.create(null);
+    for (var key in object) {
+      if (Object.prototype.hasOwnProperty.call(object, key)) { dict[key] = object[key]; }
+    }
+    return dict;
+  }
 
   var
     _error_fn = function (message, original_error) {
@@ -46,6 +116,7 @@ For commercial licensing, please visit one of the following:
     _error = _noop;
 
   var
+    _events = root._events,
     _events_check = typeof _events;
 
   // Uses '_error_fn' directly: '_error' is still '_noop' until '_handlers.errors(true)' runs below.
@@ -55,12 +126,16 @@ For commercial licensing, please visit one of the following:
 
   function _console(type) {
     return function () {
-      console[type].apply(null, arguments);
+      if (typeof console === 'undefined' || !console[type]) { return; }
+      // With console as receiver: in IE10/11 and old WebKit a console method called without it throws
+      Function.prototype.apply.call(console[type], console, arguments);
     }
   }
 
   var
     _handlers = _e.instance('handlers');
+
+  _lock_options(_handlers, 'handlers', { args: 'array', handlers: 'hidden', collision: 'general' });
 
   _handlers.console = function (on) {
     if (on === false) {
@@ -104,7 +179,7 @@ For commercial licensing, please visit one of the following:
     _e_handler_event_required = '"' + _e_handler_str_int + '-event" required.',
     _e_handler_id_required = '"' + _e_handler_str_int + '-id" required.',
     _e_handler_required = '"' + _e_handler_str_int + '" required.',
-    _e_reserved = {
+    _e_reserved = _dict({
       'liveElement': 1,
       'initialElement': 1,
       'connect': 1,
@@ -112,8 +187,8 @@ For commercial licensing, please visit one of the following:
       'mount': 1,
       'unmount': 1,
       'mounted': 1
-    },
-    _e_non_bubbling = {
+    }),
+    _e_non_bubbling = _dict({
       'load': 1,
       'unload': 1,
       'error': 1,
@@ -123,9 +198,15 @@ For commercial licensing, please visit one of the following:
       'focus': 1,
       'blur': 1,
       'mouseenter': 1,
-      'mouseleave': 1
-    },
-    _e_public_handlers = Object.create(null);
+      'mouseleave': 1,
+      'pointerenter': 1,
+      'pointerleave': 1
+    }),
+    _e_public_handlers = Object.create(null),
+    // Delegated registrations (one per .start() scope and bubbling event type) listed by the private name of each
+    // instance event ("click._e_handler_id_<id>"); see _e_start and _e_release_delegated.
+    _e_delegated = Object.create(null),
+    _e_scope_last = 0;
 
   var
     _bubbling_cache,
@@ -152,7 +233,10 @@ For commercial licensing, please visit one of the following:
       cache.values.splice(cached, 1);
     };
 
-  if (typeof WeakMap !== 'undefined') {
+  // The caches use WeakMap and Map only when both exist; otherwise (IE9, IE10) the arrays above
+  var _e_maps = typeof WeakMap === 'function' && typeof Map === 'function';
+
+  if (_e_maps) {
     _e_cache_create = function () {
       var _cache = Object.create(null);
       _cache.object = new WeakMap();
@@ -176,7 +260,31 @@ For commercial licensing, please visit one of the following:
   }
 
   _e_cache = _e_cache_create();
-  _bubbling_cache = _e_cache_create();
+  // Without WeakMap an array would keep every event: the record goes on the event itself (see _e_event_record)
+  _bubbling_cache = _e_maps ? _e_cache_create() : null;
+
+  // Record of an event shared by the delegated listeners of every scope (propagation already done). With WeakMap it
+  // is kept apart from the event; without it, in a non-enumerable property of the event with a name of its own.
+  var _e_event_mark = '_e_handlers_event_' + String(Math.random()).slice(2);
+  function _e_event_record(event) {
+    var record;
+    if (_bubbling_cache) {
+      record = _e_cache_get(_bubbling_cache, event);
+      if (typeof record === 'undefined') {
+        record = Object.create(null);
+        _e_cache_register(_bubbling_cache, event, record);
+      }
+      return record;
+    }
+
+    record = event[_e_event_mark];
+    if (!record) {
+      record = Object.create(null);
+      try { Object.defineProperty(event, _e_event_mark, { value: record, configurable: true }); }
+      catch (e) { }
+    }
+    return record;
+  }
 
   function _kebab_case(str) {
     /*
@@ -215,7 +323,64 @@ For commercial licensing, please visit one of the following:
   function _check_object(object) {
     if (!object || typeof object !== 'object') {
       _error('"' + _e.type(object).join(', ') + '" must be an Object.');
+      return false;
     }
+    return true;
+  }
+
+  // A state context created by the library (handler[id]), not another own property of the handler function
+  function _is_context(ctx) {
+    return !!ctx && typeof ctx === 'object' && typeof ctx.mount === 'function' && typeof ctx.unmount === 'function';
+  }
+
+  // The context of the instance "id": an own property of the handler function that the library created. Other
+  // properties with that name (the function's "name" or "call", or one added by the user) are not contexts.
+  function _e_context(fn, id) {
+    return fn && Object.prototype.hasOwnProperty.call(fn, id) && _is_context(fn[id]) ? fn[id] : undefined;
+  }
+
+  // Handlers are called through Function.prototype.call, so an instance with the ID "call" does not hide it
+  var _call = Function.prototype.call;
+
+  // Creates the context of the instance "id" as an own property of the handler function. A property that the
+  // function itself has and that can be replaced ("name", "length") is replaced while the instance exists and put
+  // back by .end(). An ID that cannot be stored is an error that names it: a property that cannot be replaced
+  // ("prototype" of a function defined with the function keyword), one added to the function by the user, or a
+  // function that does not accept new properties.
+  var _e_replaced_mark = '_e_handlers_replaced_' + String(Math.random()).slice(2);
+  function _e_context_create(fn, name, id) {
+    var own = Object.getOwnPropertyDescriptor(fn, id), reason;
+    if (own && own.enumerable) { reason = 'the function already has its own property "' + id + '"'; }
+    else if (own && !own.configurable) { reason = '"' + id + '" is a property of the function that cannot be replaced'; }
+    else if (!own && !Object.isExtensible(fn)) { reason = 'the function does not accept new properties'; }
+
+    if (reason) {
+      _error('Instance ID "' + id + '" cannot be used with handler "' + name + '": ' + reason + '.');
+      return false;
+    }
+
+    var ctx = Object.create(null);
+    if (own) { Object.defineProperty(ctx, _e_replaced_mark, { value: own }); }
+    Object.defineProperty(fn, id, { value: ctx, writable: true, enumerable: true, configurable: true });
+    return true;
+  }
+
+  // Deletes the context of the instance "id" and puts back the property of the function that it replaced, if any
+  function _e_context_delete(fn, id) {
+    var replaced = fn[id][_e_replaced_mark];
+    if (replaced) { Object.defineProperty(fn, id, replaced); }
+    else { delete fn[id]; }
+  }
+
+  // isConnected, or in browsers without it (IE, Edge Legacy) a walk up to a document: contains() cannot replace it
+  // there, because it fails with comment nodes such as the placeholder that unmount() leaves.
+  function _is_connected(node) {
+    if (node && typeof node.isConnected === 'boolean') { return node.isConnected; }
+    while (node) {
+      if (node.nodeType === 9) { return true; }
+      node = node.parentNode;
+    }
+    return false;
   }
 
   function _clear_handler_str(str) {
@@ -225,6 +390,29 @@ For commercial licensing, please visit one of the following:
 
   function _clear_handler_id(str) {
     return (str || '').replace(_e_ids_re, '');
+  }
+
+  // Native event names with uppercase letters, by lowercased name: the same list as in Events
+  var _e_case_names = Object.create(null);
+  (function (names) {
+    for (var i = 0; i < names.length; i++) { _e_case_names[names[i].toLowerCase()] = names[i]; }
+  }([
+    'DOMContentLoaded', 'DOMMouseScroll', 'MozMousePixelScroll', 'DOMActivate', 'DOMFocusIn', 'DOMFocusOut',
+    'webkitTransitionEnd', 'webkitAnimationStart', 'webkitAnimationIteration', 'webkitAnimationEnd',
+    'MSPointerDown', 'MSPointerUp', 'MSPointerMove', 'MSPointerOver', 'MSPointerOut', 'MSPointerCancel', 'MSGestureEnd',
+    'beginEvent', 'endEvent', 'repeatEvent'
+  ]));
+
+  // The event name as Events registers it on document.documentElement, which is also the "type" of the events the
+  // delegated listener receives: lowercase (except the native names of _e_case_names) and without the "on" prefix
+  // ("CLICK" and "onclick" are "click"), except for real event names that start with "on" ("online").
+  function _event_type_name(name) {
+    var root = document.documentElement;
+    name = String(name).toLowerCase();
+    if (name.length > 2 && name.indexOf('on') === 0 && name !== 'online' && !(root && ('on' + name) in root)) {
+      name = name.slice(2);
+    }
+    return _e_case_names[name] || name;
   }
 
   function _split_event_types(id, events, events_bubbling, events_bubbling_private, events_nonBubbling, events_nonBubbling_private, element, data) {
@@ -241,8 +429,11 @@ For commercial licensing, please visit one of the following:
     for (var i = 0; i < events.length; i++) {
       var
         _event = events[i],
-        name = _event.split('.')[0],
+        name = _event_type_name(_event.split('.')[0]),
         _name = name + '._e_handler_id_' + id;
+
+      // Only a namespace (".ns"): Events registers nothing without an event name
+      if (!name) { continue; }
 
       if (_e_non_bubbling[name]) {
         events_nonBubbling[name] = true;
@@ -290,6 +481,7 @@ For commercial licensing, please visit one of the following:
 
     if (visited[name]) {
       _error('Circular shortcut reference detected: ' + name);
+      return [];
     }
 
     var
@@ -380,6 +572,7 @@ For commercial licensing, please visit one of the following:
 
         if (typeof _source[_handler] !== 'function') {
           _error('Unknown handler: ' + _handler);
+          continue;
         }
 
         if (_direct_mode) { // Direct mode
@@ -403,10 +596,10 @@ For commercial licensing, please visit one of the following:
           try {
             var
               _id = _handlers_ids[k++],
-              _id_present = id && _id && _source[_handler][_id],
-              _ctx = (id ? (_source[_handler][_id_present ? _id : id]) : _source[_handler]);
+              _id_present = id && _id && _e_context(_source[_handler], _id),
+              _ctx = (id ? _e_context(_source[_handler], _id_present ? _id : id) : _source[_handler]);
 
-            _source[_handler].call(_ctx, event);
+            _call.call(_source[_handler], _ctx, event);
           }
           catch (e) {
             _error('"' + _handler + '" sequential: ' + e.message, e);
@@ -435,6 +628,7 @@ For commercial licensing, please visit one of the following:
 
           if (typeof _source[_handler] !== 'function') {
             _error('Unknown handler: ' + _handler);
+            continue;
           }
 
           if (_direct_mode) { // Direct mode
@@ -457,13 +651,13 @@ For commercial licensing, please visit one of the following:
 
             var
               _id = _handlers_ids[k++],
-              _id_present = id && _id && _source[_handler][_id],
-              _ctx = (id ? (_source[_handler][_id_present ? _id : id]) : _source[_handler]);
+              _id_present = id && _id && _e_context(_source[_handler], _id),
+              _ctx = (id ? _e_context(_source[_handler], _id_present ? _id : id) : _source[_handler]);
 
             _middleware = (function (ctx, _handler, _id, _event, _middleware) {
               return function (data) {
                 try {
-                  return _source[_handler].call(ctx, _event, data, _middleware);
+                  return _call.call(_source[_handler], ctx, _event, data, _middleware);
                 }
                 catch (e) {
                   _error('"' + _handler + '" middleware: ' + e.message, e);
@@ -488,7 +682,7 @@ For commercial licensing, please visit one of the following:
           _console.info('_handlers:', state, id);
           return _e_handlers_execute(_source, null, handlers, _e_handlers_ids(_source, null, function (handler, _id) {
             try {
-              handler.call(handler[_id], data);
+              _call.call(handler, handler[_id], data);
             }
             catch (e) {
               _error('"' + _id + '" direct sequential execution: ' + e.message, e);
@@ -503,15 +697,15 @@ For commercial licensing, please visit one of the following:
           var _middlewares = _handler_ids.length ? _handler_ids : Object.keys(_source[_handler]);
           for (var i = _middlewares.length - 1; i >= 0; i--) {
             var _id = _middlewares[i];
-            if (!_source[_handler][_id] || typeof _source[_handler][_id] !== 'object') { continue; }
+            if (!_e_context(_source[_handler], _id)) { continue; }
 
             _middleware = (function (__id, __data, __middleware) {
               return function (data) {
                 try {
-                  return _source[_handler].call(_source[_handler][__id], __data, data, __middleware);
+                  return _call.call(_source[_handler], _source[_handler][__id], __data, data, __middleware);
                 }
                 catch (e) {
-                  _error('"' + _handler + '.' + _id + '" direct middleware execution: ' + e.message, e);
+                  _error('"' + _handler + '.' + __id + '" direct middleware execution: ' + e.message, e);
                 }
               };
             })(_id, data, _middleware);
@@ -528,6 +722,8 @@ For commercial licensing, please visit one of the following:
     return function (_handler, _handler_ids) {
       var handler = _source[_handler];
       for (var __id in handler) {
+        // Only the instance contexts: other own properties of the function and inherited ones are skipped
+        if (!_e_context(handler, __id)) { continue; }
         if ((_handler_ids.length && _handler_ids.indexOf(__id) === -1) || (ids.length && ids.indexOf(__id) === -1)) { continue; }
 
         try {
@@ -542,12 +738,12 @@ For commercial licensing, please visit one of the following:
 
   function _e_handlers_register(_source, id, element, elementClone, component) {
     return function (_handler) {
-      if (this[id]) {
+      if (_e_context(this, id)) {
         return _console.info('_handlers: Handler "' + _handler + '.' + id + '" already used.');
       }
 
+      if (!_e_context_create(this, _handler, id)) { return; }
       var _component = _extend(Object.create(null), component);
-      this[id] = Object.create(null);
 
       _const(this[id], 'mount', function () { return _component.mountFn.call(_component); });
       _get_set(this[id], 'mounted', !_component.ignored, function () { _console.warn('_handlers: Trying to set "mounted" does nothing.'); }, function(){ return !_component.ignored; });
@@ -576,7 +772,8 @@ For commercial licensing, please visit one of the following:
         _const(this[id], 'connect', function (state, data, ids) {
           var _state = typeof state === 'string';
           var _data = typeof data === 'undefined';
-          if (_state && _e_reserved[state]) {
+          // Only the assignment form (state, data) is limited; this.connect('ready') delivers 'ready' like any value.
+          if (_state && !_data && _e_reserved[state]) {
             return _console.warn('_handlers:', _handler, id, 'Wrong target:', state);
           }
 
@@ -587,7 +784,7 @@ For commercial licensing, please visit one of the following:
             }
 
             if (_data) {
-              return handler.call(handler[_id], state);
+              return _call.call(handler, handler[_id], state);
             }
 
             _console.warn('_handlers: Wrong connect:', state, data, ids);
@@ -638,24 +835,21 @@ For commercial licensing, please visit one of the following:
           if (typeof _handler_fn !== 'function') { continue; }
 
           for (var k = 0; k < ids.length; k++) {
-            if (_handler_fn[ids[k]]) {
-              //_console.log(_handler[j], ids[k], _handler_fn[ids[k]]);
+            // Only contexts are deleted: an own property of the function with the same name as an ID is kept
+            var _context = _e_context(_handler_fn, ids[k]);
+            if (!_context) { continue; }
 
-              if (_handler_fn[ids[k]].liveElement) {
-                var _event;
-                if (event_bubbling_private.ids && event_bubbling_private.ids[ids[k]]) {
-                  _event = _events(document.documentElement);
-                  _event.off(Object.keys(event_bubbling_private.ids[ids[k]]).join(','));
-                }
-
-                if (event_nonBubbling_private.ids && event_nonBubbling_private.ids[ids[k]]) {
-                  _event = _events(_handler_fn[ids[k]].liveElement);
-                  _event.off(Object.keys(event_nonBubbling_private.ids[ids[k]]).join(','));
-                }
+            if (_context.liveElement) {
+              if (event_bubbling_private.ids && event_bubbling_private.ids[ids[k]]) {
+                _e_release_delegated(Object.keys(event_bubbling_private.ids[ids[k]]));
               }
 
-              delete _handler_fn[ids[k]];
+              if (event_nonBubbling_private.ids && event_nonBubbling_private.ids[ids[k]]) {
+                _events(_context.liveElement).off(Object.keys(event_nonBubbling_private.ids[ids[k]]).join(','));
+              }
             }
+
+            _e_context_delete(_handler_fn, ids[k]);
           }
         }
       }
@@ -675,6 +869,15 @@ For commercial licensing, please visit one of the following:
       _ids.push(id);
       for (var i = 0; i < handler_list.length; i++) { _handlers.push(handler_list[i]); }
 
+      // The contexts that .start() created for the data-e-handler-start and data-e-handler-end-start handlers are
+      // released too (an empty attribute runs the data-e-handler list, already included). The ones created for
+      // the -connect, -success and -error lists of each handler are kept.
+      var start_lists = ['data-e-handler-start', 'data-e-handler-end-start'];
+      for (var j = 0; j < start_lists.length; j++) {
+        var start_list = _clear_handler_str(element.getAttribute(start_lists[j]));
+        for (var k = 0; k < start_list.length; k++) { _handlers.push(start_list[k]); }
+      }
+
       var _handler_event = element.hasAttribute('data-e-handler-event');
       if (_handler_event) {
         var _handler_events = _clear_handler_str(element.getAttribute('data-e-handler-event'));
@@ -693,6 +896,13 @@ For commercial licensing, please visit one of the following:
 
   function _e_nodes(callback) {
     return function (args, start_node) {
+      // A start node that is given but empty (null from a getElementById or querySelector that found nothing, '',
+      // false) is an error: it would otherwise select the whole document.
+      if (typeof start_node !== 'undefined' && !start_node) {
+        _error('Start Node must be a Node or a CSS selector, not: ' + (start_node === '' ? 'an empty String' : _e.type(start_node).join(', ')) + '. Omit it to use the whole document.');
+        return;
+      }
+
       var cached = _e_cache_get(_e_cache, start_node);
       if (typeof cached !== 'undefined') {
         return callback.apply(null, cached);
@@ -706,8 +916,8 @@ For commercial licensing, please visit one of the following:
           _start_node_string_str;
 
         if (start_node) {
-          if (!_start_node_string_type) {
-            _check_object(start_node);
+          if (!_start_node_string_type && !_check_object(start_node)) {
+            return;
           }
 
           try {
@@ -721,6 +931,8 @@ For commercial licensing, please visit one of the following:
           }
           catch (e) {
             _error('Start Node must not be: ' + _e.type(start_node).join(', ') + ', or: ' + e.message, e);
+            // Nothing is cached, so the same selector works once it finds its node
+            return;
           }
         }
 
@@ -747,10 +959,27 @@ For commercial licensing, please visit one of the following:
       var names = _resolve_shortcut(_source, String(list[i]).split(_e_handlers_ids_re)[0]);
       for (var j = 0; j < names.length; j++) {
         var fn = _source[String(names[j]).split(_e_handlers_ids_re)[0]];
-        if (typeof fn === 'function' && fn[id]) { return true; }
+        if (typeof fn === 'function' && _e_context(fn, id)) { return true; }
       }
     }
     return false;
+  }
+
+  // Releases the share of an instance in the delegated registrations that list it (one per scope that found it,
+  // so .end() from any scope releases the instance in all of them) and removes the registrations left unused.
+  function _e_release_delegated(private_names) {
+    var released = [];
+    for (var i = 0; i < private_names.length; i++) {
+      var records = _e_delegated[private_names[i]];
+      if (!records) { continue; }
+      delete _e_delegated[private_names[i]];
+
+      for (var j = 0; j < records.length; j++) {
+        if (--records[j].count < 1) { released.push(records[j].name); }
+      }
+    }
+
+    if (released.length) { _events(document.documentElement).off(released.join(',')); }
   }
 
   function _e_start(handlers) {
@@ -773,18 +1002,30 @@ For commercial licensing, please visit one of the following:
       if (_events_bubbling_ref && !_events_ref[_events_bubbling_ref]) {
         _events_ref[_events_bubbling_ref] = true;
 
-        _events(document.documentElement).on(_events_bubbling_ref, function (event) {
+        // One delegated registration per event type for this scope, whatever the number of elements, so each
+        // event walks the DOM once per scope. Each registration counts the instances that use it, and .end()
+        // removes it when none is left (_e_release_delegated).
+        var
+          _scope_ns = '._e_handlers_scope_' + (++_e_scope_last),
+          _scope_events = Object.keys(event_bubbling_private.events),
+          _scope_records = Object.create(null),
+          _scope_types = [];
+
+        for (var n = 0; n < _scope_events.length; n++) {
+          var _scope_type = _scope_events[n].split('.')[0];
+          if (!_scope_records[_scope_type]) {
+            _scope_records[_scope_type] = { name: _scope_type + _scope_ns, count: 0 };
+            _scope_types.push(_scope_records[_scope_type].name);
+          }
+          _scope_records[_scope_type].count++;
+          (_e_delegated[_scope_events[n]] = _e_delegated[_scope_events[n]] || []).push(_scope_records[_scope_type]);
+        }
+
+        _events(document.documentElement).on(_scope_types.join(','), function (event) {
           // Some logic to prevent duplicate execution triggered by the same DOM element, when the 'event' object is identical.
 
-          var _event_found = _e_cache_get(_bubbling_cache, event);
-          if (typeof _event_found !== 'undefined') {
-            if (_event_found.no_propagation) { return; }
-          }
-          else {
-            var _cache_ref = Object.create(null);
-            _e_cache_register(_bubbling_cache, event, _cache_ref);
-            _event_found = _cache_ref;
-          }
+          var _event_found = _e_event_record(event);
+          if (_event_found.no_propagation) { return; }
 
           var _event = event_bubbling[event.type];
           if (_event) {
@@ -801,12 +1042,11 @@ For commercial licensing, please visit one of the following:
                     _props = _data[_data.length - 1],
                     _propagation = _props.propagation;
 
-                  _data[2] = event;
-
                   _event_found.propagation = _event_found.propagation || _e_cache_create();
                   _e_cache_register(_event_found.propagation, _current, true);
 
-                  _e_handlers_execute.apply(null, [handlers].concat(_data));
+                  // The event is passed, not stored in the element data (which would keep the last one)
+                  _e_handlers_execute(handlers, _data[0], _data[1], event, _data[3], _props);
 
                   if (!_propagation && typeof _event_found.no_propagation === 'undefined') {
                     _event_found.no_propagation = true;
@@ -860,12 +1100,14 @@ For commercial licensing, please visit one of the following:
         id = _clear_handler_id(element.getAttribute('data-e-handler-id'));
       if (!id) {
         _error(_e_handler_id_required);
+        return;
       }
 
       var
         handler_list = _clear_handler_str(element.getAttribute('data-e-handler'));
       if (!handler_list[0]) {
         _error(_e_handler_required);
+        return;
       }
 
       var
@@ -881,7 +1123,7 @@ For commercial licensing, please visit one of the following:
 
         unmountFn: function () {
           try {
-            if (element.isConnected && element.parentNode && element.parentNode.isConnected) {
+            if (element.parentNode && _is_connected(element)) {
               _console.log('_handlers unmount:', id);
               this.fragment = document.createDocumentFragment();
               this.fragmentPlaceholder = document.createComment(id);
@@ -901,7 +1143,7 @@ For commercial licensing, please visit one of the following:
 
         mountFn: function () {
           try {
-            if (this.fragment && this.fragmentPlaceholder && this.fragmentPlaceholder.isConnected && this.fragmentPlaceholder.parentNode && this.fragmentPlaceholder.parentNode.isConnected) {
+            if (this.fragment && this.fragmentPlaceholder && this.fragmentPlaceholder.parentNode && _is_connected(this.fragmentPlaceholder)) {
               _console.log('_handlers mount:', id);
 
               this.fragmentPlaceholder.parentNode.replaceChild(this.fragment, this.fragmentPlaceholder);
@@ -922,8 +1164,10 @@ For commercial licensing, please visit one of the following:
 
       if (component.ignored) {
         _console.info('_handlers ignored:', id, handler_list);
-        component.unmountFn();
-        element.removeAttribute('data-e-handler-ignore');
+        // The attribute is removed only once the element is unmounted (it stays if the element is not in a document)
+        if (component.unmountFn()) {
+          element.removeAttribute('data-e-handler-ignore');
+        }
       }
 
       _e_handlers_execute(
@@ -941,8 +1185,11 @@ For commercial licensing, please visit one of the following:
         var _handler_events = _clear_handler_str(element.getAttribute('data-e-handler-event'));
         if (!_handler_events[0]) {
           _error(_e_handler_event_required);
+          _handler_event = false;
         }
+      }
 
+      if (_handler_event) {
         var
           _event_properties = Object.create(null);
 
@@ -1010,7 +1257,8 @@ For commercial licensing, please visit one of the following:
         _handlers_arg = _e_public_handlers[_handlers_arg];
       }
 
-      _check_object(_handlers_arg);
+      // A group name that is not registered stays a String: it is skipped instead of copying its characters
+      if (!_check_object(_handlers_arg)) { continue; }
       _extend(handlers, _handlers_arg);
     }
 
@@ -1018,14 +1266,18 @@ For commercial licensing, please visit one of the following:
       public: function (args, name) {
         if (typeof name !== 'string') {
           _error('Handlers public name must be a String, not: ' + _e.type(name).join(', '));
+          return;
         }
 
         if (name.length < 1 || name.length > 128) {
           _error('Handlers public name must be between 1 and 128 characters long.');
+          return;
         }
 
+        // A registered group is never replaced
         if (_e_public_handlers[name]) {
           _error('Handlers public name already used: ' + name);
+          return;
         }
 
         _e_public_handlers[name] = handlers;

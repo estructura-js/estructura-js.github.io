@@ -20,26 +20,91 @@ For commercial licensing, please visit one of the following:
 - https://okzgn.github.io/#contact
 */
 
-(function (global, factory) {
+(function (root, factory) {
 	'use strict';
+	// The global is created in every environment; require() and AMD also get it.
+	// "root" is looked up by name first (see the call below): "this" is undefined in an ES module or a strict function.
+	var api = factory(root);
+	root._reactive = api;
 	if(typeof exports === 'object' && typeof module !== 'undefined'){
-		module.exports = factory();
+		module.exports = api;
 	}
 	else if(typeof define === 'function' && define.amd){
-		define(factory);
+		define(function () { return api; });
 	}
-	else {
-		global._reactive = factory();
-	}
-}(this, function () {
+}(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : this, function (root) {
     'use strict';
+
+    // The core is read from the global object, which require(), AMD and ES modules do not see as a variable
+    var _e = root._e;
+    if(typeof _e !== 'function'){
+        throw new Error('_reactive: load the Estructura core first as a global ("_e"): UMD <script>, or assign globalThis._e = _e after importing it.');
+    }
+
+    // _e.instance(name) returns this same instance to any script. The options the extension relies on are set again
+    // (an instance created earlier with other values is corrected, with a warning), and .config() is wrapped so that
+    // it cannot change them: those are ignored with a warning and the rest go to the core, which validates them.
+    // Without arguments it still returns a copy of the options.
+    function _lock_options(instance, name, fixed) {
+        var has_own = Object.prototype.hasOwnProperty, core_config = instance.config, restored;
+
+        // The fixed options that "options" sets to another value, as 'name: "fixed value"'
+        function differences(options) {
+            var list = [];
+            for(var option in fixed){
+                if(has_own.call(fixed, option) && has_own.call(options, option) && options[option] !== fixed[option]){
+                    list.push(option + ': "' + fixed[option] + '"');
+                }
+            }
+            return list.join(', ');
+        }
+
+        function warn(text) {
+            if(typeof console !== 'undefined' && console.warn){
+                console.warn('_' + name + ': ' + text);
+            }
+        }
+
+        restored = differences(core_config());
+        if(restored){
+            warn('the instance "' + name + '" already existed with other options; restored what the extension needs (' + restored + ').');
+            core_config(fixed);
+        }
+
+        instance.config = function (options) {
+            var ignored, rest, option;
+            if(arguments.length === 0){
+                return core_config();
+            }
+            // Anything other than a plain object goes to the core, which reports it and changes nothing
+            if(Object.prototype.toString.call(options) === '[object Object]'){
+                ignored = differences(options);
+                rest = {};
+                for(option in options){
+                    if(has_own.call(options, option) && !has_own.call(fixed, option)){
+                        rest[option] = options[option];
+                    }
+                }
+                if(ignored){
+                    warn('.config() cannot change what the extension needs (' + ignored + '); those options were ignored.');
+                }
+                options = rest;
+            }
+            core_config(options);
+            return instance;
+        };
+    }
 
     var
     boolean_attrs = { disabled: true, checked: true, readonly: true, required: true, selected: true },
     private_fns = { on: true, off: true, stop: true, event: true },
     re_vars = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/,
     url_attrs = { href: true, src: true, action: true, formaction: true, 'xlink:href': true, poster: true, cite: true, background: true },
-    data_url_attrs = { src: true, poster: true };
+    data_url_attrs = { src: true, poster: true },
+    // These elements load their URL as a full document (an SVG image runs its scripts there): no "data:" URL is safe.
+    frame_tags = { iframe: true, frame: true, embed: true, object: true },
+    // Their text is code or raw markup, never a template. Upper case: SVG names its <script> in lower case.
+    uncompiled_text_tags = { SCRIPT: true, NOSCRIPT: true };
 
     function _error(message) {
         var e = new Error(message);
@@ -58,11 +123,14 @@ For commercial licensing, please visit one of the following:
             return '';
         }
 
-        if(!url_attrs[name]){ return value; }
+        var tag = ctx.element && typeof ctx.element.tagName === 'string' ? ctx.element.tagName.toLowerCase() : '';
+        // "data" is a URL only in <object>; elsewhere it is a free attribute.
+        if(!url_attrs[name] && !(name === 'data' && tag === 'object')){ return value; }
 
         // Browsers ignore spaces and control characters inside the scheme ("java\tscript:").
         var url = String(value).replace(/[\x00-\x20\x7f-\x9f]+/g, '').toLowerCase();
-        if(/^(javascript|vbscript):/.test(url) || (/^data:/.test(url) && !(data_url_attrs[name] && /^data:(image|video|audio)\//.test(url)))){
+        var media_data_url = data_url_attrs[name] && !frame_tags[tag] && /^data:(image|video|audio)\//.test(url);
+        if(/^(javascript|vbscript):/.test(url) || (/^data:/.test(url) && !media_data_url)){
             console.warn('Estructura Reactive: unsafe URL blocked in "' + ctx.name + '".', ctx.element);
             return '';
         }
@@ -70,6 +138,7 @@ For commercial licensing, please visit one of the following:
     }
 
     var _reactive = _e.instance('reactive');
+    _lock_options(_reactive, 'reactive', { args: 'array', handlers: 'hidden', collision: 'general' });
     _reactive.subtype('browser-dom');
     // Any element is a "Node", also those missing from the core map (<time>, custom elements, SVG children...)
     _reactive.subtype({
@@ -203,7 +272,9 @@ For commercial licensing, please visit one of the following:
 
                 if(target[property] !== value){
                     target[property] = value;
-                    var element = _reactive_render_element || render_pending_updates.get(property);
+                    // Only the control whose event made this assignment is left out of the render. A later assignment
+                    // before the render (e.g. another listener that normalizes the value) must reach that control too.
+                    var element = _reactive_render_element || undefined;
 
                     render_pending_updates.set(property, element);
                     if(!render_is_flush_scheduled){
@@ -232,6 +303,8 @@ For commercial licensing, please visit one of the following:
         attr_owners,
         // True while the MutationObserver is connected
         observing = false,
+        // While the observer processes a batch: the variables that lost all their bindings (see the observer)
+        deleted_in_batch = null,
         // Expression text -> virtual key. Kept across off()/on() so a key never changes its expression.
         expr_keys = new Map(),
         expr_used_keys = new Set();
@@ -252,24 +325,36 @@ For commercial licensing, please visit one of the following:
         var _node_types = {
             'add': {
                 '3': function (node) {
+                    // Already bound (moved inside the root): its text is a rendered value, not a template
+                    if(variables_nodes.has(node)){ return; }
+
+                    var parent = node.parentNode;
+                    if(parent && uncompiled_text_tags[parent.nodeName.toUpperCase()]){ return; }
+
                     var parsed = _parse_template(node.textContent);
                     if(!parsed){ return; }
 
                     var template = parsed.template;
                     var extracted = parsed.variables;
 
-                    var parent = node.parentNode;
                     if(parent && parent.nodeName === 'TEXTAREA'){
                         if(extracted.length > 1){
                             _error('Only "' + extracted[0] + '" will be available.');
                         }
 
                         var registry = attribute_registry.get(parent) || {};
+                        var previous = registry['value'];
 
-                        if(registry['value'] && registry['value'] !== node){
-                            var boundVars = variables_nodes.get(registry['value']);
-                            var firstVar = boundVars && boundVars[0] ? boundVars[0] : extracted[0];
-                            _error('Only "' + firstVar + '" will be available.');
+                        if(previous && previous !== node){
+                            // Two bound text nodes inside the same <textarea>
+                            if(previous.parentNode === parent && variables_nodes.has(previous)){
+                                var boundVars = variables_nodes.get(previous);
+                                var firstVar = boundVars[0] ? boundVars[0] : extracted[0];
+                                _error('Only "' + firstVar + '" will be available.');
+                            }
+                            // The bound node left the <textarea> (e.g. "textContent" replaced it). Once removed it has no
+                            // parent, so _delete_variable() could not clear this entry: release it here.
+                            if(!_reactive_node.contains(previous)){ _delete_variable(previous); }
                         }
 
                         registry['value'] = node;
@@ -286,6 +371,10 @@ For commercial licensing, please visit one of the following:
                 },
 
                 '2': function (node) {
+                    // Already bound (its element moved inside the root). A changed attribute is released first
+                    // by the observer, so it is compiled again.
+                    if(variables_nodes.has(node)){ return; }
+
                     if(typeof node.value !== 'string' || node.value.indexOf(re_prefix) === -1){
                         return;
                     }
@@ -298,6 +387,13 @@ For commercial licensing, please visit one of the following:
 
                     if((node.name === 'value' || node.name === 'checked') && extracted.length > 1){
                         _error('Only "' + extracted[0] + '" will be available.');
+                    }
+
+                    // A boolean attribute takes the value of a single variable: with several, the last one to change
+                    // would decide, and the text around the template is never written.
+                    if(boolean_attrs[node.name] && (template.length > 3 || /\S/.test(template[0] + template[2]))){
+                        console.warn('Estructura Reactive: boolean attribute "' + node.name + '" takes a single variable or expression; only "' + extracted[0] + '" is bound.', node.ownerElement);
+                        extracted = extracted.slice(0, 1);
                     }
 
                     if(!reactive_templates.has(node)){
@@ -491,6 +587,15 @@ For commercial licensing, please visit one of the following:
             return false;
         }
 
+        // An attribute is in the DOM through its element: Attr.isConnected is always false.
+        function _is_bound_node_connected(node) {
+            if(node.nodeType === 2){
+                var owner = node.ownerElement || attr_owners.get(node);
+                return !!owner && owner.isConnected;
+            }
+            return node.isConnected;
+        }
+
         function _delete_variable(node) {
             var varsInNode = variables_nodes.get(node);
             if(!varsInNode){ return; }
@@ -508,7 +613,7 @@ For commercial licensing, please visit one of the following:
 
                 if(nodesArray){
                     var newNodesArray = nodesArray.filter(function (item) {
-                        return item.node !== node && item.node.isConnected;
+                        return item.node !== node && _is_bound_node_connected(item.node);
                     });
 
                     if(newNodesArray.length === 0){
@@ -597,6 +702,9 @@ For commercial licensing, please visit one of the following:
             if(!nodes.length){ return; }
             var j = nodes.length;
             while(j--){
+                // The observer runs once all the mutations have happened: a removed node that is inside the root
+                // again was moved there, and keeps its bindings (its templates are already rendered).
+                if(mode === 'del' && _reactive_node.contains(nodes[j])){ continue; }
                 var node_type = nodes[j].nodeType + '';
                 if(_node_types[mode][node_type]){
                     _node_types[mode][node_type](nodes[j]);
@@ -604,41 +712,60 @@ For commercial licensing, please visit one of the following:
             }
         }
 
-        var _dom_reactive = new MutationObserver(function (list, observer) {
-            var l = 0;
-            while(l < list.length){
-                var mutation = list[l];
+        function _process_mutation(mutation) {
+            if(_should_ignore_and_consume(mutation)){ return; }
 
-                if(_should_ignore_and_consume(mutation)){
-                    l++;
-                    continue;
-                }
-
-                if(mutation.type === 'childList'){
-                    _mutations_iterator('add', mutation.addedNodes);
+            var node_type = mutation.target.nodeType + '';
+            switch(mutation.type){
+                case 'childList':
+                    // Removed nodes first: a node replaced in the same mutation (e.g. through "textContent")
+                    // is released before its replacement is registered.
                     _mutations_iterator('del', mutation.removedNodes);
-                }
-                else {
-                    var node_type = mutation.target.nodeType + '';
-                    switch(mutation.type){
-                        case 'attributes':
-                            var element = mutation.target;
-                            var attrName = mutation.attributeName;
+                    _mutations_iterator('add', mutation.addedNodes);
+                break;
+                case 'attributes':
+                    var element = mutation.target;
+                    var attrName = mutation.attributeName;
 
-                            var attrNode = element.attributes.getNamedItem(attrName);
+                    var attrNode = element.attributes.getNamedItem(attrName);
 
-                            _delete_attr_variable(element, attrName);
-                            if(attrNode){
-                                _node_types.add['2'](attrNode);
-                            }
-                        break;
-                        case 'characterData':
-                            _node_types.del[node_type](mutation.target);
-                            _node_types.add[node_type](mutation.target);
-                        break;
+                    _delete_attr_variable(element, attrName);
+                    if(attrNode){
+                        _node_types.add['2'](attrNode);
                     }
-                }
-                l++;
+                break;
+                case 'characterData':
+                    // Comments also produce "characterData" records
+                    if(_node_types.del[node_type]){
+                        _node_types.del[node_type](mutation.target);
+                        _node_types.add[node_type](mutation.target);
+                    }
+                break;
+            }
+        }
+
+        var _dom_reactive = new MutationObserver(function (list) {
+            var errors = [];
+            deleted_in_batch = new Set();
+
+            for(var l = 0; l < list.length; l++){
+                // A failing record (e.g. an invalid template) does not drop the rest of the batch
+                try { _process_mutation(list[l]); }
+                catch(e){ errors.push(e); }
+            }
+
+            var deleted = deleted_in_batch;
+            deleted_in_batch = null;
+            deleted.forEach(function (variableName) {
+                // Bound again in the same batch (e.g. a template replaced by another one with the same variable)
+                if(variables.has(variableName)){ return; }
+                try { _reactive_state_on_variable_del(variableName); }
+                catch(e){ errors.push(e); }
+            });
+
+            if(errors.length === 1){ throw errors[0]; }
+            if(errors.length > 1){
+                _error(errors.map(function (e) { return e && typeof e.message === 'string' ? e.message : String(e); }).join('\n'));
             }
         });
 
@@ -706,20 +833,42 @@ For commercial licensing, please visit one of the following:
             var isCheckboxOrRadio = element.type === 'checkbox' || element.type === 'radio';
             var bindingKey = isCheckboxOrRadio ? 'checked' : 'value';
 
-            var registry = attribute_registry.get(element);
-            if(!registry || !registry[bindingKey]){ return; }
-
-            var attrNode = registry[bindingKey];
-            var boundVariables = variables_nodes.get(attrNode);
-
-            if(boundVariables && boundVariables.length > 0){
-                var variableName = boundVariables[0];
+            var variableName = _bound_variable(element, bindingKey);
+            if(variableName){
                 var newValue = isCheckboxOrRadio ? element.checked : element.value;
 
                 if(_reactive_exposed_state[variableName] !== newValue){
                     _reactive_render_element = element;
                     _reactive_exposed_state[variableName] = newValue;
                     _reactive_render_element = null;
+                }
+            }
+
+            // Checking a radio button unchecks the rest of its group without any event on them
+            if(element.type === 'radio' && element.checked && element.name){
+                _reactive_state_radio_group(element, variableName);
+            }
+        }
+
+        // The variable bound to an element's two-way attribute ("value" or "checked")
+        function _bound_variable(element, bindingKey) {
+            var registry = attribute_registry.get(element);
+            var boundVariables = registry && registry[bindingKey] ? variables_nodes.get(registry[bindingKey]) : null;
+            return boundVariables && boundVariables.length > 0 ? boundVariables[0] : null;
+        }
+
+        // Sets to false the variables of the other radio buttons of the group (same name and form) inside the root
+        function _reactive_state_radio_group(element, variableName) {
+            var inputs = _reactive_node.getElementsByTagName('input');
+            for(var i = 0; i < inputs.length; i++){
+                var radio = inputs[i];
+                if(radio === element || radio.type !== 'radio' || radio.name !== element.name || radio.form !== element.form){
+                    continue;
+                }
+
+                var radioVariable = _bound_variable(radio, 'checked');
+                if(radioVariable && radioVariable !== variableName && _reactive_exposed_state[radioVariable] !== false){
+                    _reactive_exposed_state[radioVariable] = false;
                 }
             }
         }
@@ -872,6 +1021,11 @@ For commercial licensing, please visit one of the following:
         }
 
         function _reactive_state_on_variable_del(variableName) {
+            if(deleted_in_batch){
+                deleted_in_batch.add(variableName);
+                return;
+            }
+
             if(variableName in _reactive_exposed_object){
                 if(typeof events.deletedVariable === 'function'){
                     events.deletedVariable(variableName);

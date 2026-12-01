@@ -20,25 +20,88 @@ For commercial licensing, please visit one of the following:
 - https://okzgn.github.io/#contact
 */
 
-(function (global, factory) {
+(function (root, factory) {
   'use strict';
+  // The global is created in every environment; require() and AMD also get it.
+  // "root" is looked up by name first (see the call below): "this" is undefined in an ES module or a strict function.
+  var api = factory(root);
+  root._routing = api;
   if (typeof exports === 'object' && typeof module !== 'undefined') {
-    module.exports = factory();
+    module.exports = api;
   }
   else if (typeof define === 'function' && define.amd) {
-    define(factory);
+    define(function () { return api; });
   }
-  else {
-    global._routing = factory();
-  }
-}(this, function () {
+}(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : this, function (root) {
   "use strict";
+
+  // The core is read from the global object, which require(), AMD and ES modules do not see as a variable
+  var _e = root._e;
+  if (typeof _e !== 'function') {
+    throw new Error('_routing: load the Estructura core first as a global ("_e"): UMD <script>, or assign globalThis._e = _e after importing it.');
+  }
+
+  // _e.instance(name) returns this same instance to any script. The options the extension relies on are set again
+  // (an instance created earlier with other values is corrected, with a warning), and .config() is wrapped so that
+  // it cannot change them: those are ignored with a warning and the rest go to the core, which validates them.
+  // Without arguments it still returns a copy of the options.
+  function _lock_options(instance, name, fixed) {
+    var has_own = Object.prototype.hasOwnProperty, core_config = instance.config, restored;
+
+    // The fixed options that "options" sets to another value, as 'name: "fixed value"'
+    function differences(options) {
+      var list = [];
+      for (var option in fixed) {
+        if (has_own.call(fixed, option) && has_own.call(options, option) && options[option] !== fixed[option]) {
+          list.push(option + ': "' + fixed[option] + '"');
+        }
+      }
+      return list.join(', ');
+    }
+
+    function warn(text) {
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('_' + name + ': ' + text);
+      }
+    }
+
+    restored = differences(core_config());
+    if (restored) {
+      warn('the instance "' + name + '" already existed with other options; restored what the extension needs (' + restored + ').');
+      core_config(fixed);
+    }
+
+    instance.config = function (options) {
+      var ignored, rest, option;
+      if (arguments.length === 0) {
+        return core_config();
+      }
+      // Anything other than a plain object goes to the core, which reports it and changes nothing
+      if (Object.prototype.toString.call(options) === '[object Object]') {
+        ignored = differences(options);
+        rest = {};
+        for (option in options) {
+          if (has_own.call(options, option) && !has_own.call(fixed, option)) {
+            rest[option] = options[option];
+          }
+        }
+        if (ignored) {
+          warn('.config() cannot change what the extension needs (' + ignored + '); those options were ignored.');
+        }
+        options = rest;
+      }
+      core_config(options);
+      return instance;
+    };
+  }
 
   var
     _routing = _e.instance('routing'),
     has_window = typeof window !== 'undefined',
     has_history = has_window && !!window.history,
     has_own_prop = Object.prototype.hasOwnProperty;
+
+  _lock_options(_routing, 'routing', { args: 'array', handlers: 'hidden', collision: 'general' });
 
   // Direct property copy. Note: Prototype properties of 'source'
   // are deliberately ignored for security due to the hasOwnProperty guard.
@@ -140,22 +203,23 @@ For commercial licensing, please visit one of the following:
     return clone;
   }
 
+  // A trailing slash does not change a pattern: "/blog/" and "/blog" are the same route
+  function normalizePattern(path) {
+    return (path !== '/' && path.charAt(path.length - 1) === '/') ? path.slice(0, -1) : path;
+  }
+
   // Routing regular expression generation
   function parseRoute(path) {
     var
       keys = [],
-      sanitized_path = path;
-
-    if (sanitized_path !== '/' && sanitized_path.charAt(sanitized_path.length - 1) === '/') {
-      sanitized_path = sanitized_path.slice(0, -1);
-    }
+      sanitized_path = normalizePattern(path);
 
     // The path is analyzed using a prioritized order of alternatives:
     // 1. Parameters (required or optional with a single leading slash '?')
-    // 2. Strict escaping of special characters (including '/' for proper anchoring)
+    // 2. Strict escaping of special characters (including '/' for proper anchoring, and a '?' that does not follow a parameter)
     // 3. Wildcards '*'
     var regex_str = sanitized_path.replace(
-      /(\/)?:(\w+)(\?)?|([.+\/\\^${}()[\]|])|(\*)/g,
+      /(\/)?:(\w+)(\?)?|([.+?\/\\^${}()[\]|])|(\*)/g,
       function (_, slash, name, optional, special, wildcard) {
         if (wildcard) {
           keys.push('wildcard');
@@ -164,8 +228,9 @@ For commercial licensing, please visit one of the following:
         if (name) {
           keys.push(name);
           if (optional) {
-            // The (?=\/|$) lookahead ensures that the preceding literal segment is delimited before the optional parameter
-            return '(?=\\/|$)(?:\\/([^/]+))?';
+            // The (?=\/|$) lookahead ensures that the preceding literal segment is delimited before the optional parameter.
+            // The "\/$" alternative consumes the slash of the root, so "/:lang?" also matches "/".
+            return '(?=\\/|$)(?:\\/([^/]+)|\\/$)?';
           }
           // Preserves the preceding slash of the required parameter if present
           return (slash || '') + '([^/]+)';
@@ -225,8 +290,17 @@ For commercial licensing, please visit one of the following:
   // Context Constructor
   function Context(path, state, basepath) {
     var
-      origin = (has_window && window.location.origin) || 'http://localhost',
+      location_origin = has_window && window.location.origin,
+      // Opaque origins ("null": file://, sandboxed iframes) are not valid base URLs; only pathname, search and hash are read
+      origin = (location_origin && location_origin !== 'null') ? location_origin : 'http://localhost',
       resolved_path = path;
+
+    if (typeof resolved_path !== 'string') {
+      throw new TypeError('_routing: path must be a String.');
+    }
+    // A leading "//" (or "/\") would be parsed as a host: collapse it into a single slash.
+    // Tabs and line breaks go first, because the URL parser drops them ("/\t/host").
+    resolved_path = resolved_path.replace(/[\t\n\r]/g, '').replace(/^[\/\\]{2,}/, '/');
 
     /*
     Previous (without double slash guards):
@@ -374,8 +448,17 @@ For commercial licensing, please visit one of the following:
   };
 
   function register(path, callbacks) {
+    for (var c = 0; c < callbacks.length; c++) {
+      if (typeof callbacks[c] !== 'function') {
+        var e = new Error('Route callbacks must be Functions (argument ' + (c + 1) + ' of "' + path + '").');
+        e.name = '';
+        throw e;
+      }
+    }
     var parsed = parseRoute(path);
-    routes.set(path, {
+    routes.set(normalizePattern(path), {
+      // The pattern as registered, for ctx.routePath
+      pattern: path,
       regexp: parsed.regexp,
       keys: parsed.keys,
       callbacks: callbacks,
@@ -405,7 +488,7 @@ For commercial licensing, please visit one of the following:
         matches.push({
           callbacks: route.callbacks,
           params: params,
-          pattern: pattern,
+          pattern: route.pattern,
           score: route.score
         });
       }
@@ -466,8 +549,8 @@ For commercial licensing, please visit one of the following:
   }
 
   function clickHandler(e) {
-    var button = e.which !== undefined ? e.which : e.button;
-    if (button !== 1) return;
+    // Primary button only ("which" is deprecated and missing in some synthetic events)
+    if (e.button !== 0) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (e.defaultPrevented) return;
 
@@ -495,6 +578,8 @@ For commercial licensing, please visit one of the following:
       return;
     }
 
+    // Only http(s) links of the same origin: blob: URLs, for example, share the page's origin but are not routes
+    if (target_url.protocol !== 'http:' && target_url.protocol !== 'https:') return;
     if (target_url.origin !== window.location.origin) return;
 
     e.preventDefault();
@@ -502,15 +587,17 @@ For commercial licensing, please visit one of the following:
   }
 
   function onPopState(e) {
-    if (e.state) {
-      var path = (e.state.cleanPath !== undefined && e.state.cleanPath !== null)
-        ? e.state.cleanPath
-        : e.state.path;
-      router.replace(path, e.state, true, false);
-    } else {
-      var current_path = window.location.pathname + window.location.search + window.location.hash;
-      router.show(current_path, null, true, false);
+    var
+      state = e.state,
+      path;
+    if (state && typeof state === 'object') {
+      path = typeof state.cleanPath === 'string' ? state.cleanPath : state.path;
     }
+    // Entries written by other scripts (without a string "cleanPath" or "path") dispatch the current URL
+    if (typeof path !== 'string') {
+      path = window.location.pathname + window.location.search + window.location.hash;
+    }
+    router.replace(path, state, true, false);
   }
 
   router.base = function (path) {
@@ -602,8 +689,9 @@ For commercial licensing, please visit one of the following:
       routes.clear();
       return true;
     } else if (callback === undefined) {
-      return routes.delete(path);
+      return routes.delete(normalizePattern(path));
     } else {
+      path = normalizePattern(path);
       var route = routes.get(path);
       if (route) {
         var index = route.callbacks.indexOf(callback);

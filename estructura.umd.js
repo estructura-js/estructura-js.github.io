@@ -1,5 +1,5 @@
 /**
- * Estructura v1.23.0
+ * Estructura v1.24.0
  * A lightweight dependency-free JavaScript framework that lets you assign functions to be automatically attached to custom or extended data types, based on one or multiple arguments.
  * 2025 (c) OKZGN
  * @license MIT
@@ -7,6 +7,7 @@
 
 (function(global, factory){
 	'use strict';
+	// `global` is looked up by name first (see the call below): `this` is undefined in an ES module or a strict function.
 	if(typeof exports === 'object' && typeof module !== 'undefined'){
 		module.exports = factory();
 	}
@@ -16,7 +17,7 @@
 	else {
 		global._e = factory();
 	}
-}(this, function(){
+}(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : this, function(){
 	'use strict';
 
 	/**
@@ -36,7 +37,7 @@
 	 * The internal state object for a single sandboxed instance of Estructura.
 	 * @typedef {object} EstructuraInstance
 	 * @property {string} name - The name of the instance for logging.
-	 * @property {object} messages - A queue for pending console messages to prevent flooding.
+	 * @property {object} messages - The messages delivered since the last flush, so that identical ones are not repeated (see deliver_message).
 	 * @property {object} fns - The registry for function dispatching.
 	 * @property {object} subtypes - The registry for subtype definitions.
 	 * @property {{collision: string, args: string, handlers: string, errors: string}} options - The instance options (see `config`).
@@ -72,7 +73,8 @@
 	typeof_undef_value = typeof undefined,
 	get_primitive_type_fn = Object.prototype.toString,
 	verify_own_property_fn = Object.prototype.hasOwnProperty,
-	primitive_types_map = { 'undefined': 'Undefined', 'null': 'Null', 'function': 'Function', 'string': 'String', 'bigint': 'BigInt', 'symbol': 'Symbol', 'object': 'Object', 'boolean': 'Boolean' },
+	// Type names by `typeof`, for the values that are not equal to null. A number is 'Number' or 'NaN'.
+	primitive_types_map = { 'function': 'Function', 'string': 'String', 'bigint': 'BigInt', 'symbol': 'Symbol', 'object': 'Object', 'boolean': 'Boolean' },
 	// Check for setInterval once at startup for performance.
 	setinterval_is_on = typeof setInterval === typeof_fn_value,
 	predefined_subtypes = {
@@ -82,8 +84,8 @@
 				predefined_subtypes['browser-dom'].cache = {
 					'HTMLDocument': 'Document', 'HTMLCollection': 'Nodes', 'HTMLAllCollection': 'Nodes', 'NodeList': 'Nodes', 'HTMLHtmlElement': 'Node', 'HTMLHeadElement': 'Node', 'HTMLTitleElement': 'Node', 'HTMLBaseElement': 'Node', 'HTMLLinkElement': 'Node', 'HTMLMetaElement': 'Node', 'HTMLStyleElement': 'Node', 'HTMLScriptElement': 'Node', 'HTMLModElement': 'Node', 'HTMLBodyElement': 'Node', 'HTMLHeadingElement': 'Node', 'HTMLDivElement': 'Node', 'HTMLElement': 'Node', 'HTMLParagraphElement': 'Node', 'HTMLAnchorElement': 'Node', 'HTMLSpanElement': 'Node', 'HTMLBRElement': 'Node', 'HTMLHRElement': 'Node', 'HTMLPreElement': 'Node', 'HTMLQuoteElement': 'Node', 'HTMLOListElement': 'Node', 'HTMLUListElement': 'Node', 'HTMLLIElement': 'Node', 'HTMLDListElement': 'Node', 'HTMLMenuElement': 'Node', 'HTMLImageElement': 'Node', 'HTMLIFrameElement': 'Node', 'HTMLEmbedElement': 'Node', 'HTMLObjectElement': 'Node', 'HTMLParamElement': 'Node', 'HTMLVideoElement': 'Node', 'HTMLAudioElement': 'Node', 'HTMLSourceElement': 'Node', 'HTMLTrackElement': 'Node', 'HTMLCanvasElement': 'Node', 'HTMLMapElement': 'Node', 'HTMLAreaElement': 'Node', 'HTMLPictureElement': 'Node', 'HTMLTableElement': 'Node', 'HTMLTableCaptionElement': 'Node', 'HTMLTableColElement': 'Node', 'HTMLTableSectionElement': 'Node', 'HTMLTableRowElement': 'Node', 'HTMLTableCellElement': 'Node', 'HTMLFormElement': 'Node', 'HTMLLabelElement': 'Node', 'HTMLInputElement': 'Node', 'HTMLButtonElement': 'Node', 'HTMLSelectElement': 'Node', 'HTMLDataListElement': 'Node', 'HTMLOptGroupElement': 'Node', 'HTMLOptionElement': 'Node', 'HTMLTextAreaElement': 'Node', 'HTMLOutputElement': 'Node', 'HTMLProgressElement': 'Node', 'HTMLMeterElement': 'Node', 'HTMLFieldSetElement': 'Node', 'HTMLLegendElement': 'Node', 'HTMLKeygenElement': 'Node', 'HTMLDetailsElement': 'Node', 'HTMLDialogElement': 'Node', 'HTMLSummaryElement': 'Node', 'HTMLSlotElement': 'Node', 'HTMLTemplateElement': 'Node', 'HTMLMarqueeElement': 'Node', 'HTMLFrameSetElement': 'Node', 'HTMLFrameElement': 'Node', 'HTMLDirectoryElement': 'Node', 'HTMLFontElement': 'Node', 'SVGSVGElement': 'Node', 'SVGElement': 'Node', 'MathMLMathElement': 'Node', 'MathMLElement': 'Node', 'HTMLUnknownElement': 'Node', 'Text': 'Node', 'Comment': 'Node', 'DocumentFragment': 'Node', 'Attr': 'Node',
 					// For any input identified as a 'Node', create a more specific hierarchical subtype.
-					// e.g., A <div> element becomes 'Node.DIV'.
-					'Node': function(input, subtype){ return subtype + '.' + input.tagName; },
+					// e.g., A <div> element becomes 'Node.DIV'. A node without a `tagName` string (e.g., a text node) gets none.
+					'Node': function(input, subtype){ var tag_name = input.tagName; return (typeof tag_name === typeof_str_value && tag_name ? subtype + '.' + tag_name : null); },
 					'Window': 'Browser', 'Navigator': 'Browser', 'Screen': 'Browser', 'Location': 'Browser', 'History': 'Browser',
 				  	// Solution for some browser incompatibilities that return 'Function' instead of 'Object' for DOM nodes and collections.
 					'Function': function(input){ return typeof input.nodeType === "number" || typeof input.item === "function" ? 'Object' : null; }
@@ -105,8 +107,8 @@
 
 	/**
 	 * Centralized message handler. Prepends the instance name to messages.
-	 * In browser-like environments, it queues identical warnings to prevent
-	 * console flooding, delivering them periodically.
+	 * Messages are delivered at once; where `setInterval` exists, identical ones are
+	 * not repeated until the next flush, to prevent console flooding (see deliver_message).
 	 * @private
 	 * @this {{name: string, messages?: object}} The context object, usually an Estructura instance.
 	 * @param {'info'|'warn'|'error'} message_type The type of message to display.
@@ -117,15 +119,16 @@
 	}
 
 	/**
-	 * Delivers a complete message: queued (browser-like environments) or straight to the console.
+	 * Delivers a complete message to the console at once, so a process that ends before the next flush loses nothing.
+	 * Where `setInterval` exists, an identical message is dropped until that flush (every second), to prevent flooding.
 	 * @private
 	 * @this {{name: string, messages?: object}}
 	 */
 	function deliver_message(message_type, message){
 		if(typeof console !== typeof_undef_value && console[message_type]){
 			if(this.messages && setinterval_is_on){
+				if(verify_own_property_fn.call(this.messages, message)){ return; }
 				this.messages[message] = message_type;
-				return;
 			}
 			console[message_type](message);
 		}
@@ -226,7 +229,8 @@
 	 * @returns {EstructuraTypeResult}
 	 */
 	function raw_type(input){
-		var primitive_type = (input == null ? primitive_types_map[String(input)] : (primitive_types_map[typeof input] || 'Number'));
+		// Only null, undefined and `document.all` (an object that `typeof` reports as 'undefined') are equal to null.
+		var primitive_type = (input == null ? (input === null ? 'Null' : (input === undefined ? 'Undefined' : 'Object')) : (primitive_types_map[typeof input] || 'Number'));
 		var types = [primitive_type];
 		types[primitive_type] = true;
 		if(primitive_type === 'Object'){
@@ -361,11 +365,11 @@
 			// A registered node: its method names come from the plan, so nothing is enumerated or filtered here.
 			var names = plan_names.call(this, record, actual_fns), names_length = names.length;
 			// `may_collide` is false only for the first node attached to a result that no handler has touched: that result is
-			// still empty, so reading it to look for a name conflict is skipped. A conflict is an own property of the result:
-			// what a plain object inherits (e.g., a function added to Object.prototype) never collides.
+			// still empty, so reading it to look for a name conflict is skipped. A conflict is an own property of the result that
+			// is not `undefined` (a falsy value set by a handler counts): what a plain object inherits never collides.
 			for(var names_iterator = 0; names_iterator < names_length; names_iterator++){
 				fn_name = names[names_iterator];
-				if(may_collide && result_object[fn_name] && verify_own_property_fn.call(result_object, fn_name)){
+				if(may_collide && result_object[fn_name] !== undefined && verify_own_property_fn.call(result_object, fn_name)){
 					if(specific){
 						conflict_warning.call(this, record, fn_name, resolved_node_type, true);
 						continue;
@@ -382,7 +386,7 @@
 		for(fn_name in actual_fns){
 			if(!verify_own_property_fn.call(actual_fns, fn_name) || typeof actual_fns[fn_name] !== typeof_fn_value){ continue; }
 			if(hidden_handlers && (first_char = fn_name.charAt(0)) !== first_char.toLowerCase()){ continue; }
-			if(result_object[fn_name] && verify_own_property_fn.call(result_object, fn_name)){
+			if(result_object[fn_name] !== undefined && verify_own_property_fn.call(result_object, fn_name)){
 				// Its names are not bounded, so the texts of its conflicts are not kept (no record is given).
 				if(specific){
 					conflict_warning.call(this, null, fn_name, resolved_node_type, true);
@@ -471,6 +475,24 @@
 	}
 
 	/**
+	 * Tells whether a subtype name is an array index ('0', '1', '10'...): it would overwrite an entry of the array of types or leave gaps in it.
+	 * @private
+	 */
+	function is_array_index(name){
+		var code = name.charCodeAt(0);
+		return code < 58 && code > 47 && String(name >>> 0) === name;
+	}
+
+	/**
+	 * Tells whether a name that the array of types holds with a value other than `true` is a native member of it: an own
+	 * property, a property of Array.prototype or a reserved name. Any other inherited name was added to Object.prototype.
+	 * @private
+	 */
+	function is_native_type_name(types, name){
+		return verify_own_property_fn.call(types, name) || verify_own_property_fn.call(Array.prototype, name) || is_reserved_name(name);
+	}
+
+	/**
 	 * Recursively discovers all applicable subtypes for a given input.
 	 * @private
 	 * @this EstructuraInstance
@@ -482,7 +504,7 @@
 		// The last-added type is the one we are expanding now.
 		var primitive_type = matched_subtypes[matched_subtypes.length - 1];
 		var subtypes = this.subtypes[primitive_type];
-		var iterator = subtypes.length, subtype_found, subtype_definition;
+		var iterator = subtypes.length, subtype_found, subtype_definition, flag;
 		while(iterator--){
 			subtype_definition = subtypes[iterator];
 			if(subtype_found = (subtype_definition.value || (subtype_definition.builtin ? builtin_constructor_name.call(this, input) : subtype_definition_execution.call(this, subtype_definition.name, subtype_definition.fn, input, primitive_type, matched_subtypes)))){
@@ -491,17 +513,21 @@
 					if(subtype_found !== true){ deliver_message.call(this, 'warn', subtype_definition.invalid_text || (subtype_definition.invalid_text = 'Estructura (' + (this.name || 'Default') + '): Subtype definition "' + subtype_definition.name + '" should return a string or `true`. The definition name was used as the subtype name.')); }
 					subtype_found = subtype_definition.name;
 				}
-				if(!matched_subtypes[subtype_found]){
-					matched_subtypes.push(subtype_found);
-					matched_subtypes[subtype_found] = true;
-					// If the newly found subtype has its own children, recurse.
-					if(this.subtypes[subtype_found]){
-						subtypes_recognition.call(this, input, matched_subtypes);
-					}
+				// A detected type is flagged with an own `true`.
+				flag = matched_subtypes[subtype_found];
+				if(flag === true){ continue; }
+				// A new name may still be an index ('1'); a name already held is a native member (e.g., 'map', 'length' or '0'),
+				// unless it was added to Object.prototype. Neither can be used for a subtype.
+				if(flag === undefined ? is_array_index(subtype_found) : is_native_type_name(matched_subtypes, subtype_found)){
+					native_name_warning.call(this, subtype_definition, subtype_found);
+					continue;
 				}
-				// A detected type is flagged with an own `true`. Any other value is a native member of the array of types
-				// (e.g., 'map', 'length' or an index), so that name cannot be used for a subtype.
-				else if(matched_subtypes[subtype_found] !== true){ native_name_warning.call(this, subtype_definition, subtype_found); }
+				matched_subtypes.push(subtype_found);
+				matched_subtypes[subtype_found] = true;
+				// If the newly found subtype has its own children, recurse (only an own entry of the registry counts).
+				if(verify_own_property_fn.call(this.subtypes, subtype_found)){
+					subtypes_recognition.call(this, input, matched_subtypes);
+				}
 			}
 		}
 		return matched_subtypes;
@@ -517,11 +543,14 @@
 	 */
 	function type(input){
 		// Get base primitive type using a map for performance. Special case for NaN.
-		var primitive_type = [(input == null ? primitive_types_map[String(input)] : (primitive_types_map[typeof input] || (isNaN(input) ? 'NaN' : 'Number')))];
+		// Only null, undefined and `document.all` (an object that `typeof` reports as 'undefined') are equal to null.
+		var primitive_name = (input == null ? (input === null ? 'Null' : (input === undefined ? 'Undefined' : 'Object')) : (primitive_types_map[typeof input] || (isNaN(input) ? 'NaN' : 'Number')));
 		// Also use the type array as a hash map for O(1) lookups.
-		primitive_type[primitive_type[0]] = true;
-		// If there are registered subtypes for this primitive, start the recognition process.
-		return (!this.subtypes[primitive_type[0]] ? primitive_type : subtypes_recognition.call(this, input, primitive_type));
+		var primitive_type = [primitive_name];
+		primitive_type[primitive_name] = true;
+		// If there are registered subtypes for this primitive, start the recognition process. Only an own entry of the registry
+		// counts; it is read first, so a primitive without subtypes (the usual case) costs a single read.
+		return (!this.subtypes[primitive_name] || !verify_own_property_fn.call(this.subtypes, primitive_name) ? primitive_type : subtypes_recognition.call(this, input, primitive_type));
 	};
 
 
@@ -614,11 +643,15 @@
 		for(var definition_name in subtype_definitions){
 			if(!is_correct_object_property_name.call(this, subtype_definitions, definition_name)){ continue; }
 			var subtype_definition_type = raw_type(subtype_definitions[definition_name]);
-			var existent_definition_type = raw_type(current_subtypes[definition_name]);
-			if(!parent_subtype && !existent_definition_type['Array']){ current_subtypes[definition_name] = []; }
+			// On the first level every name gets its own list: an inherited one (e.g., from Object.prototype) is never written into.
+			if(!parent_subtype && !(verify_own_property_fn.call(current_subtypes, definition_name) && raw_type(current_subtypes[definition_name])['Array'])){ current_subtypes[definition_name] = []; }
 			var existent_subtypes_reference = (!parent_subtype ? current_subtypes[definition_name] : current_subtypes);
-			switch(subtype_definition_type[0]){
+			// raw_type gives 'Object' first for an array, so it is told apart here: an array is a list of aliases at every level.
+			switch(subtype_definition_type['Array'] ? 'Array' : subtype_definition_type[0]){
 				case 'Object':
+					// A nested object is registered from the first level only (the call with `true` also registers what it nests):
+					// registering it again inside a parent leaked its third level (or deeper) to the first one and ran it again.
+					if(parent_subtype){ break; }
 					// Put subtype definitions in the first level of definitions to create container for another subtypes.
 					subtype.call(this, subtype_definitions[definition_name], null, true);
 					// This puts subtype definitions into the subtype definition that is infered from.
@@ -631,8 +664,8 @@
 				break;
 				case 'Array': case 'String':
 					var inline_subtype_definitions = typeof subtype_definitions[definition_name] === typeof_str_value ? [subtype_definitions[definition_name]] : subtype_definitions[definition_name];
-					var inline_subtype_definitions_iterator = inline_subtype_definitions.length;
-					while(inline_subtype_definitions_iterator--){
+					// In the written order: each list is walked from the end, so the last alias of an array is detected first, as before.
+					for(var inline_subtype_definitions_iterator = 0; inline_subtype_definitions_iterator < inline_subtype_definitions.length; inline_subtype_definitions_iterator++){
 						if(!inline_subtype_definitions[inline_subtype_definitions_iterator] || typeof inline_subtype_definitions[inline_subtype_definitions_iterator] !== typeof_str_value){
 							message.call(this, 'warn', 'Subtype definition "' + definition_name + '" contains an invalid value which has been ignored.');
 							continue;
@@ -801,14 +834,13 @@
 		return instances[name];
 	}
 
-	// Periodically dispatch all queued info, warn, and error messages.
+	// Every second, forget the messages delivered since the last flush (see deliver_message): a repeated one is written again.
 	if(setinterval_is_on){
 		var interval = setInterval(function(){
 			for(var instance_name in messages){
 				if(!verify_own_property_fn.call(messages, instance_name)){ continue; }
 				for(var message_content in messages[instance_name]){
 					if(verify_own_property_fn.call(messages[instance_name], message_content)){
-						console[messages[instance_name][message_content]](message_content);
 						delete messages[instance_name][message_content];
 					}
 				}

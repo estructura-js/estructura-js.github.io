@@ -1,0 +1,20 @@
+// Shared by the browser test pages: record checks, then post them to tests/browser/run.js.
+(function () {
+  var cases = [];
+  window.T = {
+    // Origin of the second test server (another origin than the page)
+    other: new URLSearchParams(location.search).get('other') || '',
+    check: function (name, ok, detail) {
+      cases.push({ name: name, ok: !!ok, detail: ok ? undefined : JSON.stringify(detail, function (key, value) {
+        return value && value.nodeType ? '<' + value.nodeName + '>' : value;
+      }) });
+    },
+    wait: function (ms) {
+      return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    },
+    done: function (fatal) {
+      var body = fatal ? { fatal: String((fatal && fatal.stack) || fatal) } : { cases: cases };
+      fetch('/result', { method: 'POST', body: JSON.stringify(body) });
+    }
+  };
+})();
