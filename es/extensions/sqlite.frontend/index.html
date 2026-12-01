@@ -168,7 +168,7 @@
 					<b>Compatibilidad:</b> ES6+ / WebAssembly / Web Workers / OPFS
 				</p>
 				<p class="padding-y docs-meta-item">
-					<b>Estado:</b> RC2
+					<b>Estado:</b> RC3
 				</p>
 				<p class="padding-y docs-meta-item">
 					<b>Licencia:</b> <a target="_blank" href="../../../extensions/LICENSE">AGPL v3</a>
@@ -395,7 +395,7 @@ try {
 				<p>Se puede usar en <code>.get()</code>, en <code>.del()</code> y dentro del <code>query</code> de <code>.set()</code>, como objeto o como cadena.</p>
 				<p><b>Como objeto:</b> cada clave es una columna, y las condiciones de varias claves se combinan con <code>AND</code>. Los valores se pasan como parámetros (<code>bind</code>), no se insertan en el SQL.</p>
 				<ul>
-					<li>Valor simple (número, cadena o booleano): <code>columna = valor</code>. Con <code>null</code>: <code>columna IS NULL</code>.</li>
+					<li>Valor simple (número, cadena, booleano o <code>BigInt</code>): <code>columna = valor</code>. Con <code>null</code>: <code>columna IS NULL</code>. Un <code>BigInt</code> fuera del rango de un entero de 64 bits deja un error en la clave, y no se ejecuta nada.</li>
 					<li>Objeto <code>{ operador: valor }</code>: <code>columna operador valor</code>. Varios operadores en la misma columna se combinan con <code>AND</code>; por ejemplo, <code>{ fecha: { '&gt;=': 10, '&lt;': 20 } }</code> es un rango.</li>
 				</ul>
 				<p><b>Operadores admitidos (sin distinguir mayúsculas: <code>'in'</code> equivale a <code>'IN'</code>):</b></p>

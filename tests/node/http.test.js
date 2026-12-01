@@ -97,6 +97,86 @@ test('H-05.3: "status" is read safely when the engine throws (IE9 after abort)',
   }
 });
 
+// N-20: a request that the browser refuses to start. The step named in RefusingXHR.refuse throws, as open() does
+// with a URL that the browser cannot parse, or setRequestHeader() with an invalid header name.
+function RefusingXHR() {
+  FakeXHR.call(this);
+}
+RefusingXHR.prototype = Object.create(FakeXHR.prototype);
+['open', 'setRequestHeader', 'send'].forEach((step) => {
+  RefusingXHR.prototype[step] = function () {
+    if (RefusingXHR.refuse === step) { throw new SyntaxError(step + ' refused'); }
+    return FakeXHR.prototype[step].apply(this, arguments);
+  };
+});
+
+const nextTask = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+test('N-20: a request that the browser refuses to start reaches onError, after the call returns', async () => {
+  global.XMLHttpRequest = RefusingXHR;
+  try {
+    for (const step of ['open', 'setRequestHeader', 'send']) {
+      RefusingXHR.refuse = step;
+      const calls = [];
+      const control = _http({
+        url: '/x', method: 'POST', data: { a: 1 }, headers: { 'X-A': '1' },
+        onSuccess: () => { calls.push('success'); },
+        onError: (error, xhr) => { calls.push(error); calls.push(xhr); }
+      });
+      assert.equal(typeof control.abort, 'function', step + ': the call returns the request control');
+      assert.equal(calls.length, 0, step + ': onError does not run during the call');
+      await nextTask();
+      assert.equal(calls.length, 2, step);
+      assert.equal(calls[0].type, 'start', step);
+      assert.equal(calls[0].status, 0, step);
+      assert.match(calls[0].message, new RegExp(step + ' refused'), step);
+      assert.equal(calls[1], control.getXHR(), step);
+      assert.equal(await control.catch((error) => error), calls[0], step + ': the promise rejects with the same error');
+    }
+  }
+  finally {
+    RefusingXHR.refuse = null;
+    global.XMLHttpRequest = FakeXHR;
+  }
+});
+
+test('N-20: without onError, the failure to start is in the promise and the call does not throw', async () => {
+  global.XMLHttpRequest = RefusingXHR;
+  RefusingXHR.refuse = 'open';
+  try {
+    const control = _http({ url: 'http://[' });
+    assert.equal(typeof control.abort, 'function');
+    const error = await control.then(() => null, (reason) => reason);
+    assert.equal(error && error.type, 'start');
+    control.abort();
+    assert.equal(await control.catch((reason) => reason), error, 'abort() after the failure changes nothing');
+  }
+  finally {
+    RefusingXHR.refuse = null;
+    global.XMLHttpRequest = FakeXHR;
+  }
+});
+
+test('N-20: a body that cannot be converted to JSON fails the same way', async () => {
+  const data = { a: 1 };
+  data.self = data;
+  const calls = [];
+  const control = _http({ url: '/x', method: 'POST', data, onError: (error) => { calls.push(error); } });
+  assert.equal(typeof control.abort, 'function');
+  await nextTask();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].type, 'start');
+  assert.match(calls[0].message, /circular/i);
+});
+
+test('Control: a request that starts normally calls no callback until the browser answers', async () => {
+  const calls = [];
+  _http({ url: '/x', onSuccess: () => { calls.push('success'); }, onError: () => { calls.push('error'); } });
+  await nextTask();
+  assert.deepEqual(calls, []);
+  assert.equal(FakeXHR.last.method, 'GET');
+});
+
 test('Control: other methods still send the body as JSON', () => {
   const control = _http({ url: '/x', method: 'POST', data: Object.create(null) });
   assert.equal(typeof control.abort, 'function');

@@ -42,6 +42,23 @@
     var works = await load('works');
     T.check('Control: a component whose JS runs fine is ready and runs it once', works.status === 'ready' && window.__ran.works === 1, works);
 
+    // N-20: requests that the browser refuses to start: open() throws for the resources of "noStart..." components,
+    // as it does with a URL that the browser cannot parse
+    var realOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      if (/\/c\/noStart\w*\//.test(String(url))) { throw new SyntaxError("Failed to execute 'open' on 'XMLHttpRequest': Invalid URL"); }
+      return realOpen.apply(this, arguments);
+    };
+    try {
+      var noStart = await load('noStart');
+      T.check('N-20: a component whose requests cannot start fails instead of staying "loading"', noStart.status === 'failed' && /^error /.test(noStart.events.join(' ')), noStart);
+      var noStartFallback = await load('noStartFallback', 'data-e-component-fallback="fb_noStartFallback"');
+      T.check('N-20: a component whose requests cannot start uses its fallback', ran('fb_noStartFallback') && !ran('noStartFallback'), noStartFallback);
+    }
+    finally {
+      XMLHttpRequest.prototype.open = realOpen;
+    }
+
     _components({ allowedOrigins: [] });
     var same = await load('sameOrigin');
     T.check('Control: with allowedOrigins [] the page origin still loads', same.status === 'ready' && ran('sameOrigin'), same);

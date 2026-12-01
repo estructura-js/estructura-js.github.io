@@ -86,7 +86,7 @@
 					<b>Compatibility:</b> <a target="_blank" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-state-reactivity">ES6+</a>
 				</p>
 				<p class="padding-y docs-meta-item">
-					<b>Status:</b> RC2
+					<b>Status:</b> RC3
 				</p>
 				<p class="padding-y docs-meta-item">
 					<b>License:</b> <a target="_blank" href="../LICENSE">AGPL v3</a>
@@ -121,7 +121,7 @@ var state = myReactive.state();
 state.myVariable = 'Hello World';
 // The DOM is updated in the next microtask, not on this line
 </code><button aria-live="polite" class="copy">Copy</button></pre>
-				<p><b>Reserved names:</b> <code>on</code>, <code>off</code>, <code>stop</code>, and <code>event</code> are methods of the state and cannot be used as variables: assigning them throws an error. <code>Symbol</code> keys are not supported either.</p>
+				<p><b>Reserved names:</b> <code>on</code>, <code>off</code>, <code>stop</code>, and <code>event</code> are methods of the state and cannot be used as variables: assigning them throws an error. <code>Symbol</code> keys are not supported either. Any other name is a normal variable, including the names of <code>Object.prototype</code> such as <code>toString</code> or <code>constructor</code>.</p>
 				<p><b>Initialization failures:</b> if the root is not a valid node, the configuration is not an object, or a template is invalid (for example, a two-way binding with two variables), <code>_reactive()</code> does not throw the error: it shows it in the console at once and returns an object without the <code>state()</code> method. If the invalid template appears after startup (in a node that is added or modified later), the error is thrown from the <code>MutationObserver</code> callback, after it has processed the rest of the changes it received.</p>
 				<p><b>Nested roots:</b> avoid creating an instance inside another instance’s root. The first one to compile a template replaces it with its value, and the other one can no longer find it.</p>
 				<h3 id="advanced_configuration">2. Advanced configuration</h3>

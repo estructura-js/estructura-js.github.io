@@ -279,121 +279,137 @@ For commercial licensing, please visit one of the following:
       return promise;
     }
 
-    if (json_body) {
-      data = JSON.stringify(data);
-    }
-
-    xhr.open(method, url, true);
-
-    if (timeout) {
-      xhr.timeout = timeout;
-    }
-
-    xhr.ontimeout = function () {
-      var error = fail('timeout', 'Request timed out (' + (xhr.timeout || timeout) + 'ms): ' + url);
-      if (!settle(error)) {
-        return;
-      }
-      if (options.onTimeout) {
-        options.onTimeout(xhr);
-      } else if (options.onError) {
-        options.onError(error, xhr);
-      }
-    };
-
-    if (options.withCredentials) {
-      xhr.withCredentials = true;
-    }
-
     function on_abort() {
       if (settle(fail('abort', 'Request aborted: ' + url)) && options.onAbort) {
         options.onAbort(xhr);
       }
     }
 
-    xhr.onabort = on_abort;
-
-    xhr.onreadystatechange = function () {
-      var body, error, status = read_status();
-
-      if (options.onReadyStateChange) {
-        options.onReadyStateChange(xhr.readyState, status, xhr);
+    // Every step that can throw before the request is sent: the JSON body, open(), the headers and send()
+    function start_request() {
+      if (json_body) {
+        data = JSON.stringify(data);
       }
 
-      if (xhr.readyState === 2) { // HEADERS_RECEIVED
-        if (options.onHeadersReceived) {
-          options.onHeadersReceived(xhr.getAllResponseHeaders(), xhr);
+      xhr.open(method, url, true);
+
+      if (timeout) {
+        xhr.timeout = timeout;
+      }
+
+      xhr.ontimeout = function () {
+        var error = fail('timeout', 'Request timed out (' + (xhr.timeout || timeout) + 'ms): ' + url);
+        if (!settle(error)) {
+          return;
         }
-      } else if (xhr.readyState === 4 && !settled) { // DONE
-        if (status >= 200 && status < 300) {
-          body = xhr.responseText;
-          if (options.responseType === 'json') {
-            try {
-              parsed = parse_json(body);
-              has_parsed = true;
-            } catch (e) {
-              error = fail('parse', 'Response JSON parse failed (' + e.message + '): ' + url);
-              if (settle(error) && options.onError) {
-                options.onError(error, xhr);
+        if (options.onTimeout) {
+          options.onTimeout(xhr);
+        } else if (options.onError) {
+          options.onError(error, xhr);
+        }
+      };
+
+      if (options.withCredentials) {
+        xhr.withCredentials = true;
+      }
+
+      xhr.onabort = on_abort;
+
+      xhr.onreadystatechange = function () {
+        var body, error, status = read_status();
+
+        if (options.onReadyStateChange) {
+          options.onReadyStateChange(xhr.readyState, status, xhr);
+        }
+
+        if (xhr.readyState === 2) { // HEADERS_RECEIVED
+          if (options.onHeadersReceived) {
+            options.onHeadersReceived(xhr.getAllResponseHeaders(), xhr);
+          }
+        } else if (xhr.readyState === 4 && !settled) { // DONE
+          if (status >= 200 && status < 300) {
+            body = xhr.responseText;
+            if (options.responseType === 'json') {
+              try {
+                parsed = parse_json(body);
+                has_parsed = true;
+              } catch (e) {
+                error = fail('parse', 'Response JSON parse failed (' + e.message + '): ' + url);
+                if (settle(error) && options.onError) {
+                  options.onError(error, xhr);
+                }
+                return;
               }
-              return;
+              body = parsed;
             }
-            body = parsed;
-          }
-          if (settle(null) && options.onSuccess) {
-            options.onSuccess(body, xhr);
-          }
-        } else if (status > 0) {
-          error = fail('http', 'HTTP request failed with status ' + status + ' at ' + url);
-          if (settle(error) && options.onError) {
-            options.onError(error, xhr);
-          }
-        } else {
-          // Status 0: error/timeout/abort events arrive after readystatechange; let them settle first.
-          setTimeout(function () {
-            var error = fail('network', 'Request failed with status 0 (network/CORS/blocked): ' + url);
+            if (settle(null) && options.onSuccess) {
+              options.onSuccess(body, xhr);
+            }
+          } else if (status > 0) {
+            error = fail('http', 'HTTP request failed with status ' + status + ' at ' + url);
             if (settle(error) && options.onError) {
               options.onError(error, xhr);
             }
-          }, 0);
-        }
-      }
-    };
-
-    if (options.onProgress) {
-      xhr.onprogress = function (event) {
-        if (event.lengthComputable) {
-          options.onProgress(event.loaded, event.total, (event.loaded / event.total) * 100);
-        }
-      };
-    }
-
-    if (xhr.upload && options.onUploadProgress) {
-      xhr.upload.onprogress = function (event) {
-        if (event.lengthComputable) {
-          options.onUploadProgress(event.loaded, event.total, (event.loaded / event.total) * 100);
+          } else {
+            // Status 0: error/timeout/abort events arrive after readystatechange; let them settle first.
+            setTimeout(function () {
+              var error = fail('network', 'Request failed with status 0 (network/CORS/blocked): ' + url);
+              if (settle(error) && options.onError) {
+                options.onError(error, xhr);
+              }
+            }, 0);
+          }
         }
       };
-    }
 
-    xhr.onerror = function () {
-      var error = fail('network', 'Critical network failure: ' + url);
-      if (settle(error) && options.onError) {
-        options.onError(error, xhr);
+      if (options.onProgress) {
+        xhr.onprogress = function (event) {
+          if (event.lengthComputable) {
+            options.onProgress(event.loaded, event.total, (event.loaded / event.total) * 100);
+          }
+        };
       }
-    };
 
-    for (var key in headers) {
-      if (has_own_prop.call(headers, key)) {
-        xhr.setRequestHeader(key, headers[key]);
+      if (xhr.upload && options.onUploadProgress) {
+        xhr.upload.onprogress = function (event) {
+          if (event.lengthComputable) {
+            options.onUploadProgress(event.loaded, event.total, (event.loaded / event.total) * 100);
+          }
+        };
+      }
+
+      xhr.onerror = function () {
+        var error = fail('network', 'Critical network failure: ' + url);
+        if (settle(error) && options.onError) {
+          options.onError(error, xhr);
+        }
+      };
+
+      for (var key in headers) {
+        if (has_own_prop.call(headers, key)) {
+          xhr.setRequestHeader(key, headers[key]);
+        }
+      }
+
+      if (json_body && !has_header(headers, 'content-type')) {
+        xhr.setRequestHeader('Content-Type', 'application/json;charset=UTF-8');
+      }
+
+      xhr.send(data);
+    }
+
+    // A request that the browser refuses to start (a URL that it cannot parse, an invalid header, a body that cannot
+    // be converted to JSON) fails like any other one: onError, after this call returns, and the promise
+    try {
+      start_request();
+    } catch (e) {
+      var start_error = fail('start', 'Request could not be started (' + ((e && e.message) || String(e)) + '): ' + url);
+      if (settle(start_error) && options.onError) {
+        setTimeout(function () {
+          options.onError(start_error, xhr);
+        }, 0);
       }
     }
-
-    if (json_body && !has_header(headers, 'content-type')) {
-      xhr.setRequestHeader('Content-Type', 'application/json;charset=UTF-8');
-    }
-
-    xhr.send(data);
 
     var control = {
       abort: function () {

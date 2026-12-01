@@ -127,6 +127,33 @@
         hasError(/Circular dependency: (n17PX -> n17Q2 -> n17QY -> n17P2 -> n17PX|n17QY -> n17P2 -> n17PX -> n17Q2 -> n17QY)/), result);
     });
 
+    // --- N-22: a cycle that only closes when a coordinator reuses an instance that already exists ---
+
+    await block('N-22: reused instance', async function () {
+      // rP waits for its first step (slow) before it reaches rX. Meanwhile rX is started on its own and waits for rP,
+      // which does not wait for it yet. In its second step rP reuses that instance, and then each waits for the other.
+      var coordinator = make('<div data-e-components="n22P" data-e-components-order="slow300N22, n22X"><div data-e-component="slow300N22"></div><div data-e-component="n22X" data-e-component-required="n22P"></div></div>');
+      _components(coordinator);
+      await T.wait(50);
+      var child = _components(coordinator.querySelector('[data-e-component="n22X"]')).ref();
+      await waitFor(function () { return finished('n22P'); }, 3000);
+      var result = { child: child.status(), sameInstance: _components.get('n22X') === child, coordinator: statesOf('n22P'), ran: ran('n22X') };
+      T.check('N-22: a cycle closed by a coordinator that reuses an existing instance fails instead of waiting forever',
+        result.child === 'failed' && result.sameInstance && result.ran === 0 && result.coordinator.indexOf('n22P:failed') !== -1 &&
+        hasError(/Circular dependency: n22X -> n22P -> n22X/), result);
+    });
+
+    await block('Control: reused instance without cycle', async function () {
+      var coordinator = make('<div data-e-components="n22Q" data-e-components-order="slow300N22Q, n22Y"><div data-e-component="slow300N22Q"></div><div data-e-component="n22Y" data-e-component-required="slow300N22Q"></div></div>');
+      _components(coordinator);
+      await T.wait(50);
+      var child = _components(coordinator.querySelector('[data-e-component="n22Y"]')).ref();
+      await waitFor(function () { return finished('n22Q'); }, 3000);
+      var result = { child: child.status(), sameInstance: _components.get('n22Y') === child, coordinator: statesOf('n22Q'), ran: ran('n22Y') };
+      T.check('Control: a coordinator that reuses an instance waiting for an earlier step finishes normally',
+        result.child === 'ready' && result.sameInstance && result.ran === 1 && result.coordinator.indexOf('n22Q:ready') !== -1, result);
+    });
+
     // --- Controls: waits through coordinators that are not cycles ---
 
     await block('Control: waits through coordinators', async function () {

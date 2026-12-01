@@ -95,16 +95,21 @@ For commercial licensing, please visit one of the following:
         };
     }
 
+    // The lookup tables have no prototype: a name such as "constructor" or "toString" is not in them
     var
-    boolean_attrs = { disabled: true, checked: true, readonly: true, required: true, selected: true },
-    private_fns = { on: true, off: true, stop: true, event: true },
+    boolean_attrs = _lookup({ disabled: true, checked: true, readonly: true, required: true, selected: true }),
+    private_fns = _lookup({ on: true, off: true, stop: true, event: true }),
     re_vars = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/,
-    url_attrs = { href: true, src: true, action: true, formaction: true, 'xlink:href': true, poster: true, cite: true, background: true },
-    data_url_attrs = { src: true, poster: true },
+    url_attrs = _lookup({ href: true, src: true, action: true, formaction: true, 'xlink:href': true, poster: true, cite: true, background: true }),
+    data_url_attrs = _lookup({ src: true, poster: true }),
     // These elements load their URL as a full document (an SVG image runs its scripts there): no "data:" URL is safe.
-    frame_tags = { iframe: true, frame: true, embed: true, object: true },
+    frame_tags = _lookup({ iframe: true, frame: true, embed: true, object: true }),
     // Their text is code or raw markup, never a template. Upper case: SVG names its <script> in lower case.
-    uncompiled_text_tags = { SCRIPT: true, NOSCRIPT: true };
+    uncompiled_text_tags = _lookup({ SCRIPT: true, NOSCRIPT: true });
+
+    function _lookup(entries) {
+        return Object.assign(Object.create(null), entries);
+    }
 
     function _error(message) {
         var e = new Error(message);
@@ -232,7 +237,7 @@ For commercial licensing, please visit one of the following:
         var
         render_pending_updates = new Map(),
         render_is_flush_scheduled = false,
-        events = {
+        events = _lookup({
             createdVariable: false,
             deletedVariable: false,
             beforeMutateVariable: false,
@@ -240,7 +245,7 @@ For commercial licensing, please visit one of the following:
             reactiveOn: false,
             reactiveOff: false,
             reactiveStop: false,
-        };
+        });
 
         _reactive_exposed_object.on = _reactive_state_on;
         _reactive_exposed_object.stop = _reactive_state_stop;
@@ -342,7 +347,7 @@ For commercial licensing, please visit one of the following:
                             _error('Only "' + extracted[0] + '" will be available.');
                         }
 
-                        var registry = attribute_registry.get(parent) || {};
+                        var registry = attribute_registry.get(parent) || Object.create(null);
                         var previous = registry['value'];
 
                         if(previous && previous !== node){
@@ -406,7 +411,8 @@ For commercial licensing, please visit one of the following:
 
                     var owner = node.ownerElement;
                     if(owner){
-                        var registry = attribute_registry.get(owner) || {};
+                        // Without a prototype: an attribute named "__proto__" is an entry like any other
+                        var registry = attribute_registry.get(owner) || Object.create(null);
                         registry[node.name] = node;
                         attribute_registry.set(owner, registry);
                         attr_owners.set(node, owner);

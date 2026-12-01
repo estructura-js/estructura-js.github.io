@@ -724,6 +724,8 @@ function sqlQueryBuilder(data, response, callbacks){
                               case 'number':
                               case 'boolean':
                               case 'string':
+                              // postMessage keeps a BigInt: a simple value too, bound as a 64-bit integer
+                              case 'bigint':
                                 sqlQuery.push(ic ? 'AND' : 'WHERE');
                                 sqlQuery.push('"' + whereKey + '"');
                                 ic++;

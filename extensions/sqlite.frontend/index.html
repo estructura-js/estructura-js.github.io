@@ -168,7 +168,7 @@
 					<b>Compatibility:</b> ES6+ / WebAssembly / Web Workers / OPFS
 				</p>
 				<p class="padding-y docs-meta-item">
-					<b>Status:</b> RC2
+					<b>Status:</b> RC3
 				</p>
 				<p class="padding-y docs-meta-item">
 					<b>License:</b> <a target="_blank" href="../LICENSE">AGPL v3</a>
@@ -395,7 +395,7 @@ try {
 				<p>It can be used in <code>.get()</code>, in <code>.del()</code>, and inside the <code>query</code> of <code>.set()</code>, as an object or as a string.</p>
 				<p><b>As an object:</b> each key is a column, and the conditions of several keys are combined with <code>AND</code>. The values are passed as parameters (<code>bind</code>); they are not inserted into the SQL.</p>
 				<ul>
-					<li>Simple value (number, string, or boolean): <code>column = value</code>. With <code>null</code>: <code>column IS NULL</code>.</li>
+					<li>Simple value (number, string, boolean, or <code>BigInt</code>): <code>column = value</code>. With <code>null</code>: <code>column IS NULL</code>. A <code>BigInt</code> outside the range of a 64-bit integer leaves an error on the key, and nothing runs.</li>
 					<li>Object <code>{ operator: value }</code>: <code>column operator value</code>. Several operators on the same column are combined with <code>AND</code>; for example, <code>{ date: { '&gt;=': 10, '&lt;': 20 } }</code> is a range.</li>
 				</ul>
 				<p><b>Supported operators (case-insensitive: <code>'in'</code> is equivalent to <code>'IN'</code>):</b></p>

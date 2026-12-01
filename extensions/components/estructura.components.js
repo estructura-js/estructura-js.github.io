@@ -1122,6 +1122,35 @@ For commercial licensing, please visit one of the following:
   }
 
   /**
+    * Makes the components whose wait has become circular fail. A component looks for cycles when it starts waiting,
+    * but a coordinator that reuses an instance that already exists starts waiting for it later, without that
+    * instance evaluating its dependencies again: a cycle closed by that wait is only found here.
+    */
+  function fail_circular_waits() {
+      var ids = [];
+      for (var key in waiting_on) {
+          ids.push(key);
+      }
+      for (var i = 0; i < ids.length; i++) {
+          var entry = waiting_on[ids[i]];
+          // It may have stopped waiting because an earlier one failed
+          if (!entry) continue;
+          for (var dep in entry.deps) {
+              var cycle = find_wait_path(dep, ids[i], []);
+              if (cycle) {
+                  cycle.unshift(ids[i]);
+                  try {
+                      entry.on_cycle(cycle);
+                  } catch (e) {
+                      console.error('_components: Error failing the circular wait of "' + ids[i] + '":', e);
+                  }
+                  break;
+              }
+          }
+      }
+  }
+
+  /**
     * Waits until the required components are ready.
     * @param {string} required_str - IDs separated by commas or spaces.
     * @param {Object} [parent_coordinator] - Coordinator that created the component.
@@ -1205,7 +1234,7 @@ For commercial licensing, please visit one of the following:
 
       var
         settled = false,
-        entry = { deps: pending_set, on_gone: on_gone };
+        entry = { deps: pending_set, on_gone: on_gone, on_cycle: on_cycle };
 
       // The wait ends before on_ready/on_failure run: they change states synchronously, and this observer
       // must not receive the notifications of its own component
@@ -1243,6 +1272,13 @@ For commercial licensing, please visit one of the following:
           if (settled) return;
           settle();
           on_failure(new Error('_components: Required dependency "' + id + '" was destroyed before it was ready.'));
+      }
+
+      // The wait became circular after it started (see fail_circular_waits)
+      function on_cycle(cycle) {
+          if (settled) return;
+          settle();
+          on_failure(new Error('_components: Invalid configuration: Circular dependency: ' + cycle.join(' -> ') + '.'));
       }
 
       function on_state_update() {
@@ -2129,6 +2165,11 @@ For commercial licensing, please visit one of the following:
                               child_done(false);
                           });
                       })(child_inst.id, child_inst);
+
+                      // A reused instance evaluated its dependencies before this coordinator waited for it
+                      if (child_inst === existing_inst) {
+                          fail_circular_waits();
+                      }
                   }
               }
 

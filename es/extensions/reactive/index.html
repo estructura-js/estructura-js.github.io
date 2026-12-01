@@ -86,7 +86,7 @@
 					<b>Compatibilidad:</b> <a target="_blank" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-state-reactivity">ES6+</a>
 				</p>
 				<p class="padding-y docs-meta-item">
-					<b>Estado:</b> RC2
+					<b>Estado:</b> RC3
 				</p>
 				<p class="padding-y docs-meta-item">
 					<b>Licencia:</b> <a target="_blank" href="../../../extensions/LICENSE">AGPL v3</a>
@@ -121,7 +121,7 @@ var state = miReactivo.state();
 state.miVariable = 'Hola Mundo';
 // El DOM se actualiza en la siguiente microtarea, no en esta línea
 </code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<p><b>Nombres reservados:</b> <code>on</code>, <code>off</code>, <code>stop</code> y <code>event</code> son métodos del estado y no pueden usarse como variables: asignarlos lanza un error. Tampoco se admiten claves <code>Symbol</code>.</p>
+				<p><b>Nombres reservados:</b> <code>on</code>, <code>off</code>, <code>stop</code> y <code>event</code> son métodos del estado y no pueden usarse como variables: asignarlos lanza un error. Tampoco se admiten claves <code>Symbol</code>. Cualquier otro nombre es una variable normal, también los de <code>Object.prototype</code> como <code>toString</code> o <code>constructor</code>.</p>
 				<p><b>Fallos de inicialización:</b> si la raíz no es un nodo válido, la configuración no es un objeto o una plantilla es incorrecta (por ejemplo, un enlace bidireccional con dos variables), <code>_reactive()</code> no lanza el error: lo muestra en la consola al momento y devuelve un objeto sin el método <code>state()</code>. Si la plantilla incorrecta aparece después del arranque (en un nodo que se añade o se modifica más tarde), el error se lanza desde el callback del <code>MutationObserver</code>, después de procesar el resto de cambios que recibió.</p>
 				<p><b>Raíces anidadas:</b> evite crear una instancia dentro de la raíz de otra. La primera que compila una plantilla la sustituye por su valor, y la otra ya no la encuentra.</p>
 				<h3 id="advanced_configuration">2. Configuración avanzada</h3>

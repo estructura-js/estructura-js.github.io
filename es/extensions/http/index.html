@@ -86,7 +86,7 @@
 				<b>Compatibilidad:</b> <a target="_blank" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-asynchronous-orchestration">ES3/ES5+</a>
 			</p>
 			<p class="padding-y docs-meta-item">
-				<b>Estado:</b> RC2
+				<b>Estado:</b> RC3
 			</p>
 			<p class="padding-y docs-meta-item">
 				<b>Licencia:</b> <a target="_blank" href="../../../extensions/LICENSE">AGPL v3</a>
@@ -147,7 +147,7 @@
 				<li><code>headers</code>: Objeto con las cabeceras de la respuesta, con nombres en minúsculas (los valores repetidos se unen con <code>", "</code>). Es un objeto plano: para comprobar si existe una cabecera, use <code>Object.prototype.hasOwnProperty.call(headers, name)</code>.</li>
 				<li><code>xhr</code>: La instancia <code>XMLHttpRequest</code>.</li>
 			</ul>
-			<p><b>Valor de rechazo:</b> Una instancia de <code>Error</code> con las propiedades <code>type</code> (<code>'http'</code>, <code>'network'</code>, <code>'timeout'</code>, <code>'abort'</code> o <code>'parse'</code>), <code>status</code> y <code>xhr</code>. Es el mismo tipo de objeto que recibe <code>onError</code>. Con <code>type: 'http'</code>, el cuerpo de la respuesta de error está en <code>error.xhr.responseText</code>.</p>
+			<p><b>Valor de rechazo:</b> Una instancia de <code>Error</code> con las propiedades <code>type</code> (<code>'http'</code>, <code>'network'</code>, <code>'timeout'</code>, <code>'abort'</code>, <code>'parse'</code> o <code>'start'</code>), <code>status</code> y <code>xhr</code>. Es el mismo tipo de objeto que recibe <code>onError</code>. Con <code>type: 'http'</code>, el cuerpo de la respuesta de error está en <code>error.xhr.responseText</code>.</p>
 			<p><em><b>Nota:</b> Si las opciones no son válidas (no es un objeto, o <code>url</code> no es un <code>String</code> no vacío), la extensión lanza una excepción que el núcleo de Estructura captura y muestra en la consola al momento; la llamada devuelve igualmente un objeto, pero sin métodos (<code>abort</code>, <code>getXHR</code>, <code>then</code>...). En ese caso no hay petición, ni callbacks, ni promesa, y un <code>await</code> sobre ese objeto no lanza: devuelve el propio objeto vacío. Lo mismo ocurre si falla la preparación de la petición, por ejemplo con un <code>method</code> no válido o un <code>data</code> con referencias circulares. <code>_http.config()</code> no cambia este comportamiento (la opción <code>errors</code> se mantiene en <code>'console'</code>), porque otras extensiones dependen de él.</em></p>
 
 			<h3 id="options">2. Opciones</h3>
@@ -173,7 +173,7 @@
 			<p><b>Estado y finalización:</b></p>
 			<ul>
 				<li><code>onSuccess(response, xhr)</code>: Se invoca cuando la petición termina con un código de estado entre <code>200</code> y <code>299</code>. Recibe como primer argumento el texto de la respuesta o, con <code>responseType: 'json'</code>, el valor ya parseado (por ejemplo, un objeto), y como segundo la instancia XHR. Sin <code>responseType: 'json'</code> recibe el texto aunque la respuesta tenga <code>Content-Type</code> JSON: el parseo automático según esa cabecera solo se aplica a <code>data</code> en la promesa.</li>
-				<li><code>onError(error, xhr)</code>: Se invoca ante fallos de red o bloqueos del navegador (CORS, estado <code>0</code>), respuestas con estado fuera del rango <code>2xx</code> (incluidas las <code>3xx</code> que el navegador no haya seguido, y las <code>4xx</code> y <code>5xx</code>), fallos de parseo con <code>responseType: 'json'</code> y tiempos de espera agotados si no se define <code>onTimeout</code>. Recibe como primer argumento una instancia de <code>Error</code> con las propiedades <code>type</code> (<code>'http'</code>, <code>'network'</code>, <code>'timeout'</code> o <code>'parse'</code>), <code>status</code> y <code>xhr</code>, y como segundo la instancia XHR.</li>
+				<li><code>onError(error, xhr)</code>: Se invoca ante fallos de red o bloqueos del navegador (CORS, estado <code>0</code>), respuestas con estado fuera del rango <code>2xx</code> (incluidas las <code>3xx</code> que el navegador no haya seguido, y las <code>4xx</code> y <code>5xx</code>), fallos de parseo con <code>responseType: 'json'</code>, tiempos de espera agotados si no se define <code>onTimeout</code> y peticiones que el navegador se niega a iniciar. Recibe como primer argumento una instancia de <code>Error</code> con las propiedades <code>type</code> (<code>'http'</code>, <code>'network'</code>, <code>'timeout'</code>, <code>'parse'</code> o <code>'start'</code>), <code>status</code> y <code>xhr</code>, y como segundo la instancia XHR.</li>
 				<li><code>onHeadersReceived(headersString, xhr)</code>: Se invoca cuando se reciben las cabeceras de la respuesta (<code>readyState === 2</code>). Recibe la cadena cruda que devuelve <code>getAllResponseHeaders()</code>.</li>
 				<li><code>onReadyStateChange(readyState, status, xhr)</code>: Listener de bajo nivel que se invoca en cada cambio de <code>readyState</code> posterior a la apertura: <code>2</code>, <code>3</code> (puede repetirse mientras llega la respuesta) y <code>4</code>. <code>status</code> vale <code>0</code> cuando el motor no permite leerlo (Internet Explorer 9 tras <code>abort()</code>).</li>
 			</ul>
@@ -198,6 +198,7 @@
 				<li><b>Tiempo agotado:</b> <code>onTimeout</code> (o <code>onError</code> si no existe); rechazo con <code>type: 'timeout'</code>.</li>
 				<li><b>Cancelación con <code>abort()</code>:</b> <code>onAbort</code>; rechazo con <code>type: 'abort'</code>.</li>
 				<li><b>JSON inválido con <code>responseType: 'json'</code>:</b> <code>onError</code>; rechazo con <code>type: 'parse'</code>.</li>
+				<li><b>Petición que el navegador se niega a iniciar (una URL que no puede interpretar, una cabecera no válida o un cuerpo que no se puede convertir a JSON):</b> <code>onError</code>, cuando la llamada ya ha terminado; rechazo con <code>type: 'start'</code>.</li>
 			</ul>
 			<p><b>Estado 0:</b></p>
 			<p>Las peticiones que no completan la comunicación con el servidor (fallo de DNS, pérdida de conexión, bloqueo por CORS u otras restricciones del navegador) terminan con <code>status</code> igual a <code>0</code>. Según la especificación de <code>XMLHttpRequest</code>, los eventos nativos <code>error</code>, <code>timeout</code> y <code>abort</code> se disparan después del cambio a <code>readyState === 4</code>. Por eso, al detectar ese estado con código <code>0</code>, la librería difiere la decisión con <code>setTimeout(0)</code>: si en ese intervalo alguno de esos eventos ya determinó el desenlace de la petición, este se respeta (fallo de red, tiempo agotado o cancelación); si no, se invoca <code>onError</code> con el error <code>'Request failed with status 0 (network/CORS/blocked): ' + url</code>. Así, todo fallo con estado <code>0</code> se notifica exactamente una vez. <em><b>Nota:</b> Algunos navegadores devuelven estado <code>0</code> en peticiones exitosas a URLs <code>file://</code>; la librería las trata igualmente como error de red.</em></p>
@@ -216,7 +217,7 @@
 		console.log('Lista de usuarios procesada:', usuarios);
 	},
 	onError: function(err, xhr) {
-		// err.type: 'http' | 'network' | 'timeout' | 'parse'
+		// err.type: 'http' | 'network' | 'timeout' | 'parse' | 'start'
 		console.error('Fallo (' + err.type + '):', err.message);
 	}
 });
@@ -276,7 +277,7 @@ document.querySelector('#cancelar-accion').addEventListener('click', function() 
 		console.log('Datos obtenidos:', respuesta.data, respuesta.status, respuesta.headers['content-type']);
 	}
 	catch (error) {
-		// error.type: 'http' | 'network' | 'timeout' | 'abort' | 'parse'
+		// error.type: 'http' | 'network' | 'timeout' | 'abort' | 'parse' | 'start'
 		console.error('Error capturado con async/await (' + error.type + ', ' + error.status + '):', error.message);
 	}
 }

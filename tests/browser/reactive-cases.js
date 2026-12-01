@@ -397,6 +397,60 @@
       T.check('Control: two variables in "checked" still make the startup fail', m.state === null && m.warnings.length === 0, { started: m.state !== null, warnings: m.warnings });
     });
 
+    // N-23: names that exist on Object.prototype are not private methods, boolean attributes or registry entries
+
+    await run('N-23: variables named after Object.prototype', async function () {
+      var m = mount('<span id="s">{{toString}}</span><span id="c">{{constructor}}</span><span id="h">{{hasOwnProperty}}</span>');
+      var thrown = [];
+      ['toString', 'constructor', 'hasOwnProperty'].forEach(function (name) {
+        try { m.state[name] = 'set ' + name; }
+        catch (e) { thrown.push(e.message); }
+      });
+      await tick();
+      var result = { thrown: thrown, shown: [m.$('#s').textContent, m.$('#c').textContent, m.$('#h').textContent] };
+      T.check('N-23: variables named "toString", "constructor" or "hasOwnProperty" can be assigned and shown',
+        thrown.length === 0 && same(result.shown, ['set toString', 'set constructor', 'set hasOwnProperty']), result);
+      var privates = [];
+      ['on', 'off', 'stop', 'event'].forEach(function (name) {
+        try { m.state[name] = 1; }
+        catch (e) { privates.push(name); }
+      });
+      T.check('Control: the methods of the state still cannot be overwritten', same(privates, ['on', 'off', 'stop', 'event']), privates);
+      var events = [];
+      ['toString', 'constructor', '__proto__'].forEach(function (name) {
+        try { m.state.event(name, function () {}); events.push(name + ' accepted'); }
+        catch (e) { events.push(e.message); }
+      });
+      T.check('N-23: an event named after Object.prototype is not recognized',
+        same(events, ['Unrecognized event: toString', 'Unrecognized event: constructor', 'Unrecognized event: __proto__']), events);
+    });
+
+    await run('N-23: attribute named constructor', async function () {
+      var m = mount('<input id="i" constructor="{{c}}"><button id="b" disabled="{{d}}">x</button>');
+      m.state.c = 'value';
+      m.state.d = true;
+      await tick();
+      var input = m.$('#i');
+      var result = { attribute: input.getAttribute('constructor'), ownProperty: Object.prototype.hasOwnProperty.call(input, 'constructor'), disabled: m.$('#b').disabled };
+      T.check('N-23: an attribute named "constructor" gets the value of its variable, like any attribute that is not boolean',
+        result.attribute === 'value' && !result.ownProperty, result);
+      T.check('Control: "disabled" is still a boolean attribute', result.disabled === true, result);
+    });
+
+    await run('N-23: attribute named __proto__ on a textarea', async function () {
+      var m = mount('<textarea __proto__="{{p}}">{{t}}</textarea>');
+      var area = m.$('textarea');
+      var started = m.state !== null;
+      if (started) {
+        m.state.p = 'attr';
+        m.state.t = 'text';
+        await tick();
+      }
+      var result = { started: started, attribute: area.getAttribute('__proto__'), value: area.value };
+      T.check('N-23: an attribute named "__proto__" does not break the binding of a <textarea>',
+        started && result.attribute === 'attr' && result.value === 'text', result);
+    });
+
     T.done();
   }
   catch (e) {
