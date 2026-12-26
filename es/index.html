@@ -55,7 +55,7 @@
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Cross-platform",
       "description": "Un framework de JavaScript ligero y sin dependencias que permite asignar funciones que se vincularán automáticamente a tipos de datos personalizados o extendidos, basándose en uno o varios argumentos.",
-      "softwareVersion": "1.24.0",
+      "softwareVersion": "1.24.1",
       "author": {
         "@type": "Person",
         "name": "Elias Francisco Alvarado Soshina",
@@ -74,7 +74,7 @@
 				<a href="./#get_started">Guía</a>
 				<a href="./#extensions">Extensiones</a>
 				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-				<span class="site-version" title="Versión del núcleo">v1.24.0</span>
+				<span class="site-version" title="Versión del núcleo">v1.24.1</span>
 				<a class="site-lang" href="../" hreflang="en" lang="en">English</a>
 			</nav>
 		</div>
@@ -155,8 +155,8 @@ const _e = require('estructura-js');</code><button aria-live="polite" class="cop
 			<h2 id="docs">Documentación</h2>
 			<div class="padding">
 				<ul class="lines">
-					<li><strong>Versión: 1.24.0</strong></li>
-					<li><strong>Novedades v1.24.0:</strong> correcciones de errores, sin cambios en la API documentada, en los valores por defecto ni en el tiempo de despacho. Los mensajes de consola se escriben al momento (un mismo mensaje como mucho una vez por segundo), las definiciones anidadas de <code>.subtype()</code> funcionan en todos los niveles (cada función evaluadora se ejecuta una vez, y un <code>array</code> es una lista de alias), un subtipo con el nombre de un índice de <code>array</code> se ignora con un aviso, una función o un <code>array</code> añadidos a <code>Object.prototype</code> con el nombre de un tipo ya no se toman por sus definiciones de subtipos, una propiedad con valor falso que pone un manejador participa en las colisiones, <code>document.all</code> es un <code>Object</code>, y el archivo UMD también funciona como módulo ES. <a target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura/blob/main/README.es.md#notas-sobre-versiones-anteriores-y-actual">Notas de versión</a>.</li>
+					<li><strong>Versión: 1.24.1</strong></li>
+					<li><strong>Novedades v1.24.1:</strong> correcciones de errores, sin cambios en la API documentada, en los valores por defecto ni en el tiempo de despacho (solo las llamadas con una colisión de nombres tardan algo más: unos 0,3 microsegundos cada una). En el núcleo, <code>browser-dom</code> también reconoce las colecciones de formularios y selectores, las raíces shadow y los documentos XML; un valor lanzado que no tiene texto se informa como cualquier otro error; el segundo en el que un mensaje no se repite se cuenta desde que se escribió, sin un temporizador permanente; y <code>.fn()</code>, <code>.subtype()</code> e <code>.instance()</code> avisan de un valor no válido. En las extensiones, Handlers conserva los datos que guarda un handler en curso cuando su elemento se inicia de nuevo, un componente ya no se queda en <code>loading</code> cuando su script lanza un valor que no tiene texto, y Reactive conserva el valor que otro listener asigna durante el mismo evento. <a target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura/blob/main/README.es.md#notas-sobre-versiones-anteriores-y-actual">Notas de versión</a>.</li>
 					<li><strong>Licencia: MIT</strong></li>
 					<li><strong>NPM:</strong> <a target="_blank" rel="noopener noreferrer" href="https://npmjs.com/estructura-js">https://npmjs.com/estructura-js</a></li>
 					<li><strong>GitHub:</strong> <a target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura">https://github.com/okzgn/estructura</a></li>
@@ -272,7 +272,7 @@ const _e = require('estructura-js');</code><button aria-live="polite" class="cop
 &lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre></li>
 				</ul>
 				<p>Con una herramienta de compilación o con módulos ES, asigne el núcleo al objeto global antes de que se evalúe cualquier extensión: <code>globalThis._e = _e;</code> en un módulo propio, importado en primer lugar. El orden de carga se mantiene (HTTP antes que Components, Events antes que Handlers). Las extensiones guardan su estado en instancias con nombre del núcleo (<code>http</code>, <code>dom</code>, <code>events</code>, <code>handlers</code>, <code>components</code>, <code>reactive</code>, <code>routing</code>, <code>sqlite_frontend</code>): no use esos nombres para sus propias instancias. Sobre ellas, <code>.config()</code> solo cambia <code>errors</code> (en HTTP, nada). Cargar otra vez una extensión no tiene efecto: la segunda carga se ignora con un aviso. Cargue el núcleo una sola vez: si lo incluyen varios paquetes, conserve el primero con <code>globalThis._e = globalThis._e || _e;</code>.</p>
-				<p><strong>Una versión que no cambia:</strong> estas direcciones sirven siempre la última versión. Para decidir cuándo actualizar, use una con la versión: <code>https://cdn.jsdelivr.net/npm/estructura-js@1.24.0/dist/estructura.umd.min.js</code> para el núcleo y <code>https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@a32abda/extensions/http/estructura.http.min.js</code>, por ejemplo, para una extensión (<code>a32abda</code> es el commit que publicó la v1.24.0). Con <code>.js</code> en lugar de <code>.min.js</code>, el archivo se sirve sin minificar.</p>
+				<p><strong>Una versión que no cambia:</strong> estas direcciones sirven siempre la última versión. Para decidir cuándo actualizar, use la de la etiqueta de una versión, la misma para todo: <code>https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.1/estructura.umd.min.js</code> para el núcleo y <code>https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.1/extensions/http/estructura.http.min.js</code>, por ejemplo, para una extensión (<code>v1.24.1</code> es la etiqueta de esa versión en el repositorio, con el mismo núcleo que el paquete npm <code>estructura-js@1.24.1</code>). Con <code>.js</code> en lugar de <code>.min.js</code>, el archivo se sirve sin minificar.</p>
 			</div>
 		</section>
 	</main>

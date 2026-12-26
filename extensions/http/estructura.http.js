@@ -1,5 +1,5 @@
-/*
-Estructura / HTTP extension v1.24.0
+/*!
+Estructura / HTTP extension v1.24.1
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -152,6 +152,16 @@ For commercial licensing, please visit one of the following:
       throw new Error('JSON is not available');
     }
     return text === '' ? null : JSON.parse(text);
+  }
+
+  // Text of anything that can be thrown (by a toJSON() of the data, for example), also of an object that has no text or
+  // that fails when it is read. This function never throws.
+  function error_message(e) {
+    try { return String((e && e.message) || e); }
+    catch (no_text) {
+      try { return Object.prototype.toString.call(e); }
+      catch (no_type) { return '[unknown error]'; }
+    }
   }
 
   function parse_headers(raw) {
@@ -429,7 +439,7 @@ For commercial licensing, please visit one of the following:
     try {
       start_request();
     } catch (e) {
-      var start_error = fail('start', 'Request could not be started (' + ((e && e.message) || String(e)) + '): ' + url);
+      var start_error = fail('start', 'Request could not be started (' + error_message(e) + '): ' + url);
       if (settle(start_error) && options.onError) {
         setTimeout(function () {
           options.onError(start_error, xhr);

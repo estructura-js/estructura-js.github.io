@@ -46,14 +46,14 @@ Loading an extension again (a repeated `<script>`) has no effect: the first load
 
 ### A version that does not change
 
-The addresses above always serve the latest version: each deployment changes the code of the sites that use them. To choose when to update, use an address with the version, which always returns the same content. The core comes from the npm package, and the extensions from a commit or tag of this repository:
+The addresses above always serve the latest version: each deployment changes the code of the sites that use them. To choose when to update, use the address of the tag of a version, which always returns the same content, and the same one for the core and the extensions:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/estructura-js@1.24.0/dist/estructura.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@a32abda/extensions/events/estructura.events.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.1/estructura.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.1/extensions/events/estructura.events.min.js"></script>
 ```
 
-`a32abda` is the commit that published v1.24.0. With `.min.js`, jsDelivr serves the file minified; with `.js`, as it is in the repository. Each file declares its version in its first lines, and each extension is tested with the core of the same version.
+`v1.24.1` is the tag of that version in this repository. Its core is the one of the npm package `estructura-js@1.24.1`, which Unpkg and the `/npm/` addresses of jsDelivr serve. With `.min.js`, jsDelivr serves the file minified; with `.js`, as it is in the repository, with its version in its first lines. Each extension is tested with the core of the same version.
 
 **Note on SQLite Frontend:** its Web Worker is created with a path relative to the page (`./estructura.sqlite.frontend.wasm.worker.js`), and Workers cannot be loaded from another origin. That is why the CDN is not enough: copy `estructura.sqlite.frontend.js`, `estructura.sqlite.frontend.wasm.worker.js`, and `_dependencies/_sqlite/` into the same directory as the page that uses it.
 
@@ -118,7 +118,7 @@ npm test
 
 ## Deployment
 
-The site is published as static assets on Cloudflare Workers. `npm ci` installs the version of the deployment tool that `package-lock.json` pins, and `npm run deploy` runs the tests first and publishes only if they pass:
+The site is published as static assets on Cloudflare Workers. Each push to `main` deploys it, and the copy on GitHub Pages too, without waiting for the tests on GitHub to finish: run `npm test` first. It can also be deployed by hand: `npm ci` installs the version of the deployment tool that `package-lock.json` pins, and `npm run deploy` runs the tests first and publishes only if they pass:
 
 ```bash
 npm ci
@@ -131,12 +131,13 @@ To serve it locally:
 npm run dev
 ```
 
-`.assetsignore` excludes from deployment the files that must not be published (git, configuration, the READMEs, `tests/`, and the parts of the SQLite package that the browser does not load). `_headers` adds the HTTP headers: `nosniff` and access from other origins in every file, and the isolation (COOP and COEP) that SQLite Frontend needs in its pages.
+`.assetsignore` excludes from deployment the files that must not be published (git, configuration, the READMEs, `tests/`, and the parts of the SQLite package that the browser does not load). `_headers` adds the HTTP headers: `nosniff` and access from other origins in every file, and the isolation (COOP and COEP) that SQLite Frontend needs in its pages. GitHub Pages uses neither of them: there, `.nojekyll` makes it publish also the files whose name starts with `_` or with a dot, which the demos of SQLite Frontend and Components need.
 
 ### Publishing a version
 
-1. Change the version in `package.json` and in the places that `npm run test:node` lists: the core, the header of each extension, the pages, and these READMEs.
-2. Create a tag in git (`git tag v1.24.0`, for example) and use it instead of the commit in the addresses of “A version that does not change”, here and on the home page.
+1. Change the version in `package.json` and in the places that `npm run test:node` lists: `package-lock.json`, the core, the header of each extension, the pages, the news of the home page, and the addresses of “A version that does not change”, here and on the home page.
+2. Publish the same core on npm from [its repository](https://github.com/okzgn/estructura): copy `estructura.umd.js` to its `dist/` folder and make the same changes in the ESM build and in its READMEs. There, `npm run check` verifies that both builds have the same code and version.
+3. Create the tag on the commit of the version and push it together with the branch, because the pages already point to it: `git tag v1.24.1` and `git push origin main v1.24.1`, for example.
 
 ## Licenses
 

@@ -1,5 +1,5 @@
-/*
-Estructura / Handlers extension v1.24.0
+/*!
+Estructura / Handlers extension v1.24.1
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -403,7 +403,13 @@ For commercial licensing, please visit one of the following:
 
     _read_only(ctx, 'liveElement', function () { return state.element; });
     _read_only(ctx, 'initialElement', function () { return state.initialElement; });
-    _get_set(ctx, 'ready', previous ? previous.ready : true);
+    // Data of the handler, like the properties that it adds: see _e_context_link
+    state.ready = previous ? previous.ready : true;
+    function is_shared() { return !!state.line && state.line.ctx !== ctx; }
+    _read_only(ctx, 'ready', function () { return is_shared() ? state.line.ctx.ready : state.ready; }, function (value) {
+      if (is_shared()) { state.line.ctx.ready = value; }
+      else { state.ready = value; }
+    });
     _const(ctx, 'connect', function (name, data, ids) { if (state.connect) { state.connect(name, data, ids); } });
     _get_set(ctx, 'success', previous ? previous.success : false, function (value) { if (state.success) { state.success(value); } });
     _get_set(ctx, 'error', previous ? previous.error : false, function (value) { if (state.error) { state.error(value); } });
@@ -434,28 +440,115 @@ For commercial licensing, please visit one of the following:
   // Takes the context of an ended instance off its handler function. The context itself is not touched: what the
   // handler has in progress (a request, a timer, the rest of its list) goes on with it and with its element. The
   // handlers of the -connect, -success and -error lists ("keep") get another context in its place, without the element
-  // and with the data that they stored, for the next .start() with the same ID. For the others the property is deleted,
-  // or it is again the one that the context replaced.
+  // and with the data that they stored, for the next .start() with the same ID (see also _e_context_link). For the
+  // others the property is deleted, or it is again the one that the context replaced.
   function _e_context_end(fn, id, ctx) {
-    var state = ctx[_e_state_mark];
-    if (state.keep) { fn[id] = _e_context_rest(ctx); }
+    var state = ctx[_e_state_mark], ended;
+    if (state.keep) {
+      fn[id] = _e_context_rest(ctx);
+      if (_e_ended_contexts) {
+        ended = _e_ended_contexts.get(state.element) || [];
+        ended.push({ ctx: ctx, rest: fn[id], data: _e_context_data(ctx), ready: ctx.ready });
+        _e_ended_contexts.set(state.element, ended);
+      }
+    }
     else if (state.replaced) { Object.defineProperty(fn, id, state.replaced); }
     else { delete fn[id]; }
   }
 
-  function _e_context_rest(ctx) {
-    var
-      state = ctx[_e_state_mark],
-      rest = _e_context_new(state.replaced, false, ctx),
-      names = Object.getOwnPropertyNames(ctx).concat(Object.getOwnPropertySymbols ? Object.getOwnPropertySymbols(ctx) : []);
+  // Element -> the contexts that .end() took off it: { ctx, rest, data, ready }, with the one that it left in the place
+  // of each one and what both had then. A Map would keep the elements in memory, so without WeakMap nothing is noted.
+  // Nor without Proxy, which _e_context_link needs.
+  var _e_ended_contexts = typeof WeakMap === 'function' && typeof Proxy === 'function' ? new WeakMap() : null;
 
-    for (var i = 0; i < names.length; i++) {
-      if (!(names[i] in rest)) { Object.defineProperty(rest, names[i], Object.getOwnPropertyDescriptor(ctx, names[i])); }
-    }
+  function _own_names(object) {
+    return Object.getOwnPropertyNames(object).concat(Object.getOwnPropertySymbols ? Object.getOwnPropertySymbols(object) : []);
+  }
+
+  // What a handler has stored in its context (what a new one does not have): name -> descriptor
+  var _e_context_blank = _e_context_new();
+  function _e_context_data(ctx) {
+    var data = Object.create(null);
+    _own_names(ctx).forEach(function (name) {
+      if (!(name in _e_context_blank)) { data[name] = Object.getOwnPropertyDescriptor(ctx, name); }
+    });
+    return data;
+  }
+
+  function _e_context_rest(ctx) {
+    var state = ctx[_e_state_mark], rest = _e_context_new(state.replaced, false, ctx);
+    Object.defineProperties(rest, _e_context_data(ctx));
 
     // An element that is unmounted can still be mounted from it, as nothing else has it
     if (state.component.fragment && _e_located(state.component.fragmentPlaceholder)) { rest[_e_state_mark].component = state.component; }
     return rest;
+  }
+
+  // An element is started again where .end() left "rest", now its context. A handler can still be using the previous one
+  // (it is the one that called .end() and .start(), or it waits for a request): what it stores there from now on goes to
+  // the new one, where the next handlers look for it. Only the data is shared: the previous one keeps its element, its
+  // copy and its lists. Another element with the same ID has nothing to do with it. "line" is common to all the contexts
+  // that the element has had, and only has the one in use: a handler that never ends does not keep the ones in between.
+  function _e_context_link(element, rest) {
+    var ended = _e_ended_contexts && _e_ended_contexts.get(element) || [], found = ended.filter(function (item) { return item.rest === rest; })[0];
+    if (!found) { return; }
+
+    ended.splice(ended.indexOf(found), 1);
+    if (!Object.isExtensible(found.ctx) || !Object.isExtensible(rest)) { return; }
+
+    var state = found.ctx[_e_state_mark], stored = _e_context_data(found.ctx), current = _e_context_data(rest);
+
+    // What it has stored or deleted since .end(), unless the page has changed it meanwhile
+    _own_names(stored).concat(_own_names(found.data)).forEach(function (name) {
+      if (_same_property(stored[name], found.data[name]) || !_same_property(current[name], found.data[name])) { return; }
+      if (stored[name]) { Object.defineProperty(rest, name, stored[name]); }
+      else { delete rest[name]; }
+    });
+    if (state.ready !== found.ready && rest.ready === found.ready) { rest.ready = state.ready; }
+
+    state.line = state.line || {};
+    state.line.ctx = rest;
+    rest[_e_state_mark].line = state.line;
+    _e_context_forward(found.ctx, state.line, stored);
+  }
+
+  // Makes the data of an ended context the one of the context in use: an accessor for each name that it has, and a
+  // prototype for the others (the ones that later handlers have stored, and the new ones that it assigns). A name that
+  // it deletes is no longer shared, until it assigns it again.
+  function _e_context_forward(previous, line, stored) {
+    var names = Object.create(null);
+
+    // An object that inherits from the context gets its own properties, as with any other object
+    function put(receiver, name, value) {
+      return receiver === previous ? Reflect.set(line.ctx, name, value) : Reflect.defineProperty(receiver, name, { value: value, writable: true, enumerable: true, configurable: true });
+    }
+
+    function share(name, descriptor) {
+      names[name] = true;
+      Object.defineProperty(previous, name, {
+        get: function () { return line.ctx[name]; },
+        set: descriptor.set || descriptor.writable ? function (value) { put(this, name, value); } : undefined,
+        enumerable: descriptor.enumerable,
+        configurable: true
+      });
+    }
+
+    _own_names(stored).forEach(function (name) { if (stored[name].configurable) { share(name, stored[name]); } });
+    Object.setPrototypeOf(previous, new Proxy(Object.create(null), {
+      has: function (target, name) { return !names[name] && name in line.ctx; },
+      get: function (target, name) { return names[name] ? undefined : line.ctx[name]; },
+      set: function (target, name, value, receiver) {
+        if (!put(receiver, name, value)) { return false; }
+        if (receiver === previous && Object.isExtensible(previous)) { share(name, { writable: true, enumerable: true }); }
+        return true;
+      }
+    }));
+  }
+
+  // Whether two descriptors (or none) are of the same value
+  function _same_property(a, b) {
+    if (!a || !b) { return a === b; }
+    return a.get === b.get && a.set === b.set && (a.value === b.value || (a.value !== a.value && b.value !== b.value));
   }
 
   // isConnected, or in browsers without it (IE, Edge Legacy) a walk up to a document: contains() cannot replace it
@@ -790,7 +883,8 @@ For commercial licensing, please visit one of the following:
         return;
       }
 
-      ctx = ctx || _e_context_create(fn, name, id, instance.component.ignored);
+      if (ctx) { _e_context_link(instance.element, ctx); }
+      else { ctx = _e_context_create(fn, name, id, instance.component.ignored); }
       if (!ctx) { return; }
 
       state = ctx[_e_state_mark];
@@ -1246,6 +1340,7 @@ For commercial licensing, please visit one of the following:
     instance.ended = true;
     delete _e_instances[instance.uid];
     _e_cache_delete(_e_elements, instance.element);
+    if (_e_ended_contexts) { _e_ended_contexts.delete(instance.element); }
 
     for (i = 0; i < instance.contexts.length; i++) {
       var context = instance.contexts[i];
@@ -1431,19 +1526,24 @@ For commercial licensing, please visit one of the following:
     return copy;
   }
 
-  // The document of the copies. The relative URLs of a copy (href, action...) are resolved as in the page: DOMParser
-  // gives the new document the address of this one, so a <base>, which a policy may forbid ("base-uri"), is only
-  // needed in a page that has its own, or without DOMParser.
+  // The document of the copies: a clone of this one, without its content. It has its address, so the relative URLs of a
+  // copy (href, action...) are resolved as in the page, and its mode, so the selectors find the same. A <base>, which a
+  // policy may forbid ("base-uri"), is only needed in a page that has its own, or where a document cannot be cloned.
   function _e_copy_target() {
-    var base_uri = document.baseURI || root.location.href;
+    var base_uri = document.baseURI || root.location.href, copy;
     if (_e_copy_document && _e_copy_base_uri === base_uri) { return _e_copy_document; }
-    // Where the page requires Trusted Types, DOMParser only accepts a TrustedHTML: the empty one that the browser gives
-    try { _e_copy_document = new DOMParser().parseFromString(root.trustedTypes && root.trustedTypes.emptyHTML ? root.trustedTypes.emptyHTML : '', 'text/html'); }
-    catch (e) { _e_copy_document = null; }
-    if (!_e_copy_document || !_e_copy_document.head) { _e_copy_document = document.implementation.createHTMLDocument(''); }
-    if (_e_copy_document.baseURI !== base_uri) {
-      _e_copy_document.head.appendChild(_e_copy_document.createElement('base')).setAttribute('href', base_uri);
+    try { copy = document.cloneNode(false); }
+    catch (e) { copy = null; }
+    if (!copy || typeof copy.importNode !== 'function') { copy = document.implementation.createHTMLDocument(''); }
+    if (copy.baseURI !== base_uri) {
+      // With its namespace: in an XML document, createElement() does not make HTML elements
+      var parent = copy;
+      (copy.head ? ['base'] : ['html', 'head', 'base']).forEach(function (name) {
+        parent = (copy.head || parent).appendChild(copy.createElementNS('http://www.w3.org/1999/xhtml', name));
+      });
+      parent.setAttribute('href', base_uri);
     }
+    _e_copy_document = copy;
     _e_copy_base_uri = base_uri;
     return _e_copy_document;
   }

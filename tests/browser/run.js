@@ -38,6 +38,8 @@ const COMPONENT_JS = {
   domException: "document.querySelector('##');",
   throws: "throw new Error('boom');",
   throwsText: "throw 'text';",
+  throwsNoText: 'throw Object.create(null);',
+  throwsUnreadable: 'var made = Proxy.revocable({}, {}); made.revoke(); throw made.proxy;',
   slow200Throws: "throw new Error('boom');"
 };
 

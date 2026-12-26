@@ -1,5 +1,5 @@
-/*
-Estructura / Components extension v1.24.0
+/*!
+Estructura / Components extension v1.24.1
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -174,6 +174,8 @@ For commercial licensing, please visit one of the following:
   // any thrown value, even one that cannot be tagged (frozen Error, DOMException).
   var
     element_instances_key = random_errors_id + '_instances',
+    // Property of the element of a coordinator without ID that has been started (see is_unnamed_subcoordinator)
+    element_started_key = random_errors_id + '_started',
     script_run_hook = random_errors_id + '_run',
     script_runs = Object.create(null),
     script_run_seq = 0,
@@ -306,8 +308,8 @@ For commercial licensing, please visit one of the following:
       len = roots.length;
     for (var i = 0; i < len; i++) {
       // Skipped: elements that already have an instance (scanning twice does not duplicate them) and
-      // coordinators that a parent coordinator will start (inside, or on, one of its child components)
-      if (!has_registered_instance(roots[i]) && !is_started_by_parent_coordinator(roots[i], search_root)) {
+      // coordinators that a parent coordinator will start (inside, or on, one of its child components, or without a name)
+      if (!has_registered_instance(roots[i]) && !is_started_by_parent_coordinator(roots[i], search_root) && !is_unnamed_subcoordinator(roots[i])) {
         initialize(roots[i]);
       }
     }
@@ -1535,6 +1537,20 @@ For commercial licensing, please visit one of the following:
   }
 
   /**
+   * The text of a failure, for a message. The JS of a component can throw any value, also one that has no text or that
+   * fails when it is read (a revoked Proxy): this function never throws.
+   * @param {*} err
+   * @returns {string}
+   */
+  function error_message(err) {
+    try { return String((err && err.message) || err); }
+    catch (no_text) {
+      try { return Object.prototype.toString.call(err); }
+      catch (no_type) { return '[unknown error]'; }
+    }
+  }
+
+  /**
    * Every component or coordinator that fails says it in the console, with or without "error" listeners.
    * @param {string} id
    * @param {Error} err
@@ -1542,7 +1558,7 @@ For commercial licensing, please visit one of the following:
    * @param {string} [fallback] - Component that will replace it.
    */
   function report_failure(id, err, url, fallback) {
-    var message = String((err && err.message) || err).replace(/^_components: /, '');
+    var message = error_message(err).replace(/^_components: /, '');
     if (url && message.indexOf(url) === -1) {
       message = url + ': ' + message;
     }
@@ -1868,7 +1884,7 @@ For commercial licensing, please visit one of the following:
               step_error = err;
               step_error_url = resolved_url;
             } else {
-              console.warn('_components: Non-critical resource "' + resource_type + '" failed at ' + resolved_url + '. Initiating UI degradation: ' + err.message);
+              console.warn('_components: Non-critical resource "' + resource_type + '" failed at ' + resolved_url + '. Initiating UI degradation: ' + error_message(err));
             }
           }
           if (finished === count) {
@@ -2108,6 +2124,7 @@ For commercial licensing, please visit one of the following:
           return;
         }
         is_starting = true;
+        if (!final_id) { Object.defineProperty(element, element_started_key, { value: true, configurable: true }); }
         if (on_finished) start_callbacks.push(on_finished);
 
         if (final_id) {
@@ -2356,6 +2373,18 @@ For commercial licensing, please visit one of the following:
     setup_observer(element, instance);
 
     return instance;
+  }
+
+  // True when the element is a coordinator with an empty "data-e-components" that the coordinator above it has started,
+  // or will start when it finishes. It has no ID, so it is not registered: scan() cannot start it.
+  function is_unnamed_subcoordinator(element) {
+    if (element.getAttribute('data-e-components') || element.hasAttribute('data-e-component')) return false;
+    if (element[element_started_key]) return true;
+    var above = element.parentElement;
+    while (above && !above.hasAttribute('data-e-components')) { above = above.parentElement; }
+    return !!above && !!above.getAttribute('data-e-components') && registered_instances_of(above).some(function(instance) {
+      return component_states[instance.id] !== 'ready' && component_states[instance.id] !== 'failed';
+    });
   }
 
   // True when the element is (or is inside) a component that has a coordinator above it: that coordinator

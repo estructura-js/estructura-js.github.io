@@ -1,5 +1,5 @@
-/*
-Estructura / Reactive extension v1.24.0
+/*!
+Estructura / Reactive extension v1.24.1
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -135,7 +135,18 @@ For commercial licensing, please visit one of the following:
   written_values = new WeakMap(),
   // Root -> what its instances know, until off(): { expressions, texts }, the expressions that the page uses there, and
   // the texts with the delimiters that came from the state (see _is_state_expression)
-  known_by_root = new WeakMap();
+  known_by_root = new WeakMap(),
+  // The number of assignments to all the states and, for each "input" or "change" event, the ones that there were when
+  // it began in its window, before the listeners of the page ran (see _note_event)
+  assignment_count = 0,
+  event_assignments = new WeakMap();
+
+  // The handlers of an ancestor can run before the root gets the event (the ones of Handlers are in <html>, in the
+  // capture phase). It is one listener per window, for all the instances: adding it again does nothing (and it is needed
+  // after document.open(), which removes it), and it keeps none of them in memory.
+  function _note_event(event) {
+    event_assignments.set(event, assignment_count);
+  }
 
   function _lookup(entries) {
     return Object.assign(Object.create(null), entries);
@@ -147,9 +158,14 @@ For commercial licensing, please visit one of the following:
     throw e;
   }
 
-  // Text of anything that can be thrown: an Error, a String, null...
+  // Text of anything that can be thrown: an Error, a String, null, and also objects that have no text or that fail when
+  // they are read (a revoked Proxy). This function never throws.
   function _error_message(e) {
-    return e && typeof e.message === 'string' ? e.message : String(e);
+    try { return e && typeof e.message === 'string' ? e.message : String(e); }
+    catch (no_text) {
+      try { return Object.prototype.toString.call(e); }
+      catch (no_type) { return '[unknown error]'; }
+    }
   }
 
   // Name of an element or attribute in lower case and without its prefix: "svg:set" is "set", and "x:href" is "href".
@@ -305,11 +321,13 @@ For commercial licensing, please visit one of the following:
     _reactive_exposed_object = Object.create(null),
     // While an "input" or "change" event is handled: the node of the two-way binding of its control
     _reactive_input_node,
-    // To know whether a variable was assigned during an event: the number of assignments, the one of the last
-    // assignment of each variable, and the number that there were when each event reached the root
-    assignment_count = 0,
+    // To know whether a variable was assigned during an event: the number of the last assignment of each one, and the
+    // assignments that there were when each event began (see _reactive_state_input_start)
     last_assignments = new Map(),
-    event_assignments = new WeakMap();
+    root_assignments = new WeakMap(),
+    created_at = ++assignment_count,
+    // While the observer is active, it compiles the templates that other code writes
+    is_observing = false;
 
     var
     render_pending_updates = new Map(),
@@ -389,6 +407,8 @@ For commercial licensing, please visit one of the following:
     attr_owners,
     waiting_selects,
     changed_selects,
+    added_options,
+    removed_options,
     // While the observer processes a batch: the variables that lost all their bindings (see the observer)
     deleted_in_batch = null,
     // Identifies this instance in written_values
@@ -414,6 +434,10 @@ For commercial licensing, please visit one of the following:
       // option that had that value until it got another one (or null), and the ones of them whose options have just changed
       waiting_selects = new Map();
       changed_selects = new Set();
+      // The new options of the changes that the observer is processing (option -> number of its change), and the ones that
+      // have been taken out of their <select> (see _is_shown_by_browser)
+      added_options = new Map();
+      removed_options = new WeakSet();
     }
 
     _reactive_registries();
@@ -854,6 +878,34 @@ For commercial licensing, please visit one of the following:
       return { node: null, name: name };
     }
 
+    // Whether the browser shows an option by itself: it is the first one that is not disabled, or it was when it was
+    // added, and the ones before it are new too and were added later (a page that adds its data and then puts "Choose…"
+    // in front). Only for the changes of one batch of the observer: between two, the page can have chosen it.
+    function _is_shown_by_browser(select, shown) {
+      if (shown === select.querySelector('option:not(:disabled)')) { return true; }
+      if (!added_options.has(shown) || shown.defaultSelected || select.size > 1) { return false; }
+
+      var options = select.querySelectorAll('option:not(:disabled)');
+      for (var i = 0; options[i] !== shown; i++) {
+        if (!(added_options.get(options[i]) > added_options.get(shown))) { return false; }
+      }
+      return true;
+    }
+
+    // Notes the new options of a change, with its number. One that was already in the page and moves is not new.
+    function _note_options(mutation, number) {
+      _each_option(mutation.removedNodes, function (option) { removed_options.add(option); added_options.delete(option); });
+      _each_option(mutation.addedNodes, function (option) { if (!removed_options.has(option)) { added_options.set(option, number); } });
+    }
+
+    // Calls callback(option) for the options of a list of nodes, also for the ones inside an <optgroup>
+    function _each_option(nodes, callback) {
+      Array.prototype.forEach.call(nodes, function (node) {
+        if (node.nodeName === 'OPTION') { callback(node); }
+        else if (node.nodeName === 'OPTGROUP') { _each_option(node.childNodes, callback); }
+      });
+    }
+
     // The option for the value of the state can arrive after that value, be taken out for a while, or have a template as
     // its value: the <select> waits for it, and shows it when it is there. Meanwhile the browser shows, by itself, none or
     // the first one, or a disabled one that only asks for a choice, or the one that had that value. Any other one was
@@ -864,7 +916,7 @@ For commercial licensing, please visit one of the following:
 
       waiting_selects.delete(select);
       if (value === null) { return; }
-      if (!shown || (!select.multiple && (shown === renamed || shown.matches(':disabled') || shown === select.querySelector('option:not(:disabled)')))) { select.value = value; }
+      if (!shown || (!select.multiple && (shown === renamed || shown.matches(':disabled') || _is_shown_by_browser(select, shown)))) { select.value = value; }
     }
 
     // An option has got another value. If it had the one of the state, the <select> looks for the option that has it now,
@@ -905,7 +957,7 @@ For commercial licensing, please visit one of the following:
       });
     }
 
-    function _process_mutation(mutation) {
+    function _process_mutation(mutation, number) {
       // A node that has already left the root is only released: the record of its removal does it
       if (mutation.type !== 'childList' && !_reactive_node.contains(mutation.target)) { return; }
 
@@ -919,8 +971,9 @@ For commercial licensing, please visit one of the following:
           _mutations_iterator('add', mutation.addedNodes, errors);
 
           var select = mutation.target.nodeName === 'OPTGROUP' ? mutation.target.parentNode : mutation.target;
-          if (select && select.nodeName === 'SELECT' && mutation.removedNodes.length && !waiting_selects.has(select) && _has_option(mutation.removedNodes, _select_value(select))) {
-            waiting_selects.set(select, null);
+          if (select && select.nodeName === 'SELECT') {
+            _note_options(mutation, number);
+            if (mutation.removedNodes.length && !waiting_selects.has(select) && _has_option(mutation.removedNodes, _select_value(select))) { waiting_selects.set(select, null); }
           }
           _throw_errors(errors);
         break;
@@ -964,13 +1017,14 @@ For commercial licensing, please visit one of the following:
 
       for (var l = 0; l < list.length; l++) {
         // A failing record (e.g. an invalid template) does not drop the rest of the batch
-        try { _process_mutation(list[l]); }
+        try { _process_mutation(list[l], l); }
         catch (e) { errors.push(e); }
 
         // The attributes of the <select> itself do not change its options
         if (list[l].type !== 'attributes' || list[l].target.nodeName !== 'SELECT') { _note_changed_select(list[l].target); }
       }
       _select_state_options(errors);
+      added_options.clear();
 
       var deleted = deleted_in_batch;
       deleted_in_batch = null;
@@ -1006,6 +1060,11 @@ For commercial licensing, please visit one of the following:
     }
 
     function _reactive_state_start() {
+      var view = _reactive_node.ownerDocument.defaultView;
+      if (view) {
+        view.addEventListener('input', _note_event, true);
+        view.addEventListener('change', _note_event, true);
+      }
       _reactive_node.addEventListener('input', _reactive_state_input_start, true);
       _reactive_node.addEventListener('change', _reactive_state_input_start, true);
       _reactive_node.addEventListener('input', _reactive_state_input_handler);
@@ -1017,6 +1076,7 @@ For commercial licensing, please visit one of the following:
         subtree: true,
         characterData: true
       });
+      is_observing = true;
     }
 
     function _reactive_state_stop() {
@@ -1026,6 +1086,7 @@ For commercial licensing, please visit one of the following:
       _reactive_node.removeEventListener('change', _reactive_state_input_handler);
 
       _dom_reactive.disconnect();
+      is_observing = false;
 
       render_pending_updates.clear();
       render_is_flush_scheduled = false;
@@ -1049,9 +1110,12 @@ For commercial licensing, please visit one of the following:
       }
     }
 
-    // In the capture phase: the listeners of the control itself run before _reactive_state_input_handler
+    // In the capture phase: the listeners of the control itself run before _reactive_state_input_handler. An event that
+    // has not gone through the window (a "change" inside a ShadowRoot, for example), or that did before this instance
+    // was created, begins here.
     function _reactive_state_input_start(event) {
-      event_assignments.set(event, assignment_count);
+      var is_noted = event_assignments.get(event) >= created_at && event.composedPath().indexOf(_reactive_node.ownerDocument.defaultView) !== -1;
+      root_assignments.set(event, is_noted ? event_assignments.get(event) : assignment_count);
     }
 
     function _reactive_state_input_handler(event) {
@@ -1074,7 +1138,7 @@ For commercial licensing, please visit one of the following:
         if (_reactive_exposed_state[variableName] !== newValue) {
           // Another listener of this event assigned the variable (e.g. a normalized value): the control takes that
           // value, also when it is the one that the state already had
-          if (last_assignments.get(variableName) > event_assignments.get(event)) { _schedule_render(variableName); }
+          if (last_assignments.get(variableName) > root_assignments.get(event)) { _schedule_render(variableName); }
           else {
             _reactive_input_node = node;
             try { _reactive_exposed_state[variableName] = newValue; }
@@ -1150,6 +1214,25 @@ For commercial licensing, please visit one of the following:
       return errors;
     }
 
+    // Whether other code has written another template in a node, in the same task and before this render: the observer has
+    // not seen it yet, and it would not see it either if the value of the previous one replaced it. An incorrect one does
+    // not take the place of the previous one, nor does any in a node that has left the root.
+    function _has_new_template(node, element, template) {
+      var is_attribute = node.nodeType === 2, current = is_attribute ? Element.prototype.getAttributeNode.call(element, node.name) : node, parsed;
+      if (!is_observing || !current || !rendered_values.has(node) || current.nodeValue === rendered_values.get(node) || current.nodeValue.indexOf(re_prefix) === -1 ||
+        _is_written_text(current) || !_reactive_node.contains(is_attribute ? element : node)) { return false; }
+
+      try { parsed = _parse_template(current); }
+      catch (e) { return false; }
+      if (!parsed || (parsed.variables.length > 1 && (is_attribute ? node.name === 'value' || node.name === 'checked' : element && element.nodeName === 'TEXTAREA'))) { return false; }
+      return _without_ends(parsed.template) !== _without_ends(template);
+    }
+
+    // The text of a template, without the spaces around a single variable (see _check_two_way)
+    function _without_ends(template) {
+      return template.length === 3 && !/\S/.test(template[0] + template[2]) ? template[1] : template.join('\0');
+    }
+
     function _render_node(node, variable_names) {
       var template = reactive_templates.get(node);
       if (!template) { return; }
@@ -1161,6 +1244,8 @@ For commercial licensing, please visit one of the following:
       is_boolean = is_attribute && boolean_attrs[name],
       value;
 
+      if (_has_new_template(node, element, template)) { return; }
+
       if (is_boolean) {
         value = _reactive_exposed_state[variable_names[0]];
         value = !!value && value !== 'false';
@@ -1169,8 +1254,8 @@ For commercial licensing, please visit one of the following:
         value = is_attribute ? _attribute_text(template, name, element, variable_names[variable_names.length - 1]) : _execute_template(template);
       }
 
-      // With nested roots, the event of a control reaches the two instances: the second one does not take from the first
-      // one the attributes that already have that value. They belong to both until one of them writes another value.
+      // With nested roots, the two instances can write the same value in an attribute: the second one does not take it
+      // from the first one. It belongs to both until one of them writes another value.
       var written = is_attribute && written_values.get(node), owners = [owner_mark];
       if (written && (written.typed !== undefined ? written.typed === value : is_boolean ? element.getAttribute(name) === (value ? '' : null) : written.text === value && node.value === value)) {
         owners = written.owners;
@@ -1183,6 +1268,7 @@ For commercial licensing, please visit one of the following:
       _render_event('beforeMutateVariable', variable_names, value, element, node, name);
 
       if (is_boolean) {
+        rendered_values.set(node, '');
         written_values.set(node, { text: '', template: template, owners: owners });
         var property = boolean_properties[name] || name;
         if (value) { element.setAttribute(name, ''); }

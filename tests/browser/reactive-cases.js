@@ -1877,6 +1877,253 @@
       T.check('T-REA-7: when one of them ends, the other one still does not evaluate what came from its state', same([m.$('i').textContent, p.calls], ['a {{ 1 + 1 }}', []]), [m.$('i').textContent, p.calls]);
     });
 
+    // Y-REA-1: Handlers runs its handlers in <html> in the capture phase, before the event reaches the root
+    await run('Y-REA-1: normalized by a listener of an ancestor, in the capture phase', async function () {
+      var m = mount('<input value="{{digits}}"><input type="checkbox" checked="{{ok}}"><select value="{{s}}"><option>a</option><option>b</option></select>');
+      var input = m.$('input'), check = m.$('[type=checkbox]'), select = m.$('select'), shown = [];
+      function normalize(event) {
+        if (event.target === input) { m.state.digits = input.value.replace(/\D/g, ''); }
+        else if (event.target === check) { m.state.ok = false; }
+        else if (event.target === select && select.value === 'b') { m.state.s = 'a'; }
+      }
+      m.state.s = 'a';
+      await tick();
+      ['input', 'change'].forEach(function (type) { document.documentElement.addEventListener(type, normalize, true); });
+      try {
+        for (var value of ['12', '12a', 'x3']) {
+          input.value = value;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          await tick();
+          shown.push(input.value + ' ' + m.state.digits);
+        }
+        for (var i = 0; i < 2; i++) { check.click(); await tick(); shown.push(check.checked + ' ' + m.state.ok); }
+        select.value = 'b';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        await tick();
+        shown.push(select.value + ' ' + m.state.s);
+      }
+      finally { ['input', 'change'].forEach(function (type) { document.documentElement.removeEventListener(type, normalize, true); }); }
+      T.check('Y-REA-1: its value is kept, also when the variable already had it', same(shown, ['12 12', '12 12', '3 3', 'false false', 'false false', 'a a']), shown);
+    });
+
+    await run('Y-REA-1: events that the listener of the window does not see', async function () {
+      var shown = [];
+      function normalize(state, input) { state.v = input.value.trim().toUpperCase(); }
+      async function type(input, value, name, window_of_it) {
+        input.value = value;
+        input.dispatchEvent(new (window_of_it || window).Event(name, { bubbles: true, composed: name === 'input' }));
+        await tick();
+        return input.value;
+      }
+
+      // A document that is written again loses the listeners of its window
+      var frame = document.body.appendChild(document.createElement('iframe'));
+      roots.push(frame);
+      for (var i = 0; i < 2; i++) {
+        var page = frame.contentDocument;
+        page.open();
+        page.write('<body><div><input value="{{v}}"></div></body>');
+        page.close();
+        var input = page.querySelector('input'), state = _reactive(page.querySelector('div')).state();
+        input.addEventListener('input', normalize.bind(null, state, input));
+        shown.push(await type(input, ' ab ', 'input', frame.contentWindow), await type(input, ' ab ', 'input', frame.contentWindow));
+      }
+
+      // Nested roots in a ShadowRoot, which a "change" does not leave: each one counts from where the event reached it
+      var host = document.body.appendChild(document.createElement('div')), shadow = host.attachShadow({ mode: 'open' });
+      roots.push(host);
+      shadow.innerHTML = '<section><div><input value="{{v}}"></div></section>';
+      var outer = _reactive(shadow).state(), nested = shadow.querySelector('input');
+      _reactive(shadow.querySelector('div'), { variables_prefix: '[[', variables_postfix: ']]' });
+      shadow.querySelector('section').addEventListener('change', normalize.bind(null, outer, nested), true);
+      shown.push(await type(nested, ' ab ', 'change'), await type(nested, ' ab ', 'change'));
+
+      // The first instance is made while the event is on its way
+      var lazy = mount('<input>'), field = lazy.$('input');
+      lazy.state.off();
+      document.addEventListener('input', function () {
+        field.setAttribute('value', '{{v}}');
+        lazy.state = _reactive(lazy.root).state();
+        field.value = ' ab ';
+      }, { capture: true, once: true });
+      field.addEventListener('input', function () { normalize(lazy.state, field); });
+      shown.push(await type(field, ' ab ', 'input'));
+      T.check('Y-REA-1: the value of another listener is kept there too', shown.length === 7 && shown.every(function (value) { return value === 'AB'; }), shown);
+
+      // What is assigned while it is made is not an answer to what the user types
+      var late = mount('<input>'), typed = late.$('input');
+      late.state.off();
+      document.addEventListener('input', function () {
+        typed.setAttribute('value', '{{v}}');
+        late.state = _reactive(late.root).state();
+        late.state.v = 'initial';
+        typed.value = 'a';
+      }, { capture: true, once: true });
+      T.check('Control: an instance made during an event takes what the user has typed', await type(typed, 'a', 'input') === 'a' && late.state.v === 'a', [typed.value, late.state.v]);
+    });
+
+    // Y-REA-2: a page that adds its data and then puts "Choose…" in front
+    await run('Y-REA-2: options added before the one that the browser shows', async function () {
+      function option(value) { return new Option('Option ' + value, value); }
+      async function filled(fill, start) {
+        var m = mount('<select value="{{v}}">' + (start || '') + '</select>'), select = m.$('select');
+        m.state.v = '2';
+        await tick();
+        fill(select);
+        await tick();
+        return select.value + ' ' + m.state.v;
+      }
+      function data(select) { [1, 2, 3].forEach(function (value) { select.append(option(value)); }); }
+      var shown = [
+        await filled(function (select) { data(select); select.prepend(option('')); }),
+        await filled(function (select) { select.replaceChildren(); data(select); select.prepend(option('')); }, options('9 2')),
+        await filled(function (select) { [3, 2, 1].forEach(function (value) { select.insertBefore(option(value), select.firstChild); }); }),
+        await filled(function (select) { var group = document.createElement('optgroup'); data(group); select.prepend(group); }, options('9'))
+      ];
+      T.check('Y-REA-2: the <select> shows the option of the state', same(shown, ['2 2', '2 2', '2 2', '2 2']), shown);
+      // The page chooses one that is not the first one
+      shown = [await filled(function (select) { data(select); select.value = '3'; select.prepend(option('')); }), await filled(function (select) { select.append(option(5), option(6)); select.value = '6'; select.append(option(2)); })];
+      T.check('Control: an option chosen by the page stays', same(shown, ['3 2', '6 2']), shown);
+
+      // The page chooses one, and then replaces or moves the ones before it. "x" is the one of the state
+      async function kept(change, attributes, start) {
+        var m = mount('<select ' + (attributes || '') + ' value="{{v}}">' + (start || options('a b c')) + '</select>'), select = m.$('select');
+        m.state.v = 'x';
+        await tick();
+        select.value = 'b';
+        await tick();
+        change(select);
+        await tick();
+        select.append(option('x'));
+        await tick();
+        return select.value;
+      }
+      function replace(select) { select.options[0].replaceWith(option('new')); }
+      shown = [
+        await kept(replace),
+        await kept(function (select) { replace(select); select.append(option('x')); }),
+        await kept(function (select) { select.insertBefore(select.options[0], select.options[1]); }),
+        await kept(function (select) { select.prepend(select.options[1]); select.prepend(select.options[1]); select.append(option('x')); }),
+        await kept(function (select) { select.append(document.createElement('optgroup')); select.lastChild.append(select.options[0]); select.prepend(select.lastChild); }),
+        await kept(replace, 'size="3"')
+      ];
+      T.check('Control: also when the ones before it are replaced or moved', same(shown, ['b', 'b', 'b', 'b', 'b', 'b']), shown);
+      shown = [
+        await filled(function (select) { select.append(new Option('b', 'b', true, true)); select.prepend(option('')); select.append(option(2)); }),
+        await filled(function (select) { select.size = 3; select.append(option('b')); select.value = 'b'; select.prepend(option('')); select.append(option(2)); })
+      ];
+      T.check('Control: and a new one with "selected", or in a list that shows several', same(shown, ['b 2', 'b 2']), shown);
+    });
+
+    await run('Y-REA-3: another template in a node whose variable was just assigned', async function () {
+      var shown = [];
+      for (var order of ['before', 'after', 'never']) {
+        var m = mount('<p title="{{a}}">{{a}}</p><input value="{{a}}"><button disabled="{{a}}"></button>'), p = m.$('p');
+        m.state.a = '1';
+        m.state.b = 'B';
+        await tick();
+        if (order === 'before') { m.state.a = '2'; }
+        p.setAttribute('title', '{{b}}');
+        p.firstChild.data = '{{b}}';
+        m.$('input').setAttribute('value', '{{b}}');
+        m.$('button').setAttribute('disabled', '{{b}}');
+        if (order === 'after') { m.state.a = '2'; }
+        await tick();
+        m.state.b = '';
+        await tick();
+        m.state.b = 'B2';
+        m.state.a = '3';
+        await tick();
+        shown.push([p.title, p.textContent, m.$('input').value, m.$('button').disabled].join());
+      }
+      T.check('Y-REA-3: the new template takes the place of the previous one, in any order', same(shown, ['B2,B2,B2,true', 'B2,B2,B2,true', 'B2,B2,B2,true']), shown);
+    });
+
+    await run('Y-REA-3: what is not another template', async function () {
+      var m = mount('<p title="{{a}}">{{a}}</p>'), p = m.$('p'), shown = [];
+      function note() { shown.push(p.title + ' ' + p.textContent); }
+      function write(text) { p.title = text; p.firstChild.data = text; }
+      m.state.a = '1';
+      await tick();
+
+      // The same one
+      m.state.a = '2';
+      write('{{a}}');
+      await tick();
+      note();
+
+      // An incorrect one: after the next change, the variable is there again
+      m.state.a = '3';
+      write('{{off}}');
+      await tick();
+      note();
+
+      // While the instance is stopped nothing compiles it, and the assignments go on writing the nodes
+      m.state.stop();
+      write('n {{a}}');
+      m.state.a = '4';
+      await tick();
+      note();
+      write('n {{a}}');
+      m.state.on();
+      note();
+      m.state.a = '5';
+      await tick();
+      note();
+      T.check('Y-REA-3: the variable is written over it', same(shown, ['2 2', '3 3', '4 4', '4 4', '5 5']), shown);
+
+      // A value of the state with the delimiters is data
+      m.state.a = '{{b}}';
+      await tick();
+      m.state.b = 'B';
+      m.state.a = '6';
+      await tick();
+      T.check('Control: a value of the state with the delimiters is not a template', p.title === '6' && p.textContent === '6', p.outerHTML);
+    });
+
+    await run('Y-REA-3: templates that a control cannot take', async function () {
+      var m = mount('<input value=" {{x}} "><textarea>{{x}}</textarea><input type="checkbox" checked="{{x}}"><i title="{{x}}"></i>'), shown = [], left = m.$('i');
+      function note() { shown.push([m.$('input').value, m.$('textarea').value, m.$('[type=checkbox]').checked].join()); }
+      function write(text) {
+        m.$('input').setAttribute('value', text);
+        m.$('textarea').firstChild.data = text;
+        m.$('[type=checkbox]').setAttribute('checked', text);
+      }
+      m.state.x = 'a';
+      await tick();
+      // Two variables, and the same one with other spaces around it
+      for (var text of ['{{x}} {{y}}', '{{x}}', ' {{x}} ']) {
+        m.state.x = text.length;
+        write(text);
+        await tick();
+        note();
+      }
+      m.state.x = 'z';
+      await tick();
+      note();
+      T.check('Y-REA-3: the variable stays in it', same(shown, ['11,11,true', '5,5,true', '7,7,true', 'z,z,true']), shown);
+
+      // A node that goes to another part of the page gets its last value
+      m.state.x = 'out';
+      left.title = 'n {{y}}';
+      document.body.appendChild(left);
+      roots.push(left);
+      await tick();
+      T.check('Y-REA-3: a node that has left the root does not show a template', left.title === 'out', left.title);
+    });
+
+    await run('Y-REA-4: a callback that throws a value without text', async function () {
+      var m = mount('<p>{{a}}</p>');
+      m.state.event('beforeMutateVariable', function () { throw Object.create(null); });
+      // The render runs in a promise
+      var thrown = [], rejected = function (e) { thrown.push(String(e.reason && e.reason.message)); };
+      window.addEventListener('unhandledrejection', rejected);
+      m.state.a = 'A';
+      await T.wait(20);
+      window.removeEventListener('unhandledrejection', rejected);
+      T.check('Y-REA-4: its error says which event it was', thrown.length === 1 && /beforeMutateVariable event error: \[object Object\]/.test(thrown[0]), thrown);
+    });
+
     await run('T-REA-6: off() with a callback that throws', async function () {
       var m = mount('<p>{{a}}</p>'), message = '';
       m.state.event('reactiveStop', function () { throw new Error('boom'); });

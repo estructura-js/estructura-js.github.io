@@ -59,7 +59,8 @@
   var emitterProto = Object.getPrototypeOf(probe.emitter);
   var originalEmit = emitterProto.emit;
   emitterProto.emit = function (event, data) {
-    if (event === 'error') { errorMessages.push(String(data && data.message)); }
+    // A component can throw a value that cannot be read (Y-CMP-1)
+    if (event === 'error') { try { errorMessages.push(String(data && data.message)); } catch (e) { errorMessages.push('unreadable'); } }
     return originalEmit.apply(this, arguments);
   };
 
@@ -397,6 +398,58 @@
       T.check('CMP-2: a component that fails says its ID and the file in the console',
         messages.some(function (message) { return message.type === 'error' && /"cmp1_b" failed\. .*\/none\/\.js/.test(message.text) && message.text.split('/none/.js').length === 2; }), result);
       _components._unregisterStateObserver(on_loading);
+    });
+
+    await block('Y-CMP-1: JS that throws a value without text', async function () {
+      var results = {}, names = ['throwsNoText', 'throwsUnreadable'];
+      for (var i = 0; i < names.length; i++) {
+        var name = names[i], id = 'ycmp1_' + i, again;
+        var messages = await captured(async function () {
+          _components(make('<div data-e-components="' + id + '" data-e-components-order="' + name + ', fbk">' +
+            '<i data-e-component="' + name + '" data-e-component-id="' + id + '_a" data-e-component-order="js">kept</i><i data-e-component="fbk" data-e-component-id="' + id + '_b"></i></div>'));
+          make('<div data-e-component="' + name + '" data-e-component-id="' + id + '_c" data-e-component-order="js" data-e-component-fallback="fbk"></div>');
+          _components(stage.lastElementChild);
+          await waitFor(function () { return count(states, id + ':ready') && _components.get(id + '_c').status() !== 'loading'; }, 5000);
+          await waitFor(function () { return _components.get(id + '_c').status() === 'ready'; }, 5000);
+          // The failed file left the cache: the component can be tried again
+          again = _components(make('<div data-e-component="' + name + '" data-e-component-id="' + id + '_d" data-e-component-order="js"></div>'));
+          await waitFor(function () { return status(id + '_d') === 'failed'; }, 5000);
+        });
+        results[name] = [status(id + '_a'), status(id + '_b'), status(id + '_c'), !!(again && again.ref), status(id + '_d'), count(states, id + ':ready'),
+          messages.filter(function (message) { return message.text.indexOf('"' + id) !== -1; }).length];
+      }
+      T.check('Y-CMP-1: the component fails, its coordinator goes on, its fallback is loaded, and it can be tried again',
+        names.every(function (name) { return results[name].join() === 'failed,ready,ready,true,failed,1,3'; }), results);
+    });
+
+    await block('Y-CMP-2: a coordinator without a name inside another one', async function () {
+      var messages = await captured(async function () {
+        var holder = make('<div><div data-e-components="ycmp2" data-e-components-order="fbk"><i data-e-component="fbk" data-e-component-id="ycmp2_a"></i>' +
+          '<div data-e-components data-e-components-order="fbk"><i data-e-component="fbk" data-e-component-id="ycmp2_b"></i></div></div></div>');
+        _components.scan(holder);
+        await waitFor(function () { return status('ycmp2_b') === 'ready'; }, 5000);
+        _components.scan(holder);
+      });
+      T.check('Y-CMP-2: scan() leaves it to the coordinator above, without saying that nothing was started', status('ycmp2_b') === 'ready' && messages.length === 0, messages);
+
+      // The ones that no coordinator starts: alone, inside another one without a name, added to one that has finished,
+      // and inside one that is not in the scanned part
+      var counts = [];
+      async function scanned(html, select) {
+        var holder = make(html), found = await captured(async function () { _components.scan(select ? holder.querySelector(select) : holder); });
+        counts.push(found.filter(function (message) { return /nothing was started/.test(message.text); }).length);
+        return holder;
+      }
+      await scanned('<div><div data-e-components><i data-e-component="fbk" data-e-component-id="ycmp2_c"></i></div></div>');
+      await scanned('<div><div data-e-components="ycmp2d" data-e-components-order="fbk"><i data-e-component="fbk" data-e-component-id="ycmp2_d"></i><div data-e-components><div data-e-components></div></div></div></div>');
+      await waitFor(function () { return count(states, 'ycmp2d:ready'); }, 5000);
+      await scanned('<div><div data-e-components="ycmp2e"><section><div data-e-components></div></section></div></div>', 'section');
+      messages = await captured(async function () {
+        _components.get('ycmp2d').element.appendChild(document.createElement('div')).setAttribute('data-e-components', '');
+        _components.scan(_components.get('ycmp2d').element.parentNode);
+      });
+      counts.push(messages.length);
+      T.check('Control: when nobody starts it, scan() says it', status('ycmp2_c') === 'none' && counts.join() === '1,1,1,2', counts);
     });
 
     await block('CMP-3: content of a component that fails', async function () {

@@ -1,5 +1,5 @@
-/*
-Estructura / DOM extension v1.24.0
+/*!
+Estructura / DOM extension v1.24.1
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 

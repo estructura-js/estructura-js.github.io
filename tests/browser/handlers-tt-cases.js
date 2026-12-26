@@ -1,6 +1,6 @@
 // Handlers in a page that requires Trusted Types ("require-trusted-types-for 'script'") and forbids <base>: the
-// document of the copies of initialElement is made with the empty TrustedHTML that the browser gives, so the copies
-// need neither a policy of the page nor a <base>.
+// document of the copies of initialElement is a clone of the one of the page, so the copies need neither a policy of
+// the page nor a <base>.
 (async function () {
   _handlers.console(false);
 

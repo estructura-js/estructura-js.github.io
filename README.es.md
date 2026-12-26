@@ -46,14 +46,14 @@ Cargar otra vez una extensión (un `<script>` repetido) no tiene efecto: se cons
 
 ### Una versión que no cambia
 
-Las direcciones anteriores sirven siempre la última versión: cada despliegue cambia el código de los sitios que las usan. Para elegir cuándo actualizar, use una dirección con la versión, que devuelve siempre el mismo contenido. El núcleo se toma del paquete npm, y las extensiones, de un commit o una etiqueta de este repositorio:
+Las direcciones anteriores sirven siempre la última versión: cada despliegue cambia el código de los sitios que las usan. Para elegir cuándo actualizar, use la dirección de la etiqueta de una versión, que devuelve siempre el mismo contenido, y la misma para el núcleo y las extensiones:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/estructura-js@1.24.0/dist/estructura.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@a32abda/extensions/events/estructura.events.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.1/estructura.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.1/extensions/events/estructura.events.min.js"></script>
 ```
 
-`a32abda` es el commit que publicó la v1.24.0. Con `.min.js`, jsDelivr sirve el archivo minificado; con `.js`, tal como está en el repositorio. Cada archivo declara su versión en sus primeras líneas, y cada extensión se prueba con el núcleo de la misma versión.
+`v1.24.1` es la etiqueta de esa versión en este repositorio. Su núcleo es el del paquete npm `estructura-js@1.24.1`, que sirven Unpkg y las direcciones `/npm/` de jsDelivr. Con `.min.js`, jsDelivr sirve el archivo minificado; con `.js`, tal como está en el repositorio, con su versión en las primeras líneas. Cada extensión se prueba con el núcleo de la misma versión.
 
 **Nota sobre SQLite Frontend:** su Web Worker se crea con una ruta relativa a la página (`./estructura.sqlite.frontend.wasm.worker.js`) y los Workers no pueden cargarse desde otro origen. Por eso no basta con el CDN: copie `estructura.sqlite.frontend.js`, `estructura.sqlite.frontend.wasm.worker.js` y `_dependencies/_sqlite/` en el mismo directorio que la página que lo usa.
 
@@ -118,7 +118,7 @@ npm test
 
 ## Despliegue
 
-El sitio se publica como assets estáticos en Cloudflare Workers. `npm ci` instala la versión de la herramienta de despliegue que fija `package-lock.json`, y `npm run deploy` ejecuta antes las pruebas y solo publica si pasan:
+El sitio se publica como assets estáticos en Cloudflare Workers. Cada push a `main` lo despliega, igual que la copia de GitHub Pages, sin esperar a que terminen las pruebas de GitHub: ejecute antes `npm test`. También se puede desplegar a mano: `npm ci` instala la versión de la herramienta de despliegue que fija `package-lock.json`, y `npm run deploy` ejecuta antes las pruebas y solo publica si pasan:
 
 ```bash
 npm ci
@@ -131,12 +131,13 @@ Para servirlo en local:
 npm run dev
 ```
 
-`.assetsignore` excluye del despliegue los archivos que no deben publicarse (git, configuración, los README, `tests/` y las partes del paquete de SQLite que el navegador no carga). `_headers` añade las cabeceras HTTP: `nosniff` y el acceso desde otros orígenes en todos los archivos, y el aislamiento (COOP y COEP) que SQLite Frontend necesita en sus páginas.
+`.assetsignore` excluye del despliegue los archivos que no deben publicarse (git, configuración, los README, `tests/` y las partes del paquete de SQLite que el navegador no carga). `_headers` añade las cabeceras HTTP: `nosniff` y el acceso desde otros orígenes en todos los archivos, y el aislamiento (COOP y COEP) que SQLite Frontend necesita en sus páginas. GitHub Pages no usa ninguno de los dos: allí, `.nojekyll` hace que se publiquen también los archivos cuyo nombre empieza por `_` o por un punto, que necesitan las demostraciones de SQLite Frontend y de Components.
 
 ### Publicar una versión
 
-1. Cambie la versión en `package.json` y en los lugares que enumera `npm run test:node`: el núcleo, la cabecera de cada extensión, las páginas y estos README.
-2. Cree una etiqueta en git (`git tag v1.24.0`, por ejemplo) y úsela en lugar del commit en las direcciones de «Una versión que no cambia», aquí y en la portada.
+1. Cambie la versión en `package.json` y en los lugares que enumera `npm run test:node`: `package-lock.json`, el núcleo, la cabecera de cada extensión, las páginas, las novedades de la portada y las direcciones de «Una versión que no cambia», aquí y en la portada.
+2. Publique el mismo núcleo en npm desde [su repositorio](https://github.com/okzgn/estructura): copie `estructura.umd.js` a su carpeta `dist/` y haga los mismos cambios en la versión ESM y en sus README. Allí, `npm run check` comprueba que las dos versiones tienen el mismo código y el mismo número.
+3. Cree la etiqueta en el commit de la versión y súbala junto con la rama, porque las páginas ya apuntan a ella: `git tag v1.24.1` y `git push origin main v1.24.1`, por ejemplo.
 
 ## Licencias
 

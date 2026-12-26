@@ -6,6 +6,7 @@
 .gitattributes
 .editorconfig
 .assetsignore
+.nojekyll
 .wrangler
 .dev.vars*
 .env*

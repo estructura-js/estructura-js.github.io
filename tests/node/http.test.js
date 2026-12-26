@@ -169,6 +169,19 @@ test('N-20: a body that cannot be converted to JSON fails the same way', async (
   assert.match(calls[0].message, /circular/i);
 });
 
+test('Y-HTT-1: also when what is thrown has no text', async () => {
+  const revoked = Proxy.revocable({}, {});
+  revoked.revoke();
+  for (const thrown of [Object.create(null), revoked.proxy]) {
+    const calls = [];
+    const control = _http({ url: '/x', method: 'POST', data: { toJSON() { throw thrown; } }, onError: (error) => { calls.push(error); } });
+    assert.equal(typeof control.abort, 'function');
+    await nextTask();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].type, 'start');
+  }
+});
+
 test('Control: a request that starts normally calls no callback until the browser answers', async () => {
   const calls = [];
   _http({ url: '/x', onSuccess: () => { calls.push('success'); }, onError: () => { calls.push('error'); } });

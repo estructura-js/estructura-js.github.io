@@ -23,17 +23,25 @@ const FILES = list('');
 const PAGES = FILES.filter((file) => /(^|\/)index\.html$/.test(file) && !/^tests\/|\/auth\/sign/.test(file));
 const SCRIPTS = FILES.filter((file) => /\.m?js$/.test(file) && !file.includes('/_dependencies/') && !file.includes('/components-origin/'));
 
+// "/*!": the tools that minify the files, such as jsDelivr, keep that comment, with the version and the license
 test('DEP-3: the version is the same everywhere', () => {
   const version = JSON.parse(read('package.json')).version;
   const marks = [['estructura.umd.js', /Estructura v([\d.]+)/]];
-  SCRIPTS.filter((file) => /^extensions\/.*\/estructura\.[\w.]+\.js$/.test(file)).forEach((file) => { marks.push([file, /^\/\*\nEstructura \/ .* extension v([\d.]+)\n/]); });
+  SCRIPTS.filter((file) => /^extensions\/.*\/estructura\.[\w.]+\.js$/.test(file)).forEach((file) => { marks.push([file, /^\/\*!\nEstructura \/ .* extension v([\d.]+)\n/]); });
   assert.equal(marks.length, 10);
   PAGES.filter((file) => !file.includes('examples/')).forEach((file) => { marks.push([file, /class="site-version"[^>]*>v([\d.]+)</]); });
   ['index.html', 'es/index.html'].forEach((file) => { marks.push([file, /"softwareVersion": "([\d.]+)"/], [file, /<strong>Versi[oó]n: ([\d.]+)</]); });
-  ['README.md', 'README.es.md'].forEach((file) => { marks.push([file, /estructura-js@([\d.]+)\//]); });
-  marks.push(['index.html', /estructura-js@([\d.]+)\//], ['es/index.html', /estructura-js@([\d.]+)\//]);
+  ['index.html', 'es/index.html'].forEach((file) => { marks.push([file, /<strong>(?:What’s new in|Novedades) v([\d.]+):</]); });
+  // The two versions of package-lock.json, and the ones of "A version that does not change"
+  marks.push(['package-lock.json', /^\{\s*"name": "[^"]+",\s*"version": "([\d.]+)"/], ['package-lock.json', /"packages": \{\s*"": \{\s*"name": "[^"]+",\s*"version": "([\d.]+)"/]);
+  const pinned = ['README.md', 'README.es.md', 'index.html', 'es/index.html'];
+  pinned.forEach((file) => { marks.push([file, /(?:`|<code>)v([\d.]+)(?:`|<\/code>) (?:is the tag of that version|es la etiqueta de esa versión)/], [file, /(?:`|<code>)estructura-js@([\d.]+)(?:`|<\/code>)/]); });
   const different = marks.map(([file, pattern]) => [file, String(pattern), (pattern.exec(read(file)) || [])[1]]).filter((mark) => mark[2] !== version);
   assert.deepEqual(different, [], 'they should be ' + version);
+
+  // The core and the extensions of the tag of this version, in every address
+  const refs = pinned.map((file) => Array.from(read(file).matchAll(/estructura-js\.github\.io@([\w.-]+)\/(\w+)/g), (match) => match[1] + ' ' + match[2]));
+  assert.deepEqual(refs, pinned.map(() => ['v' + version + ' estructura', 'v' + version + ' extensions']));
 });
 
 test('EXT-4: the scripts have one format', () => {

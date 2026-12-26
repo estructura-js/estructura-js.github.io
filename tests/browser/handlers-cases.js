@@ -187,6 +187,28 @@
     _handlers(keepHandlers).end(nested);
     stage.removeChild(nested);
 
+    // Y-HND-2: a document made by DOMParser without a doctype is in quirks mode, where the classes ignore the case
+    var cased = scope('<div data-e-handler="keep" data-e-handler-id="cased"><i class="Item"></i><b class="item"></b></div>');
+    _handlers(keepHandlers).start(cased);
+    var casedCopy = keepHandlers.keep.cased.initialElement;
+    T.check('Y-HND-2: the selectors find the same in the copy as in the page', casedCopy.querySelectorAll('.item').length === 1 && casedCopy.querySelector('.item').tagName === 'B' &&
+      casedCopy.ownerDocument.compatMode === document.compatMode && casedCopy.ownerDocument.defaultView === null, casedCopy.ownerDocument.compatMode);
+    _handlers(keepHandlers).end(cased);
+    stage.removeChild(cased);
+
+    // Y-HND-2: a page in XML with its own <base>, where createElement() does not make HTML elements
+    var scripts = ['estructura.umd.js', 'extensions/events/estructura.events.js', 'extensions/handlers/estructura.handlers.js'].map(function (file) { return '<script src="' + location.origin + '/' + file + '"></' + 'script>'; }).join('');
+    var xml = '<html xmlns="http://www.w3.org/1999/xhtml"><head><base href="' + location.origin + '/dir/"/>' + scripts + '</head><body><a href="page" data-e-handler="keep" data-e-handler-id="k">x</a>' +
+      '<script>var g = { keep: function () {} }, result; try { _handlers(g).start(); result = g.keep.k.initialElement.href; } catch (e) { result = String(e.message); } parent.postMessage({ xml: result }, "*");</' + 'script></body></html>';
+    var frame = document.createElement('iframe'), answer = new Promise(function (resolve) {
+      window.addEventListener('message', function (event) { if (event.data && event.data.xml) { resolve(event.data.xml); } });
+    });
+    frame.src = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
+    document.body.appendChild(frame);
+    var href = await Promise.race([answer, T.wait(5000)]);
+    T.check('Y-HND-2: the copies are also made in an XML page with a <base>', href === location.origin + '/dir/page', String(href));
+    frame.remove();
+
     // R-HND-7: the error of a handler run by an event reaches the page as the error of Events, and its chain of
     // "cause" leads to what the handler threw
     var failing = scope('<button data-e-handler="fail" data-e-handler-id="failing" data-e-handler-event="click"></button>');

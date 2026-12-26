@@ -148,7 +148,7 @@ function createDom(options) {
     implementation: {
       createHTMLDocument: () => ({
         head: new FakeNode('HEAD', 1),
-        createElement: (tagName) => new FakeNode(tagName.toUpperCase(), 1),
+        createElementNS: (namespace, tagName) => new FakeNode(tagName.toUpperCase(), 1),
         importNode: (node, deep) => { stats.copied += deep ? 1 + node.querySelectorAll('*').length : 1; return node.cloneNode(deep); }
       })
     },
