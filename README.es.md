@@ -135,7 +135,7 @@ npm run dev
 
 ### Publicar una versión
 
-1. Cambie la versión en `package.json` y en los lugares que enumera `npm run test:node`: `package-lock.json`, el núcleo, la cabecera de cada extensión, las páginas, las novedades de la portada y las direcciones de «Una versión que no cambia», aquí y en la portada.
+1. Cambie la versión en `package.json` y en los lugares que enumera `npm run test:node`: `package-lock.json`, el núcleo, la cabecera de cada extensión, las páginas, las novedades de la portada y las direcciones de «Una versión que no cambia», aquí y en la portada. Si ha cambiado el código de las extensiones, suba también su número RC, en la portada y en la página de cada una.
 2. Publique el mismo núcleo en npm desde [su repositorio](https://github.com/okzgn/estructura): copie `estructura.umd.js` a su carpeta `dist/` y haga los mismos cambios en la versión ESM y en sus README. Allí, `npm run check` comprueba que las dos versiones tienen el mismo código y el mismo número.
 3. Cree la etiqueta en el commit de la versión y súbala junto con la rama, porque las páginas ya apuntan a ella: `git tag v1.24.1` y `git push origin main v1.24.1`, por ejemplo.
 

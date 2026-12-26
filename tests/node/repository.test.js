@@ -44,6 +44,18 @@ test('DEP-3: the version is the same everywhere', () => {
   assert.deepEqual(refs, pinned.map(() => ['v' + version + ' estructura', 'v' + version + ' extensions']));
 });
 
+test('DEP-3: each extension has the same RC number on its page and on the home page, in both languages', () => {
+  const numbers = {};
+  for (const lang of ['', 'es/']) {
+    for (const [, name, rc] of read(lang + 'index.html').matchAll(/href="extensions\/([\w.]+)\/">[^<]*<\/a><span class="docs-badge">(RC\d+)</g)) {
+      const page = /<b>(?:Status|Estado):<\/b> (RC\d+)/.exec(read(lang + 'extensions/' + name + '/index.html'));
+      numbers[name] = (numbers[name] || []).concat(rc, page && page[1]);
+    }
+  }
+  assert.equal(Object.keys(numbers).length, 8);
+  assert.deepEqual(Object.entries(numbers).filter(([, found]) => found.length !== 4 || new Set(found).size !== 1), []);
+});
+
 test('EXT-4: the scripts have one format', () => {
   const problems = [];
   for (const file of SCRIPTS) {

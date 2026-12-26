@@ -135,7 +135,7 @@ npm run dev
 
 ### Publishing a version
 
-1. Change the version in `package.json` and in the places that `npm run test:node` lists: `package-lock.json`, the core, the header of each extension, the pages, the news of the home page, and the addresses of “A version that does not change”, here and on the home page.
+1. Change the version in `package.json` and in the places that `npm run test:node` lists: `package-lock.json`, the core, the header of each extension, the pages, the news of the home page, and the addresses of “A version that does not change”, here and on the home page. If the code of the extensions has changed, increase also their RC number, on the home page and on the page of each one.
 2. Publish the same core on npm from [its repository](https://github.com/okzgn/estructura): copy `estructura.umd.js` to its `dist/` folder and make the same changes in the ESM build and in its READMEs. There, `npm run check` verifies that both builds have the same code and version.
 3. Create the tag on the commit of the version and push it together with the branch, because the pages already point to it: `git tag v1.24.1` and `git push origin main v1.24.1`, for example.
 
