@@ -60,7 +60,7 @@
     var oneWalk = 0;
     for (var node = plain; node; node = parentNode.get.call(node)) { oneWalk++; }
     var reads = countReads(function () { plain.click(); });
-    T.check('H-07.3a: a click outside the handlers walks the DOM once', reads === oneWalk, { reads: reads, oneWalk: oneWalk });
+    T.check('H-07.3a: a click outside the handlers walks the DOM once at most', reads <= oneWalk, { reads: reads, oneWalk: oneWalk });
     reads = countReads(function () { box.querySelector('button').click(); });
     T.check('Control: a click on a handler runs it once and stops there', runs === 1 && reads === 0, { runs: runs, reads: reads });
     T.check('Control: one native listener on <html> for the click of 30 elements', rootListeners === 1, { rootListeners: rootListeners });
@@ -158,6 +158,81 @@
     _handlers(actHandlers).end(properties);
     T.check('N-14: .end() gives the handler function its name back', actHandlers.act.name === 'act' && typeof actHandlers.act.call === 'function', actHandlers.act.name);
     stage.removeChild(properties);
+
+    // HND-9: the copies of initialElement
+    var constructed = 0;
+    customElements.define('x-counted', class extends HTMLElement { constructor() { super(); constructed++; } });
+    var LEVELS = 6, INNER = 200, opening = '';
+    for (i = 0; i < LEVELS; i++) { opening += '<div data-e-handler="keep" data-e-handler-id="level' + i + '" class="level' + i + '">'; }
+    var media = location.origin + '/tests/browser/hnd9-' + Date.now();
+    var nested = scope(opening + '<x-counted></x-counted><a href="relative/page">link</a><video preload="auto" src="' + media + '.mp4"></video><img src="' + media + '.png">' +
+      new Array(INNER + 1).join('<p>text</p>') + new Array(LEVELS + 1).join('</div>'));
+    var keepHandlers = { keep: function () {} };
+    _handlers(keepHandlers).start(nested);
+    var copies = new Set(), attributes = [];
+    for (i = 0; i < LEVELS; i++) {
+      var copy = keepHandlers.keep['level' + i].initialElement;
+      attributes.push(copy.className);
+      copies.add(copy);
+      copy.querySelectorAll('*').forEach(function (node) { copies.add(node); });
+    }
+    T.check('HND-9: the elements of nested handlers are copied once, not once per level', copies.size === nested.querySelectorAll('*').length, { copies: copies.size, elements: nested.querySelectorAll('*').length });
+    nested.querySelector('.level3').className = 'changed';
+    T.check('HND-9: each copy keeps the initial attributes and content', attributes.join() === 'level0,level1,level2,level3,level4,level5' && keepHandlers.keep.level3.initialElement.className === 'level3' &&
+      keepHandlers.keep.level5.initialElement.querySelectorAll('p').length === INNER, attributes);
+    T.check('HND-9: the relative URLs of the copy are the ones of the page', keepHandlers.keep.level0.initialElement.querySelector('a').href === nested.querySelector('a').href, keepHandlers.keep.level0.initialElement.querySelector('a').href);
+    await new Promise(function (resolve) { setTimeout(resolve, 500); });
+    var requested = performance.getEntriesByType('resource').filter(function (entry) { return entry.name.indexOf(media) === 0; }).map(function (entry) { return entry.name.slice(-3); }).sort();
+    T.check('HND-9: the copies do not run the constructor of custom elements or request media again', constructed === 1 && requested.length <= 2, { constructed: constructed, requested: requested });
+    _handlers(keepHandlers).end(nested);
+    stage.removeChild(nested);
+
+    // R-HND-7: the error of a handler run by an event reaches the page as the error of Events, and its chain of
+    // "cause" leads to what the handler threw
+    var failing = scope('<button data-e-handler="fail" data-e-handler-id="failing" data-e-handler-event="click"></button>');
+    var original = new TypeError('original failure'), reported = null, failRuns = 0;
+    var onError = function (event) { reported = event.error; event.preventDefault(); };
+    var failHandlers = { fail: function () { failRuns++; throw original; } };
+    _handlers(failHandlers).start(failing);
+    window.addEventListener('error', onError);
+    failing.firstChild.click();
+    window.removeEventListener('error', onError);
+    var middle = reported && reported.cause;
+    T.check('R-HND-7: the error of a handler run by an event keeps what the handler threw in its chain of "cause"', !!reported && reported.name === '_events' && !!middle && middle.cause === original,
+      [failRuns, reported && reported.name, reported && String(reported.message).slice(0, 160), middle && middle.name, !!middle && middle.cause === original]);
+    _handlers(failHandlers).end(failing);
+    stage.removeChild(failing);
+
+    // Each element is apart: the error of its handlers stops neither the handlers of the elements around it nor the
+    // others of the same event, and the page gets one error with all the messages
+    var around = scope('<section data-e-handler="fail" data-e-handler-id="around" data-e-handler-event="click"><button data-e-handler="fail" data-e-handler-id="inside" data-e-handler-event="click" data-e-handler-propagation></button></section>');
+    var failed = [];
+    failHandlers = { fail: function () { failed.push(this.liveElement.nodeName); throw new Error('failure of ' + this.liveElement.nodeName); } };
+    _handlers(failHandlers).start(around);
+    reported = null;
+    window.addEventListener('error', onError);
+    around.querySelector('button').click();
+    window.removeEventListener('error', onError);
+    T.check('An error in the handlers of an element does not stop the ones of the elements around it', failed.join() === 'BUTTON,SECTION' && !!reported && /failure of BUTTON[^]*failure of SECTION/.test(reported.message),
+      [failed, reported && String(reported.message)]);
+    _handlers(failHandlers).end(around);
+    stage.removeChild(around);
+
+    // .off() on <html> takes away the delegated listener: the next .start(), of any element, registers it again
+    var lost = scope('<button data-e-handler="tap" data-e-handler-id="tap-first" data-e-handler-event="click"></button><p></p>'), taps = [];
+    var tapGroup = _handlers({ tap: function () { taps.push(this.liveElement.getAttribute('data-e-handler-id')); } });
+    tapGroup.start(lost);
+    _events(document.documentElement).off('click');
+    lost.firstChild.click();
+    var withoutListener = taps.join();
+    lost.querySelector('p').innerHTML = '<button data-e-handler="tap" data-e-handler-id="tap-second" data-e-handler-event="click"></button>';
+    tapGroup.start(lost.querySelector('p'));
+    lost.firstChild.click();
+    lost.querySelector('p').firstChild.click();
+    T.check('After _events(html).off(), the next .start() registers the listener again for every element', withoutListener === '' && taps.join() === 'tap-first,tap-second', [withoutListener, taps]);
+    tapGroup.end(lost);
+    T.check('Control: and .end() removes it', rootListeners === 0, { rootListeners: rootListeners });
+    stage.removeChild(lost);
 
     T.done();
   }

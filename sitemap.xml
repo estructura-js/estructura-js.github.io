@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://estructura.okzgn.com/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/es/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/extensions/dom/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/dom/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/dom/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/dom/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/es/extensions/dom/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/dom/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/dom/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/dom/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/extensions/events/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/events/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/events/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/events/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/es/extensions/events/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/events/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/events/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/events/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/extensions/handlers/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/handlers/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/handlers/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/handlers/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/es/extensions/handlers/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/handlers/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/handlers/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/handlers/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/extensions/http/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/http/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/http/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/http/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/es/extensions/http/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/http/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/http/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/http/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/extensions/components/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/components/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/components/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/components/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/es/extensions/components/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/components/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/components/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/components/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/extensions/reactive/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/reactive/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/reactive/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/reactive/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/es/extensions/reactive/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/reactive/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/reactive/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/reactive/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/extensions/routing/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/routing/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/routing/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/routing/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/es/extensions/routing/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/routing/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/routing/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/routing/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/extensions/sqlite.frontend/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/sqlite.frontend/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/sqlite.frontend/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/sqlite.frontend/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/es/extensions/sqlite.frontend/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/sqlite.frontend/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/sqlite.frontend/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/sqlite.frontend/"/>
+  </url>
+</urlset>

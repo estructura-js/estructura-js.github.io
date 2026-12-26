@@ -1,5 +1,6 @@
 /*
-Estructura / Handlers extension
+Estructura / Handlers extension v1.24.0
+Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
 This program is free software: you can redistribute it and/or modify
@@ -39,6 +40,15 @@ For commercial licensing, please visit one of the following:
   var _e = root._e;
   if (typeof _e !== 'function') {
     throw new Error('_handlers: load the Estructura core first as a global ("_e"): UMD <script>, or assign globalThis._e = _e after importing it.');
+  }
+
+  // Loaded again with the same core (a repeated <script>, two bundles that share it): the first load stays as it is.
+  // This one would give the same instance another internal state, without what is already registered in the first.
+  if (_e.instance('handlers').config.locked) {
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('_handlers: this extension was already loaded. The second load was ignored.');
+    }
+    return _e.instance('handlers');
   }
 
   // _e.instance(name) returns this same instance to any script. The options the extension relies on are set again
@@ -93,6 +103,7 @@ For commercial licensing, please visit one of the following:
       core_config(options);
       return instance;
     };
+    instance.config.locked = true;
   }
 
   function _noop() { };
@@ -107,20 +118,33 @@ For commercial licensing, please visit one of the following:
   }
 
   var
+    // What a handler throws is never modified (a DOMException, a frozen error, a String or null do not allow it):
+    // the error of the library is a new one, with the original in its "cause".
     _error_fn = function (message, original_error) {
-      original_error = original_error || new Error();
-      original_error.name = '_handlers';
-      original_error.message = message;
-      throw original_error;
+      var error = new Error(message);
+      error.name = '_handlers';
+      if (arguments.length > 1) {
+        var is_own = original_error && original_error.name === '_handlers' && Object.prototype.hasOwnProperty.call(original_error, 'cause');
+        Object.defineProperty(error, 'cause', { value: is_own ? original_error.cause : original_error, writable: true, configurable: true });
+      }
+      throw error;
     },
     _error = _noop;
 
-  var
-    _events = root._events,
-    _events_check = typeof _events;
+  // Error of the library caused by another one: "context: original message"
+  function _error_from(context, original_error) {
+    var text;
+    try {
+      text = original_error && typeof original_error === 'object' && typeof original_error.message === 'string' ? original_error.message : String(original_error);
+    }
+    catch (e) { text = 'unknown error'; }
+    _error(context + ': ' + text, original_error);
+  }
+
+  var _events = root._events;
 
   // Uses '_error_fn' directly: '_error' is still '_noop' until '_handlers.errors(true)' runs below.
-  if (_events_check === 'undefined' || _events_check !== 'function') {
+  if (typeof _events !== 'function') {
     _error_fn('"_events" extension required before "_handlers".');
   }
 
@@ -165,11 +189,12 @@ For commercial licensing, please visit one of the following:
     _error = on === false ? _noop : _error_fn;
   };
 
+  // Every message is shown by default, as documented: they are meant for development, and a page in production
+  // silences them with _handlers.console(false)
   _handlers.console(true);
   _handlers.errors(true);
 
   var
-    _e_cache,
     _e_ids_re = /\s+/g,
     _e_trim_re = /^\s+|\s+$/g,
     _e_handlers_re = /[\s\,]+/,
@@ -203,20 +228,17 @@ For commercial licensing, please visit one of the following:
       'pointerleave': 1
     }),
     _e_public_handlers = Object.create(null),
-    // Delegated registrations (one per .start() scope and bubbling event type) listed by the private name of each
-    // instance event ("click._e_handler_id_<id>"); see _e_start and _e_release_delegated.
-    _e_delegated = Object.create(null),
-    _e_scope_last = 0;
+    // Instances started and not ended, by their uid (see _e_instance_create)
+    _e_instances = Object.create(null),
+    _e_instance_last = 0,
+    // Namespace of the listeners registered with Events; random, so two copies of the library do not share it
+    _e_namespace = '._e_handlers_' + String(Math.random()).slice(2);
 
   var
-    _bubbling_cache,
     _e_cache_create = function () {
       var _cache = [];
       _cache.values = [];
       return _cache;
-    },
-    _e_cache_has = function (cache, key) {
-      return cache.indexOf(key) !== -1;
     },
     _e_cache_get = function (cache, key) {
       var cached = cache.indexOf(key);
@@ -234,9 +256,7 @@ For commercial licensing, please visit one of the following:
     };
 
   // The caches use WeakMap and Map only when both exist; otherwise (IE9, IE10) the arrays above
-  var _e_maps = typeof WeakMap === 'function' && typeof Map === 'function';
-
-  if (_e_maps) {
+  if (typeof WeakMap === 'function' && typeof Map === 'function') {
     _e_cache_create = function () {
       var _cache = Object.create(null);
       _cache.object = new WeakMap();
@@ -244,12 +264,8 @@ For commercial licensing, please visit one of the following:
       _cache._ = new Map();
       return _cache;
     };
-    _e_cache_has = function (cache, key) {
-      return (cache[key ? typeof key : '_'] || cache._).has(key);
-    };
     _e_cache_get = function (cache, key) {
-      var cached = _e_cache_has(cache, key);
-      return cached ? (cache[key ? typeof key : '_'] || cache._).get(key) : undefined;
+      return (cache[key ? typeof key : '_'] || cache._).get(key);
     };
     _e_cache_register = function (cache, key, value) {
       (cache[key ? typeof key : '_'] || cache._).set(key, value);
@@ -259,41 +275,43 @@ For commercial licensing, please visit one of the following:
     };
   }
 
-  _e_cache = _e_cache_create();
-  // Without WeakMap an array would keep every event: the record goes on the event itself (see _e_event_record)
-  _bubbling_cache = _e_maps ? _e_cache_create() : null;
+  var
+    _e_scopes = _e_cache_create(),      // start node -> scope of .start() and .end()
+    _e_elements = _e_cache_create(),    // element -> its instance: an element is started once, by one group
+    _e_roots = _e_cache_create(),       // node with delegated listeners -> its event types: see _e_listeners
+    _e_listener_last = 0,
+    _e_last_start = 0;                  // Number of the last .start()
 
-  // Record of an event shared by the delegated listeners of every scope (propagation already done). With WeakMap it
-  // is kept apart from the event; without it, in a non-enumerable property of the event with a name of its own.
-  var _e_event_mark = '_e_handlers_event_' + String(Math.random()).slice(2);
-  function _e_event_record(event) {
-    var record;
-    if (_bubbling_cache) {
-      record = _e_cache_get(_bubbling_cache, event);
-      if (typeof record === 'undefined') {
-        record = Object.create(null);
-        _e_cache_register(_bubbling_cache, event, record);
-      }
-      return record;
-    }
+  // Events ignores .off() during _events.pause() and does not say whether it is paused. A manual trigger tells:
+  // it does not run its callback then. Its target is an object of the library, not a node of the page. The answer
+  // is "paused" only if the callback has run before: otherwise the probe may not work with the Events that is
+  // loaded, and the pause is never touched.
+  var _e_probe = { addEventListener: _noop, removeEventListener: _noop }, _e_probe_ran = false, _e_probe_works = false;
 
-    record = event[_e_event_mark];
-    if (!record) {
-      record = Object.create(null);
-      try { Object.defineProperty(event, _e_event_mark, { value: record, configurable: true }); }
-      catch (e) { }
+  function _e_events_paused() {
+    if (!_e_probe) { return false; }
+    _e_probe_ran = false;
+    _events(_e_probe).on('probe' + _e_namespace);
+    return !_e_probe_ran && _e_probe_works;
+  }
+
+  try {
+    _events(_e_probe).on('probe' + _e_namespace, function () { _e_probe_ran = _e_probe_works = true; });
+    _e_events_paused();
+  }
+  catch (e) { _e_probe = null; }
+
+  // Calls callback() with the pause of Events lifted, if there is one: nothing else runs in between
+  function _e_unpaused(callback) {
+    var paused = _e_events_paused();
+    if (paused) { _events.resume(); }
+    try { callback(); }
+    finally {
+      if (paused) { _events.pause(); }
     }
-    return record;
   }
 
   function _kebab_case(str) {
-    /*
-      return str
-          .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-          .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
-          .toLowerCase();
-    */
-
     var result = '';
     var len = str.length;
 
@@ -322,33 +340,82 @@ For commercial licensing, please visit one of the following:
 
   function _check_object(object) {
     if (!object || typeof object !== 'object') {
-      _error('"' + _e.type(object).join(', ') + '" must be an Object.');
+      _error('"' + _handlers.type(object).join(', ') + '" must be an Object.');
       return false;
     }
     return true;
   }
 
-  // A state context created by the library (handler[id]), not another own property of the handler function
-  function _is_context(ctx) {
-    return !!ctx && typeof ctx === 'object' && typeof ctx.mount === 'function' && typeof ctx.unmount === 'function';
+  // In a <form>, a field hides the property of the form that has its name: with <input name="parentNode">,
+  // form.parentNode is the field, and a walk up the page from it would never end. So the properties and methods of a
+  // form are taken from its prototypes.
+  function _native(node, name) {
+    var prototype, own;
+    if (Object.prototype.toString.call(node) === '[object HTMLFormElement]') {
+      for (prototype = Object.getPrototypeOf(node); prototype; prototype = Object.getPrototypeOf(prototype)) {
+        own = Object.getOwnPropertyDescriptor(prototype, name);
+        if (own) { return own.get ? own.get.call(node) : own.value; }
+      }
+    }
+    return node[name];
   }
 
+  function _parent(node) { return _native(node, 'parentNode'); }
+
+  function _has_attribute(element, name) { return _native(element, 'hasAttribute').call(element, name); }
+
+  function _get_attribute(element, name) { return _native(element, 'getAttribute').call(element, name); }
+
+  function _find_all(node, selector) { return _native(node, 'querySelectorAll').call(node, selector); }
+
   // The context of the instance "id": an own property of the handler function that the library created. Other
-  // properties with that name (the function's "name" or "call", or one added by the user) are not contexts.
+  // properties with that name (the function's "name" or "call", or one added by the user) are not contexts. The
+  // library keeps the state of each context in a non-enumerable property of it, with a name of its own.
+  var _e_state_mark = '_e_handlers_state_' + String(Math.random()).slice(2);
   function _e_context(fn, id) {
-    return fn && Object.prototype.hasOwnProperty.call(fn, id) && _is_context(fn[id]) ? fn[id] : undefined;
+    if (!fn || !Object.prototype.hasOwnProperty.call(fn, id)) { return undefined; }
+    var ctx = fn[id];
+    return ctx && typeof ctx === 'object' && ctx[_e_state_mark] ? ctx : undefined;
+  }
+
+  // The context of the instance "id" while it is in use. The one that .end() leaves for a handler of a -success list
+  // (see _e_context_end) has no instance until a .start() uses it, and no handler runs with it.
+  function _e_live(fn, id) {
+    var ctx = _e_context(fn, id), instance = ctx && ctx[_e_state_mark].instance;
+    return instance && !instance.ended ? ctx : undefined;
   }
 
   // Handlers are called through Function.prototype.call, so an instance with the ID "call" does not hide it
   var _call = Function.prototype.call;
+
+  // A new context. What it gives of its element is read from its state, which only the library sees. The context of an
+  // element with data-e-handler-ignore ("ignored") only has mount(), unmount() and "mounted". "previous" is a context
+  // whose values it takes. This function has no instance at hand, so the context that .end() leaves does not keep the
+  // element in memory.
+  function _e_context_new(replaced, ignored, previous) {
+    var ctx = Object.create(null), state = { replaced: replaced };
+    Object.defineProperty(ctx, _e_state_mark, { value: state });
+
+    _const(ctx, 'mount', function () { return state.component ? state.component.mountFn() : undefined; });
+    _read_only(ctx, 'mounted', function () { return !!state.component && !state.component.ignored; }, function () { _console.warn('_handlers: Trying to set "mounted" does nothing.'); });
+    _const(ctx, 'unmount', function () { return state.component ? state.component.unmountFn() : undefined; });
+    if (ignored) { return ctx; }
+
+    _read_only(ctx, 'liveElement', function () { return state.element; });
+    _read_only(ctx, 'initialElement', function () { return state.initialElement; });
+    _get_set(ctx, 'ready', previous ? previous.ready : true);
+    _const(ctx, 'connect', function (name, data, ids) { if (state.connect) { state.connect(name, data, ids); } });
+    _get_set(ctx, 'success', previous ? previous.success : false, function (value) { if (state.success) { state.success(value); } });
+    _get_set(ctx, 'error', previous ? previous.error : false, function (value) { if (state.error) { state.error(value); } });
+    return ctx;
+  }
 
   // Creates the context of the instance "id" as an own property of the handler function. A property that the
   // function itself has and that can be replaced ("name", "length") is replaced while the instance exists and put
   // back by .end(). An ID that cannot be stored is an error that names it: a property that cannot be replaced
   // ("prototype" of a function defined with the function keyword), one added to the function by the user, or a
   // function that does not accept new properties.
-  var _e_replaced_mark = '_e_handlers_replaced_' + String(Math.random()).slice(2);
-  function _e_context_create(fn, name, id) {
+  function _e_context_create(fn, name, id, ignored) {
     var own = Object.getOwnPropertyDescriptor(fn, id), reason;
     if (own && own.enumerable) { reason = 'the function already has its own property "' + id + '"'; }
     else if (own && !own.configurable) { reason = '"' + id + '" is a property of the function that cannot be replaced'; }
@@ -356,20 +423,39 @@ For commercial licensing, please visit one of the following:
 
     if (reason) {
       _error('Instance ID "' + id + '" cannot be used with handler "' + name + '": ' + reason + '.');
-      return false;
+      return;
     }
 
-    var ctx = Object.create(null);
-    if (own) { Object.defineProperty(ctx, _e_replaced_mark, { value: own }); }
+    var ctx = _e_context_new(own, ignored);
     Object.defineProperty(fn, id, { value: ctx, writable: true, enumerable: true, configurable: true });
-    return true;
+    return ctx;
   }
 
-  // Deletes the context of the instance "id" and puts back the property of the function that it replaced, if any
-  function _e_context_delete(fn, id) {
-    var replaced = fn[id][_e_replaced_mark];
-    if (replaced) { Object.defineProperty(fn, id, replaced); }
+  // Takes the context of an ended instance off its handler function. The context itself is not touched: what the
+  // handler has in progress (a request, a timer, the rest of its list) goes on with it and with its element. The
+  // handlers of the -connect, -success and -error lists ("keep") get another context in its place, without the element
+  // and with the data that they stored, for the next .start() with the same ID. For the others the property is deleted,
+  // or it is again the one that the context replaced.
+  function _e_context_end(fn, id, ctx) {
+    var state = ctx[_e_state_mark];
+    if (state.keep) { fn[id] = _e_context_rest(ctx); }
+    else if (state.replaced) { Object.defineProperty(fn, id, state.replaced); }
     else { delete fn[id]; }
+  }
+
+  function _e_context_rest(ctx) {
+    var
+      state = ctx[_e_state_mark],
+      rest = _e_context_new(state.replaced, false, ctx),
+      names = Object.getOwnPropertyNames(ctx).concat(Object.getOwnPropertySymbols ? Object.getOwnPropertySymbols(ctx) : []);
+
+    for (var i = 0; i < names.length; i++) {
+      if (!(names[i] in rest)) { Object.defineProperty(rest, names[i], Object.getOwnPropertyDescriptor(ctx, names[i])); }
+    }
+
+    // An element that is unmounted can still be mounted from it, as nothing else has it
+    if (state.component.fragment && _e_located(state.component.fragmentPlaceholder)) { rest[_e_state_mark].component = state.component; }
+    return rest;
   }
 
   // isConnected, or in browsers without it (IE, Edge Legacy) a walk up to a document: contains() cannot replace it
@@ -378,7 +464,7 @@ For commercial licensing, please visit one of the following:
     if (node && typeof node.isConnected === 'boolean') { return node.isConnected; }
     while (node) {
       if (node.nodeType === 9) { return true; }
-      node = node.parentNode;
+      node = _parent(node);
     }
     return false;
   }
@@ -415,57 +501,25 @@ For commercial licensing, please visit one of the following:
     return _e_case_names[name] || name;
   }
 
-  function _split_event_types(id, events, events_bubbling, events_bubbling_private, events_nonBubbling, events_nonBubbling_private, element, data) {
-    var
-      bubbling = false,
-      nonBubbling = false;
-
-    events_nonBubbling_private.events = events_nonBubbling_private.events || Object.create(null);
-    events_nonBubbling_private.ids = events_nonBubbling_private.ids || Object.create(null);
-
-    events_bubbling_private.events = events_bubbling_private.events || Object.create(null);
-    events_bubbling_private.ids = events_bubbling_private.ids || Object.create(null);
-
-    for (var i = 0; i < events.length; i++) {
-      var
-        _event = events[i],
-        name = _event_type_name(_event.split('.')[0]),
-        _name = name + '._e_handler_id_' + id;
-
+  // The event types of data-e-handler-event: "delegated" as the keys of an object, and "local" as a list with the ones
+  // that are registered on the element because they do not bubble
+  function _split_event_types(names) {
+    var events = { delegated: Object.create(null), local: [] };
+    for (var i = 0; i < names.length; i++) {
+      var name = _event_type_name(names[i].split('.')[0]);
       // Only a namespace (".ns"): Events registers nothing without an event name
       if (!name) { continue; }
 
-      if (_e_non_bubbling[name]) {
-        events_nonBubbling[name] = true;
-        events_nonBubbling_private.events[_name] = true;
-
-        events_nonBubbling_private.ids[id] = events_nonBubbling_private.ids[id] || Object.create(null);
-        events_nonBubbling_private.ids[id][_name] = true;
-        nonBubbling = true;
-        continue;
-      }
-
-      if (!events_bubbling[name]) {
-        events_bubbling[name] = { elements: _e_cache_create() };
-      }
-
-      events_bubbling_private.events[_name] = true;
-
-      events_bubbling_private.ids[id] = events_bubbling_private.ids[id] || Object.create(null);
-      events_bubbling_private.ids[id][_name] = true;
-
-      _e_cache_register(events_bubbling[name].elements, element, data);
-      bubbling = true;
-
+      if (!_e_non_bubbling[name]) { events.delegated[name] = true; }
+      else if (events.local.indexOf(name) === -1) { events.local.push(name); }
     }
-
-    return { bubbling: bubbling, nonBubbling: nonBubbling };
+    return events;
   }
 
-  function _extend(source, target, mode) {
+  // Adds the properties of target that source does not have yet
+  function _extend(source, target) {
     for (var key in target) {
-      if (typeof key !== 'string') { continue; }
-      if (!mode && typeof source[key] !== 'undefined') {
+      if (typeof source[key] !== 'undefined') {
         _console.warn('Key "' + key + '" from target already exists in source, not overwritten.');
         continue;
       }
@@ -494,7 +548,7 @@ For commercial licensing, please visit one of the following:
 
     visited[name] = true;
 
-    var target_array = _e.type(target)['Array'] ? target : [target];
+    var target_array = Array.isArray(target) ? target : [target];
     var resolved = [];
 
     for (var i = 0; i < target_array.length; i++) {
@@ -511,740 +565,1016 @@ For commercial licensing, please visit one of the following:
     return resolved;
   }
 
-  function _get_set(target, _var, _value, set_callback, get_callback) {
-    if (typeof target[_var] === 'undefined') {
-      Object.defineProperty(target, _var, {
-        get: function () {
-          try {
-            if (typeof get_callback === 'function') { _value = get_callback.call(target, _value); }
-            return _value;
-          }
-          catch (e) {
-            _error('"' + _var + '" get error: ' + e.message, e);
-          }
-        },
-        set: function (value) {
-          try {
-            if (typeof set_callback === 'function') { value = set_callback.call(target, value, _value); }
-            _value = value;
-          }
-          catch (e) {
-            _error('"' + _var + '" set error: ' + e.message, e);
-          }
-        },
-        enumerable: true,
-        configurable: false
-      });
-    }
-  }
-
-  function _const(target, _var, _value) {
-    if (typeof target[_var] === 'undefined') {
-      Object.defineProperty(target, _var, {
-        value: _value,
-        writable: false,
-        enumerable: true,
-        configurable: false
-      });
-    }
-  }
-
-  function _e_handlers_execute(_source, id, handler, event, middleware, _return) {
-    handler = Array.prototype.slice.call(handler, 0);
-
-    var
-      _event_type = typeof event,
-      _event_type_fn = _event_type === 'function',
-      _middleware_type = typeof middleware,
-      _direct_mode = _event_type === 'function';
-
-    for (var i = 0; i < handler.length; i++) {
-      handler[i] = handler[i].trim();
-      handler[i] = _resolve_shortcut(_source, handler[i]);
-
-      for (var j = 0; j < handler[i].length; j++) {
-        if (typeof handler[i][j] !== 'string') { continue; }
-
-        var _handlers_ids = handler[i][j].split(_e_handlers_ids_re);
-        var _handler = _handlers_ids[0];
-
-        _handlers_ids = (_handlers_ids.length ? _handlers_ids.slice(1) : []);
-
-        if (typeof _source[_handler] !== 'function') {
-          _error('Unknown handler: ' + _handler);
-          continue;
-        }
-
-        if (_direct_mode) { // Direct mode
-          try {
-            event.call(_source[_handler], _handler, _handlers_ids);
-          }
-          catch (e) {
-            _error('"' + _handler + '" sequential direct: ' + e.message, e);
-          }
-          continue;
-        }
-
-        if (middleware) { // If only _event_type_fn is used causes sequential mode executes first
-          continue;
-        }
-
-        var k = 0;
-        do {
-          // Sequential mode
-
-          try {
-            var
-              _id = _handlers_ids[k++],
-              _id_present = id && _id && _e_context(_source[_handler], _id),
-              _ctx = (id ? _e_context(_source[_handler], _id_present ? _id : id) : _source[_handler]);
-
-            _call.call(_source[_handler], _ctx, event);
-          }
-          catch (e) {
-            _error('"' + _handler + '" sequential: ' + e.message, e);
-          }
-        }
-        while (!id ? false : k < _handlers_ids.length);
-      }
-    }
-
-    if (middleware) {
-      _direct_mode = _middleware_type === 'function';
-
-      var _middleware = function (data) {
-        //_console.info('_handlers: Middleware for:', handler);
-        return data;
-      };
-
-      for (var i = handler.length - 1; i >= 0; i--) {
-        for (var j = handler[i].length - 1; j >= 0; j--) {
-          if (typeof handler[i][j] !== 'string') { continue; }
-
-          var _handlers_ids = handler[i][j].split(_e_handlers_ids_re);
-          var _handler = _handlers_ids[0];
-
-          _handlers_ids = (_handlers_ids.length ? _handlers_ids.slice(1) : []);
-
-          if (typeof _source[_handler] !== 'function') {
-            _error('Unknown handler: ' + _handler);
-            continue;
-          }
-
-          if (_direct_mode) { // Direct mode
-            try {
-              var _middleware_intent = middleware.call(_source[_handler], _handler, _handlers_ids, _middleware);
-              if (typeof _middleware_intent !== 'function') { continue; }
-              _middleware = _middleware_intent;
-            }
-            catch (e) {
-              _error('"' + _handler + '" middleware direct: ' + e.message, e);
-            }
-            continue;
-          }
-
-          if (_event_type_fn) { continue; }
-
-          var k = 0;
-          do {
-            // Middleware mode
-
-            var
-              _id = _handlers_ids[k++],
-              _id_present = id && _id && _e_context(_source[_handler], _id),
-              _ctx = (id ? _e_context(_source[_handler], _id_present ? _id : id) : _source[_handler]);
-
-            _middleware = (function (ctx, _handler, _id, _event, _middleware) {
-              return function (data) {
-                try {
-                  return _call.call(_source[_handler], ctx, _event, data, _middleware);
-                }
-                catch (e) {
-                  _error('"' + _handler + '" middleware: ' + e.message, e);
-                }
-              };
-            })(_ctx, _handler, id, event, _middleware);
-          }
-          while (!id ? false : k < _handlers_ids.length);
-        }
-      }
-
-      _middleware(Object.create(null));
-    }
-
-    return _return || handler;
-  };
-
-  function _e_execute_fn(_source, state, handlers, id, middleware) {
-    if (handlers && typeof handlers === 'object' && handlers.length) {
-      if (!middleware) {
-        return function (data) {
-          _console.info('_handlers:', state, id);
-          return _e_handlers_execute(_source, null, handlers, _e_handlers_ids(_source, null, function (handler, _id) {
-            try {
-              _call.call(handler, handler[_id], data);
-            }
-            catch (e) {
-              _error('"' + _id + '" direct sequential execution: ' + e.message, e);
-            }
-          }), false/* Previously: data */);
-        };
-      }
-
-      return function (data) {
-        _console.info('_handlers:', state, id);
-        return _e_handlers_execute(_source, null, handlers, null, function (_handler, _handler_ids, _middleware) {
-          var _middlewares = _handler_ids.length ? _handler_ids : Object.keys(_source[_handler]);
-          for (var i = _middlewares.length - 1; i >= 0; i--) {
-            var _id = _middlewares[i];
-            if (!_e_context(_source[_handler], _id)) { continue; }
-
-            _middleware = (function (__id, __data, __middleware) {
-              return function (data) {
-                try {
-                  return _call.call(_source[_handler], _source[_handler][__id], __data, data, __middleware);
-                }
-                catch (e) {
-                  _error('"' + _handler + '.' + __id + '" direct middleware execution: ' + e.message, e);
-                }
-              };
-            })(_id, data, _middleware);
-          }
-
-          return _middleware;
-        }, data);
-      }
-    }
-  }
-
-  function _e_handlers_ids(_source, ids, callback) {
-    ids = (typeof ids === 'string' ? [ids] : _e.type(ids)['Array'] ? ids : []);
-    return function (_handler, _handler_ids) {
-      var handler = _source[_handler];
-      for (var __id in handler) {
-        // Only the instance contexts: other own properties of the function and inherited ones are skipped
-        if (!_e_context(handler, __id)) { continue; }
-        if ((_handler_ids.length && _handler_ids.indexOf(__id) === -1) || (ids.length && ids.indexOf(__id) === -1)) { continue; }
-
+  // A property that keeps the value assigned to it, and calls "on_set" with it
+  function _get_set(target, _var, _value, on_set) {
+    Object.defineProperty(target, _var, {
+      get: function () { return _value; },
+      set: function (value) {
+        _value = value;
         try {
-          callback(handler, __id);
+          if (on_set) { on_set(value); }
         }
         catch (e) {
-          _error(e.message, e);
+          _error_from('"' + _var + '" set error', e);
         }
-      }
-    }
-  }
-
-  function _e_handlers_register(_source, id, element, elementClone, component) {
-    return function (_handler) {
-      if (_e_context(this, id)) {
-        return _console.info('_handlers: Handler "' + _handler + '.' + id + '" already used.');
-      }
-
-      if (!_e_context_create(this, _handler, id)) { return; }
-      var _component = _extend(Object.create(null), component);
-
-      _const(this[id], 'mount', function () { return _component.mountFn.call(_component); });
-      _get_set(this[id], 'mounted', !_component.ignored, function () { _console.warn('_handlers: Trying to set "mounted" does nothing.'); }, function(){ return !_component.ignored; });
-      _const(this[id], 'unmount', function () { return _component.unmountFn.call(_component); });
-
-      if (_component.ignored) {
-        return;
-      }
-
-      _const(this[id], 'liveElement', element);
-      _const(this[id], 'initialElement', elementClone);
-
-      _get_set(this[id], 'ready', true);
-
-      _handler = 'data-e-' + _kebab_case(_handler);
-
-      var _middleware = this[id].initialElement.hasAttribute(_handler + '-middleware');
-
-      var _data_connect = _handler + '-connect';
-      var data_connect = this[id].initialElement.getAttribute(_data_connect);
-
-      if (data_connect) {
-        _data_connect = _clear_handler_str(data_connect);
-        _e_handlers_execute(_source, id, _data_connect, _e_handlers_register(_source, id, element, elementClone, _component), _middleware);
-
-        _const(this[id], 'connect', function (state, data, ids) {
-          var _state = typeof state === 'string';
-          var _data = typeof data === 'undefined';
-          // Only the assignment form (state, data) is limited; this.connect('ready') delivers 'ready' like any value.
-          if (_state && !_data && _e_reserved[state]) {
-            return _console.warn('_handlers:', _handler, id, 'Wrong target:', state);
-          }
-
-          _e_handlers_execute(_source, null, _data_connect, _e_handlers_ids(_source, ids, function (handler, _id) {
-            if (_state && !_data) {
-              handler[_id][state] = data;
-              return;
-            }
-
-            if (_data) {
-              return _call.call(handler, handler[_id], state);
-            }
-
-            _console.warn('_handlers: Wrong connect:', state, data, ids);
-          }), _middleware);
-        });
-      }
-      else {
-        _const(this[id], 'connect', function () {
-          _console.info('_handlers: Nothing to be connected, add "' + _data_connect + '".');
-        });
-      }
-
-      var data_success = this[id].initialElement.getAttribute(_handler + '-success');
-      var _data_success = _clear_handler_str(data_success);
-
-      _e_handlers_execute(_source, id, _data_success, _e_handlers_register(_source, id, element, elementClone, _component), _middleware);
-      _get_set(this[id], 'success', false, _e_execute_fn(_source, _handler + ' success', _data_success, id, _middleware));
-
-      var data_error = this[id].initialElement.getAttribute(_handler + '-error');
-      var _data_error = _clear_handler_str(data_error);
-
-      _e_handlers_execute(_source, id, _data_error, _e_handlers_register(_source, id, element, elementClone, _component), _middleware);
-      _get_set(this[id], 'error', false, _e_execute_fn(_source, _handler + ' error', _data_error, id, _middleware));
-    }
-  }
-
-  function _e_end(handlers) {
-    return _e_nodes(function (start_nodes, _start_node, _events_ref, _cache_key) {
-      var
-        ids = [],
-        handlers_list = [],
-        event_bubbling = Object.create(null),
-        event_bubbling_private = Object.create(null),
-        event_nonBubbling = [],
-        event_nonBubbling_private = Object.create(null);
-
-      if (_is_handler_root(_start_node)) {
-        _e_nodes_iteration([_start_node], _e_collect_metadata(ids, handlers_list, event_bubbling, event_bubbling_private, event_nonBubbling, event_nonBubbling_private));
-      }
-
-      _e_nodes_iteration(start_nodes, _e_collect_metadata(ids, handlers_list, event_bubbling, event_bubbling_private, event_nonBubbling, event_nonBubbling_private));
-
-      for (var i = 0; i < handlers_list.length; i++) {
-        var _handler = _resolve_shortcut(handlers, handlers_list[i].split(_e_handlers_ids_re)[0]);
-
-        for (var j = 0; j < _handler.length; j++) {
-          var _handler_fn = handlers[String(_handler[j]).split(_e_handlers_ids_re)[0]];
-          if (typeof _handler_fn !== 'function') { continue; }
-
-          for (var k = 0; k < ids.length; k++) {
-            // Only contexts are deleted: an own property of the function with the same name as an ID is kept
-            var _context = _e_context(_handler_fn, ids[k]);
-            if (!_context) { continue; }
-
-            if (_context.liveElement) {
-              if (event_bubbling_private.ids && event_bubbling_private.ids[ids[k]]) {
-                _e_release_delegated(Object.keys(event_bubbling_private.ids[ids[k]]));
-              }
-
-              if (event_nonBubbling_private.ids && event_nonBubbling_private.ids[ids[k]]) {
-                _events(_context.liveElement).off(Object.keys(event_nonBubbling_private.ids[ids[k]]).join(','));
-              }
-            }
-
-            _e_context_delete(_handler_fn, ids[k]);
-          }
-        }
-      }
-
-      _e_cache_delete(_e_cache, _cache_key);
+      },
+      enumerable: true,
+      configurable: false
     });
   }
 
-  function _e_collect_metadata(_ids, _handlers, event_bubbling, event_bubbling_private, event_nonBubbling, event_nonBubbling_private) {
-    return function (element) {
-      var id = _clear_handler_id(element.getAttribute('data-e-handler-id'));
-      if (!id) { return; }
+  function _const(target, _var, _value) {
+    Object.defineProperty(target, _var, {
+      value: _value,
+      writable: false,
+      enumerable: true,
+      configurable: false
+    });
+  }
 
-      var handler_list = _clear_handler_str(element.getAttribute('data-e-handler'));
-      if (!handler_list[0]) { return; }
+  // A constant for the handler whose value the library can change (see _e_context_new). Without "on_set", assigning a
+  // value to it is an error in strict mode.
+  function _read_only(target, _var, get, on_set) {
+    Object.defineProperty(target, _var, { get: get, set: on_set, enumerable: true, configurable: false });
+  }
 
-      _ids.push(id);
-      for (var i = 0; i < handler_list.length; i++) { _handlers.push(handler_list[i]); }
-
-      // The contexts that .start() created for the data-e-handler-start and data-e-handler-end-start handlers are
-      // released too (an empty attribute runs the data-e-handler list, already included). The ones created for
-      // the -connect, -success and -error lists of each handler are kept.
-      var start_lists = ['data-e-handler-start', 'data-e-handler-end-start'];
-      for (var j = 0; j < start_lists.length; j++) {
-        var start_list = _clear_handler_str(element.getAttribute(start_lists[j]));
-        for (var k = 0; k < start_list.length; k++) { _handlers.push(start_list[k]); }
-      }
-
-      var _handler_event = element.hasAttribute('data-e-handler-event');
-      if (_handler_event) {
-        var _handler_events = _clear_handler_str(element.getAttribute('data-e-handler-event'));
-        if (!_handler_events[0]) { return; }
-
-        _split_event_types(id, _handler_events, event_bubbling, event_bubbling_private, event_nonBubbling, event_nonBubbling_private);
+  // Calls callback(name, fn, ids) for each handler of a list, with the shortcuts resolved; "ids" are the ones written as
+  // "handler.id". A name that the group does not have is an error (skipped with errors(false)) or a call to "unknown".
+  function _e_each_handler(handlers, list, callback, unknown) {
+    for (var i = 0; i < list.length; i++) {
+      var names = _resolve_shortcut(handlers, list[i]);
+      for (var j = 0; j < names.length; j++) {
+        var ids = names[j].split(_e_handlers_ids_re), name = ids.shift();
+        if (typeof handlers[name] === 'function') { callback(name, handlers[name], ids); }
+        else if (unknown) { unknown(name); }
+        else { _error('Unknown handler: ' + name); }
       }
     }
   }
 
-  // The start node is processed too, but only when it is itself a handler element;
-  // a plain container used as scope is skipped instead of failing for missing attributes.
-  function _is_handler_root(node) {
-    return !!node && typeof node.hasAttribute === 'function' && node.hasAttribute('data-e-handler');
+  // The names and functions that a group has for a list, and whether it lacks any of its handlers
+  function _e_resolve(handlers, list) {
+    var found = { names: [], fns: [], missing: false };
+    _e_each_handler(handlers, list, function (name, fn) {
+      found.names.push(name);
+      found.fns.push(fn);
+    }, function () { found.missing = true; });
+    return found;
   }
 
-  function _e_nodes(callback) {
-    return function (args, start_node) {
-      // A start node that is given but empty (null from a getElementById or querySelector that found nothing, '',
-      // false) is an error: it would otherwise select the whole document.
-      if (typeof start_node !== 'undefined' && !start_node) {
-        _error('Start Node must be a Node or a CSS selector, not: ' + (start_node === '' ? 'an empty String' : _e.type(start_node).join(', ')) + '. Omit it to use the whole document.');
+  // Runs the handlers of an element with an event or, from .start(), with an empty object. Each one gets the context of
+  // the ID written as "handler.id" if it exists, or else the one of the element. A list that has begun runs to its
+  // end, even if one of its handlers ends the element: the rest get the contexts that there were at the beginning. In
+  // sequential mode that is only when there is none at their turn, as the handler may have replaced the element and
+  // started the new one with the same ID. In middleware mode it is always so: next() can be called much later, when
+  // the page shows something else.
+  function _e_run(instance, list, event) {
+    var steps = [];
+    _e_each_handler(instance.source, list, function (name, fn, ids) {
+      var own = _e_live(fn, instance.id);
+      for (var k = 0; k < (ids.length || 1); k++) {
+        steps.push({ name: name, fn: fn, id: ids[k], written: ids[k] && _e_live(fn, ids[k]), own: own });
+      }
+    });
+
+    if (instance.middleware) {
+      _e_chain(steps, event, 'middleware', function (step) { return step.written || (step.id && _e_live(step.fn, step.id)) || step.own; });
+      return;
+    }
+
+    for (var i = 0; i < steps.length; i++) {
+      var step = steps[i], ctx = (step.id && _e_live(step.fn, step.id)) || _e_live(step.fn, instance.id) || step.own;
+      // None: with a repeated ID, .end() of the first element deletes the context that both used
+      if (!ctx) { continue; }
+
+      try {
+        _call.call(step.fn, ctx, event);
+      }
+      catch (e) {
+        _error_from('"' + step.name + '" sequential', e);
+      }
+    }
+  }
+
+  // Runs handlers as a middleware chain: each one receives "value", the data object and next(data), which runs the rest
+  function _e_chain(steps, value, mode, context) {
+    function link(i) {
+      return function (data) {
+        if (i >= steps.length) { return data; }
+
+        var step = steps[i], ctx = context(step);
+        if (!ctx) { return link(i + 1)(data); }
+
+        try {
+          return _call.call(step.fn, ctx, value, data, link(i + 1));
+        }
+        catch (e) {
+          _error_from('"' + step.name + '" ' + mode, e);
+        }
+      };
+    }
+
+    link(0)(Object.create(null));
+  }
+
+  // The context of an instance in a handler function, also once the instance has ended
+  function _e_own_context(instance, fn) {
+    for (var i = 0; i < instance.contexts.length; i++) {
+      if (instance.contexts[i].fn === fn) { return instance.contexts[i].ctx; }
+    }
+  }
+
+  // Calls callback(fn, ctx, "handler.id") for the handlers of a -connect, -success or -error list, with the contexts of
+  // all the elements that have them, or only of the IDs written as "handler.id". "ids" limits it to some of them. Each
+  // context is looked up at its turn, because a previous handler can end its element. The instance that runs the list
+  // always has its own ones, even if it has ended: what it had in progress goes on. If it had ended before, its ID
+  // means its own contexts, not the ones of an element started later with that ID.
+  function _e_each_context(instance, list, ids, callback) {
+    var is_late = instance.ended;
+
+    _e_each_handler(instance.source, list, function (name, fn, written) {
+      var own = _e_own_context(instance, fn), targets = written;
+      if (!targets.length) {
+        targets = Object.keys(fn).filter(function (id) { return !!_e_live(fn, id); });
+        if (own && targets.indexOf(instance.id) === -1) { targets.push(instance.id); }
+      }
+
+      for (var i = 0; i < targets.length; i++) {
+        var id = targets[i], own_target = id === instance.id ? own : undefined, ctx;
+        if (ids && ids.indexOf(id) === -1) { continue; }
+
+        ctx = (is_late && own_target) || _e_live(fn, id) || own_target;
+        if (ctx) { callback(fn, ctx, name + '.' + id); }
+      }
+    });
+  }
+
+  // What "this.success = value" and "this.error = value" do: they run the handlers of their list
+  function _e_reaction(instance, list, middleware, label) {
+    if (!list.length) { return null; }
+
+    return function (value) {
+      var steps = [];
+      _console.info('_handlers:', label, instance.id);
+
+      if (middleware) {
+        _e_each_context(instance, list, null, function (fn, ctx, name) { steps.push({ name: name, fn: fn, ctx: ctx }); });
+        _e_chain(steps, value, 'direct middleware execution', function (step) { return step.ctx; });
         return;
       }
 
-      var cached = _e_cache_get(_e_cache, start_node);
-      if (typeof cached !== 'undefined') {
-        return callback.apply(null, cached);
-      }
-
-      try {
-        var
-          _start_node = start_node,
-          _start_node_string_type = typeof start_node === 'string',
-          _start_node_string_type_root,
-          _start_node_string_str;
-
-        if (start_node) {
-          if (!_start_node_string_type && !_check_object(start_node)) {
-            return;
-          }
-
-          try {
-            if (_start_node_string_type) {
-              _start_node_string_str = start_node;
-              _start_node_string_type_root = _start_node_string_type ? document.querySelector(start_node) : null;
-              _start_node = _start_node_string_type_root;
-            }
-
-            start_node = (!_start_node_string_type ? start_node : _start_node_string_type_root).querySelectorAll(_e_handlers_str);
-          }
-          catch (e) {
-            _error('Start Node must not be: ' + _e.type(start_node).join(', ') + ', or: ' + e.message, e);
-            // Nothing is cached, so the same selector works once it finds its node
-            return;
-          }
+      _e_each_context(instance, list, null, function (fn, ctx, name) {
+        try {
+          _call.call(fn, ctx, value);
         }
-
-        var start_nodes = (start_node ? start_node : document.querySelectorAll(_e_handlers_str));
-        var _cache_key = _start_node_string_str || _start_node;
-        var start_values = [start_nodes, _start_node, Object.create(null), _cache_key];
-
-        // If start_node is a String, subsequent calls to .start(StringNodeStr) with the same CSS selector will use the cached elements. It is required to apply .end(StringNodeStr) and call .start() again to update the selected nodes.
-        _e_cache_register(_e_cache, _cache_key, start_values);
-
-        callback.apply(null, start_values);
-      }
-      catch (e) {
-        _error('DOM iteration: ' + e.message, e);
-      }
-    }
+        catch (e) {
+          _error_from('"' + name + '" direct sequential execution', e);
+        }
+      });
+    };
   }
 
-  // After .end() on part of a scope, the shared delegated listener can still list an element whose
-  // contexts were removed: it is skipped instead of running its handlers without a context.
-  function _e_handlers_alive(_source, data) {
-    var id = data[0], list = data[1];
-    for (var i = 0; i < list.length; i++) {
-      var names = _resolve_shortcut(_source, String(list[i]).split(_e_handlers_ids_re)[0]);
-      for (var j = 0; j < names.length; j++) {
-        var fn = _source[String(names[j]).split(_e_handlers_ids_re)[0]];
-        if (typeof fn === 'function' && _e_context(fn, id)) { return true; }
+  // What this.connect() does with the handlers of the -connect list. Without "ids" it reaches all their contexts; with
+  // an empty list, none.
+  function _e_connection(instance, list, attribute) {
+    return function (name, data, ids) {
+      if (!list.length) {
+        _console.info('_handlers: Nothing to be connected, add "' + attribute + '-connect".');
+        return;
       }
+
+      var is_named = typeof name === 'string', has_data = typeof data !== 'undefined';
+      // Only the assignment form (state, data) is limited; this.connect('ready') delivers 'ready' like any value.
+      if (is_named && has_data && _e_reserved[name]) {
+        _console.warn('_handlers:', attribute, instance.id, 'Wrong target:', name);
+        return;
+      }
+      if (!is_named && has_data) {
+        _console.warn('_handlers: Wrong connect:', name, data, ids);
+        return;
+      }
+
+      ids = typeof ids === 'undefined' || ids === null ? null : (Array.isArray(ids) ? ids : [ids]).map(String);
+      _e_each_context(instance, list, ids, function (fn, ctx, label) {
+        try {
+          if (has_data) { ctx[name] = data; }
+          else { _call.call(fn, ctx, name); }
+        }
+        catch (e) {
+          _error_from('"' + label + '" connect', e);
+        }
+      });
+    };
+  }
+
+  // Gives an instance its context in each handler function. With "keep" (the handlers of the -connect, -success and
+  // -error lists), .end() leaves the data that the handler stored in it: see _e_context_end.
+  function _e_register(instance, keep) {
+    return function (name, fn) {
+      var id = instance.id, ctx = _e_context(fn, id), owner = ctx && ctx[_e_state_mark].instance, state;
+
+      instance.used[name] = fn;
+
+      // The context is of an element that left the document without .end() (its HTML was replaced, for example):
+      // that instance is released here, so the element that has the ID now gets contexts of its own
+      if (owner && owner !== instance && !_e_located(owner.element) && _e_located(instance.element)) {
+        _e_release_list([owner]);
+        ctx = _e_context(fn, id);
+        owner = null;
+      }
+
+      if (owner) {
+        // A handler of a -success list that is also in data-e-handler or in a -start list: .end() deletes its context
+        if (!keep && owner === instance) { ctx[_e_state_mark].keep = false; }
+        _console.info('_handlers: Handler "' + name + '.' + id + '" already used.');
+        return;
+      }
+
+      ctx = ctx || _e_context_create(fn, name, id, instance.component.ignored);
+      if (!ctx) { return; }
+
+      state = ctx[_e_state_mark];
+      state.instance = instance;
+      state.keep = keep;
+      state.component = _extend(Object.create(null), instance.component);
+      instance.contexts.push({ fn: fn, ctx: ctx });
+
+      if (instance.component.ignored) { return; }
+
+      var
+        handlers = instance.source,
+        initial = instance.initialElement,
+        attribute = 'data-e-' + _kebab_case(name),
+        middleware = _has_attribute(initial, attribute + '-middleware'),
+        connect = _clear_handler_str(_get_attribute(initial, attribute + '-connect')),
+        success = _clear_handler_str(_get_attribute(initial, attribute + '-success')),
+        error = _clear_handler_str(_get_attribute(initial, attribute + '-error')),
+        register = _e_register(instance, true);
+
+      state.element = instance.element;
+      state.initialElement = initial;
+
+      _e_each_handler(handlers, connect, register);
+      state.connect = _e_connection(instance, connect, attribute);
+
+      _e_each_handler(handlers, success, register);
+      state.success = _e_reaction(instance, success, middleware, attribute + ' success');
+
+      _e_each_handler(handlers, error, register);
+      state.error = _e_reaction(instance, error, middleware, attribute + ' error');
+    };
+  }
+
+  function _is_handler_root(node) {
+    return !!node && typeof _native(node, 'hasAttribute') === 'function' && _has_attribute(node, 'data-e-handler');
+  }
+
+  function _contains(root, node) {
+    if (typeof root.contains === 'function') { return root.contains(node); }
+    while (node && node !== root) { node = _parent(node); }
+    return !!node;
+  }
+
+  // The comment that unmount() left in the place of an element, or of the one that it is inside, if any. With
+  // "through_hosts", also of the one that contains the ShadowRoot where the element is. An element that the page has
+  // taken out of the fragment of unmount() is only where the page has put it.
+  function _e_placeholder(node, through_hosts) {
+    while (node) {
+      var owner = _e_cache_get(_e_elements, node), parent = _parent(node);
+      if (owner && owner.placeholder && owner.fragment === parent) { return owner.placeholder; }
+      node = parent || (through_hosts && node.nodeType === 11 && node.host) || null;
+    }
+    return null;
+  }
+
+  // Whether a node is in a document. An unmounted element (or one inside it) is where its unmount() left the comment.
+  // "seen" is for a page that moves the place of an unmounted element into that same element: neither is anywhere.
+  function _e_located(node) {
+    for (var seen = []; node && seen.indexOf(node) === -1; node = _e_placeholder(node, true)) {
+      if (_is_connected(node)) { return true; }
+      seen.push(node);
     }
     return false;
   }
 
-  // Releases the share of an instance in the delegated registrations that list it (one per scope that found it,
-  // so .end() from any scope releases the instance in all of them) and removes the registrations left unused.
-  function _e_release_delegated(private_names) {
-    var released = [];
-    for (var i = 0; i < private_names.length; i++) {
-      var records = _e_delegated[private_names[i]];
-      if (!records) { continue; }
-      delete _e_delegated[private_names[i]];
+  // Whether a node is inside an element that data-e-handler-ignore keeps out of the page: .start() does not process it,
+  // unless its start node ("root") is also inside that element
+  function _e_is_ignored(node, root) {
+    if (_is_connected(node)) { return false; }
+    while (node !== root && (node = _parent(node))) {
+      var owner = _e_cache_get(_e_elements, node);
+      if (owner && owner.component.ignored) { return true; }
+    }
+    return false;
+  }
 
-      for (var j = 0; j < records.length; j++) {
-        if (--records[j].count < 1) { released.push(records[j].name); }
+  // The node that .start() or .end() were given, as a Node or a CSS selector. One that is given but empty (null from a
+  // getElementById or querySelector that found nothing, '', false) is an error: it would otherwise select the whole
+  // document. So is a selector that finds nothing, unless it "is_known": .end() can still end what it started.
+  function _e_start_node(start_node, is_known) {
+    var node = start_node, type;
+    if (!start_node) {
+      _error('Start Node must be a Node or a CSS selector, not: ' + (start_node === '' ? 'an empty String' : _handlers.type(start_node).join(', ')) + '. Omit it to use the whole document.');
+      return;
+    }
+
+    type = _handlers.type(start_node).join(', ');
+    if (typeof start_node === 'string') {
+      try {
+        node = document.querySelector(start_node);
+      }
+      catch (e) {
+        _error_from('Start Node must not be: ' + type + ', or', e);
+        return;
+      }
+      if (!node) {
+        if (!is_known) { _error('Start Node must not be: ' + type + ', or: no element matches "' + start_node + '".'); }
+        return;
+      }
+    }
+    else if (!_check_object(start_node)) { return; }
+
+    if (typeof _native(node, 'querySelectorAll') !== 'function') {
+      _error('Start Node must not be: ' + type + '. It must be a Node or a CSS selector.');
+      return;
+    }
+    return node;
+  }
+
+  // Scope of .start() and .end(): its root, the elements found in it, and the instances started from it. It is kept by
+  // start node (the same Node, the same selector, or none for the whole document): a second .start() uses the same
+  // elements until .end() is called with that argument, or until all its instances have ended; then "nodes" is null,
+  // and the next .start() looks for them again. Nothing is kept after an error, so the same selector works once it
+  // finds its node.
+  function _e_scope(start_node) {
+    var scope = _e_cache_get(_e_scopes, start_node), root;
+    if (scope && scope.nodes) { return scope; }
+
+    root = typeof start_node === 'undefined' ? document : _e_start_node(start_node);
+    if (!root) { return; }
+
+    if (!scope) {
+      scope = { key: start_node, instances: Object.create(null), count: 0, starting: 0 };
+      _e_cache_register(_e_scopes, start_node, scope);
+    }
+    scope.nodes = _find_all(root, _e_handlers_str);
+    // Without elements the node is not kept: the scope of a selector would hold on to it once it leaves the page
+    scope.root = scope.nodes.length || _is_handler_root(root) ? root : null;
+    return scope;
+  }
+
+  // Forgets a scope that has neither instances nor a list of elements, unless a .start() is using it
+  function _e_scope_clean(scope) {
+    if (!scope.count && !scope.nodes && !scope.starting) { _e_cache_delete(_e_scopes, scope.key); }
+  }
+
+  // Whether .end() of a group ends an instance: the group has, by name, some handler of its data-e-handler (it may
+  // lack the others). The functions are not compared: a group that is written again in each call (an object literal)
+  // has new functions every time, and it must end what the previous one started.
+  function _e_in_group(instance, handlers) {
+    for (var i = 0; i < instance.names.length; i++) {
+      if (typeof handlers[instance.names[i]] === 'function') { return true; }
+    }
+    return !instance.names.length;
+  }
+
+  // Whether a group has, for every handler that an instance uses, the function it was started with, and gives the same
+  // handlers for its data-e-handler: it may have one that the first group lacked, or another shortcut.
+  function _e_same_functions(instance, handlers) {
+    if (handlers === instance.source) { return true; }
+
+    for (var name in instance.used) {
+      if (handlers[name] !== instance.used[name]) { return false; }
+    }
+
+    var found = _e_resolve(handlers, instance.list);
+    return found.names.length === instance.names.length && found.names.every(function (name, i) { return name === instance.names[i]; });
+  }
+
+  // Record of an element started with a group of handlers: everything .start() registers for it is noted here, so
+  // .end() undoes exactly that, whatever the attributes of the element say by then. An element has one record: a
+  // .start() of another group does not start it again (see _e_start_element).
+  function _e_instance_create(handlers, element, id, list, found) {
+    var instance = {
+      uid: ++_e_instance_last,
+      source: handlers,
+      element: element,
+      id: id,
+      list: list,
+      names: found.names,         // Handlers of data-e-handler, with the shortcuts resolved
+      fns: found.fns,
+      used: Object.create(null),  // Every handler that the instance uses, in any of its lists: name -> function
+      contexts: [],               // The contexts of this instance: { fn, ctx }
+      scopes: [],
+      middleware: _has_attribute(element, 'data-e-handler-middleware'),
+      propagation: _has_attribute(element, 'data-e-handler-propagation'),
+      initialElement: null,
+      fragment: null,             // Where unmount() put the element, and the comment that it left in its place
+      placeholder: null,
+      events: null,               // { delegated, local }: see _split_event_types
+      root: null,                 // Node whose listener runs its handlers, once it is registered: see _e_listen
+      roots: [],                  // The nodes with its delegated listeners: that one and, for a ShadowRoot, <html>
+      listeners: [],              // Those listeners: { group, listener }, see _e_listeners
+      ended: false
+    };
+
+    instance.component = {
+      fragment: null,
+      fragmentPlaceholder: null,
+
+      ignored: _has_attribute(element, 'data-e-handler-ignore'),
+
+      unmountFn: function () {
+        try {
+          var parent = _parent(element);
+          if (parent && _is_connected(element)) {
+            _console.log('_handlers unmount:', id);
+            this.fragment = instance.fragment = document.createDocumentFragment();
+            this.fragmentPlaceholder = instance.placeholder = document.createComment(id);
+
+            _native(parent, 'replaceChild').call(parent, this.fragmentPlaceholder, element);
+            this.fragment.appendChild(element);
+
+            this.ignored = true;
+            return this.fragment;
+          }
+        }
+        catch (e) {
+          _error_from('unmount', e);
+        }
+        _console.warn('_handlers unmount: "' + id + '" Node or parent disconnected from DOM.');
+      },
+
+      mountFn: function () {
+        try {
+          var parent = this.fragment && this.fragmentPlaceholder && _parent(this.fragmentPlaceholder);
+          if (parent && _is_connected(this.fragmentPlaceholder)) {
+            _console.log('_handlers mount:', id);
+
+            _native(parent, 'replaceChild').call(parent, this.fragment, this.fragmentPlaceholder);
+
+            this.fragment = instance.fragment = null;
+            this.fragmentPlaceholder = instance.placeholder = null;
+            this.ignored = false;
+            return element;
+          }
+        }
+        catch (e) {
+          _error_from('mount', e);
+        }
+
+        _console.warn('_handlers mount: "' + id + '" Node or parent disconnected from DOM.');
+      }
+    };
+
+    _e_cache_register(_e_elements, element, instance);
+    _e_instances[instance.uid] = instance;
+
+    return instance;
+  }
+
+  // An instance without any of its contexts does not run: with a repeated ID, .end() of the first element deletes
+  // the contexts that both used.
+  function _e_instance_alive(instance) {
+    return !instance.ended && _e_has_context(instance);
+  }
+
+  // Its contexts, or the ones of the element that has taken its place: another one with its ID and its handlers
+  function _e_has_context(instance) {
+    for (var i = 0; i < instance.fns.length; i++) {
+      if (_e_live(instance.fns[i], instance.id)) { return true; }
+    }
+    return false;
+  }
+
+  // The route of an event: the elements whose handlers it runs, from the target out, as { instance, root }, where "root"
+  // is the node whose listener runs them, <html> or a ShadowRoot. It is decided when the event arrives, before any
+  // handler runs: one that ends or replaces an element, or starts another, does not change which of them get the event.
+  // "before" is the route decided by another node for the same event: it stands for the elements that it saw.
+  function _e_route(event, delegation_root, is_paused, before) {
+    var
+      // From the target out. composedPath() also gives the nodes that a walk up from the target misses: inside the open
+      // ShadowRoots, and around the <slot> that shows an element of the page. The browsers without it have neither.
+      path = typeof event.composedPath === 'function' ? event.composedPath() : [],
+      node = path.length ? path[0] : event.target,
+      previous = null, i = 0, steps = [];
+
+    function step_of(node) {
+      var instance = _e_cache_get(_e_elements, node), root;
+      if (before && before.path.indexOf(node) !== -1) {
+        return before.steps.filter(function (step) { return step.instance.element === node; })[0];
+      }
+
+      // An event that does not bubble is only for its target, and for the host of the ShadowRoot where its target is
+      if ((!event.bubbles && previous && previous.host !== node) || !instance || !instance.root ||
+        !instance.events.delegated[event.type] || !_e_instance_alive(instance)) { return; }
+
+      // An element that was moved out of the ShadowRoot where it was started runs in <html>: the event does not go
+      // through that ShadowRoot
+      root = instance.root === delegation_root || path.indexOf(instance.root) !== -1 ? instance.root : _e_html(delegation_root.ownerDocument);
+      return root === delegation_root && is_paused(instance) ? undefined : { instance: instance, root: root };
+    }
+
+    while (node) {
+      var step = step_of(node);
+      if (step) {
+        steps.push(step);
+        if (!event.bubbles || !step.instance.propagation) { break; }
+      }
+
+      previous = node;
+      node = path.length ? path[++i] : event.bubbles ? _parent(node) : null;
+    }
+    return { path: path, steps: steps, done: [] };
+  }
+
+  // Event -> its route. The ShadowRoots get the event after <html>, which has decided it for the ones that it sees: it
+  // does not see what is inside a closed one.
+  var _e_routes = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+  // Bubbling events: a single listener per event type for the elements of every scope and group, so an event walks the
+  // page once and runs the handlers in the order of the elements, not in the order they were started. "group" has the
+  // node of the listener: <html> or a ShadowRoot, which only runs the handlers of the elements started inside it.
+  function _e_dispatch(event, group, listener) {
+    var root = group.root, last = group.list[group.list.length - 1], route, steps, errors = [], i;
+
+    // With more than one listener (see _e_listeners), the last one runs the handlers of all
+    if (listener !== last) {
+      listener.event = event;
+      return;
+    }
+
+    // Whether the listener of an element is paused: it has not received this event
+    function is_paused(instance) {
+      for (var j = 0; group.list.length > 1 && j < instance.listeners.length; j++) {
+        var own = instance.listeners[j];
+        if (own.group === group && own.listener !== last && own.listener.event !== event) { return true; }
+      }
+      return false;
+    }
+
+    route = root.nodeType === 11 && _e_routes ? _e_routes.get(event) : undefined;
+    // "done" is for an event object that is dispatched again
+    if (route && route.done.indexOf(root) !== -1) { route = undefined; }
+    if (!route || route.path.indexOf(root) === -1) {
+      route = _e_route(event, root, is_paused, route);
+      if (_e_routes) { _e_routes.set(event, route); }
+    }
+    route.done.push(root);
+    steps = route.steps.filter(function (step) { return step.root === root && !is_paused(step.instance); });
+    for (i = 0; i < group.list.length; i++) { group.list[i].event = null; }
+
+    for (i = 0; i < steps.length; i++) {
+      // A handler of a previous element has ended this one, and nothing has taken its place
+      if (!_e_has_context(steps[i].instance)) { continue; }
+      // An error of a handler does not affect the handlers of the other elements
+      try { _e_run(steps[i].instance, steps[i].instance.list, event); }
+      catch (e) { errors.push(e); }
+    }
+
+    if (errors.length > 1) { _error_fn(errors.map(function (e) { return e.message; }).join('\n'), errors[0]); }
+    if (errors.length) { throw errors[0]; }
+  }
+
+  // Node where the delegated events of an element are listened to: the <html> of its document or, inside a ShadowRoot,
+  // the ShadowRoot itself, because outside it their target is the host. An unmounted element (or one inside it) is
+  // where its comment is; one that is still in no document is expected in this one.
+  function _e_delegation_root(node) {
+    for (var seen = []; node && seen.indexOf(node) === -1; node = _e_placeholder(node)) {
+      var get_root = _native(node, 'getRootNode'), root = typeof get_root === 'function' ? get_root.call(node) : null;
+      if (root && root.nodeType === 11 && root.host) { return root; }
+      if (root && root.nodeType === 9) { return _e_html(root); }
+      seen.push(node);
+    }
+    return document.documentElement;
+  }
+
+  // The <html> of a document. One without a window (the one of a <template>, for example) has no events.
+  function _e_html(node_document) {
+    return (node_document.defaultView ? node_document : document).documentElement;
+  }
+
+  // Registers the listeners of an instance. The ones of an element of a ShadowRoot are also in <html>, for when it is
+  // moved out of it. "start" is the number of the .start() in progress: the first element that needs a delegated
+  // listener in it checks the ones that there are.
+  function _e_listen(instance, start) {
+    if (instance.ended || !instance.events) { return; }
+
+    var is_new = !instance.root;
+    if (is_new) {
+      instance.root = _e_delegation_root(instance.element);
+      instance.roots = instance.root.nodeType === 11 ? [_e_html(instance.root.ownerDocument), instance.root] : [instance.root];
+    }
+
+    for (var i = 0; i < instance.roots.length; i++) {
+      for (var type in instance.events.delegated) {
+        var group = _e_listeners(instance.roots[i], type);
+        if (group.start !== start) {
+          group.start = start;
+          _e_unpaused(function () { _e_listeners_check(group); });
+        }
+        if (is_new) { instance.listeners.push({ group: group, listener: _e_listener_use(group) }); }
       }
     }
 
-    if (released.length) { _events(document.documentElement).off(released.join(',')); }
+    if (is_new && instance.events.local.length) {
+      _events(instance.element).on(_e_local_names(instance), function (event) {
+        if (_e_instance_alive(instance)) { _e_run(instance, instance.list, event); }
+      }, { overwrite: true });
+    }
   }
 
-  function _e_start(handlers) {
-    return _e_nodes(function (start_nodes, _start_node, _events_ref) {
-      var
-        end_starts = Object.create(null),
-        event_bubbling = Object.create(null),
-        event_bubbling_private = Object.create(null),
-        event_nonBubbling = [],
-        event_nonBubbling_private = Object.create(null);
+  // The delegated listeners of an event type in a node. There is one for all the elements, unless the page pauses it
+  // with Events: it is left paused, and the elements started from then on get another one, which goes last in "list".
+  function _e_listeners(root, type) {
+    var types = _e_cache_get(_e_roots, root);
+    if (!types) {
+      types = Object.create(null);
+      _e_cache_register(_e_roots, root, types);
+    }
+    return (types[type] = types[type] || { root: root, type: type, list: [], is_paused: false, start: 0 });
+  }
 
-      if (_is_handler_root(_start_node)) {
-        _e_iteration(handlers, [_start_node], end_starts, event_bubbling, event_bubbling_private, event_nonBubbling, event_nonBubbling_private);
+  // The page can also have removed them, with .off() on <html>: they are registered again. Events does not say how a
+  // listener is, but a manual trigger only runs it if it is active and, with "resume", also if it is paused.
+  var _e_checking = false, _e_checked = false;
+  function _e_listeners_check(group) {
+    function runs(name, options) {
+      _e_checking = true;
+      _e_checked = false;
+      try {
+        if (options) { _events(group.root).on(name, options); }
+        else { _events(group.root).on(name); }
       }
+      finally { _e_checking = false; }
+      return _e_checked;
+    }
 
-      _e_iteration(handlers, start_nodes, end_starts, event_bubbling, event_bubbling_private, event_nonBubbling, event_nonBubbling_private);
+    for (var i = 0; i < group.list.length; i++) {
+      var name = group.list[i].name;
+      group.is_paused = !runs(name) && runs(name, { resume: true, execute: true });
+      if (group.is_paused) { _events(group.root).off(name, { pause: true }); }
+      else if (!_e_checked) { _e_listener_register(group, group.list[i]); }
+    }
+  }
 
-      // Set bubbling event listeners before 'end_starts'
-      var _events_bubbling_ref = Object.keys(event_bubbling_private.events || {}).join(',');
-      if (_events_bubbling_ref && !_events_ref[_events_bubbling_ref]) {
-        _events_ref[_events_bubbling_ref] = true;
+  function _e_listener_register(group, listener) {
+    _events(group.root).on(listener.name, function (event) {
+      if (_e_checking) { _e_checked = true; }
+      else { _e_dispatch(event, group, listener); }
+    }, { capture: true, overwrite: true });
+  }
 
-        // One delegated registration per event type for this scope, whatever the number of elements, so each
-        // event walks the DOM once per scope. Each registration counts the instances that use it, and .end()
-        // removes it when none is left (_e_release_delegated).
-        var
-          _scope_ns = '._e_handlers_scope_' + (++_e_scope_last),
-          _scope_events = Object.keys(event_bubbling_private.events),
-          _scope_records = Object.create(null),
-          _scope_types = [];
+  // The listener for one more element
+  function _e_listener_use(group) {
+    if (!group.list.length || group.is_paused) {
+      group.list.push({ name: group.type + _e_namespace + '_' + (++_e_listener_last), count: 0, event: null });
+      group.is_paused = false;
+      _e_listener_register(group, group.list[group.list.length - 1]);
+    }
+    group.list[group.list.length - 1].count++;
+    return group.list[group.list.length - 1];
+  }
 
-        for (var n = 0; n < _scope_events.length; n++) {
-          var _scope_type = _scope_events[n].split('.')[0];
-          if (!_scope_records[_scope_type]) {
-            _scope_records[_scope_type] = { name: _scope_type + _scope_ns, count: 0 };
-            _scope_types.push(_scope_records[_scope_type].name);
-          }
-          _scope_records[_scope_type].count++;
-          (_e_delegated[_scope_events[n]] = _e_delegated[_scope_events[n]] || []).push(_scope_records[_scope_type]);
-        }
+  function _e_local_names(instance) {
+    return instance.events.local.map(function (type) { return type + _e_namespace + '_' + instance.uid; }).join(',');
+  }
 
-        _events(document.documentElement).on(_scope_types.join(','), function (event) {
-          // Some logic to prevent duplicate execution triggered by the same DOM element, when the 'event' object is identical.
+  function _e_release(instance) {
+    var i;
 
-          var _event_found = _e_event_record(event);
-          if (_event_found.no_propagation) { return; }
+    instance.ended = true;
+    delete _e_instances[instance.uid];
+    _e_cache_delete(_e_elements, instance.element);
 
-          var _event = event_bubbling[event.type];
-          if (_event) {
-            var _current = event.target;
-            while (_current) {
-              var _match = _e_cache_get(_event.elements, _current);
+    for (i = 0; i < instance.contexts.length; i++) {
+      var context = instance.contexts[i];
+      if (_e_context(context.fn, instance.id) === context.ctx) { _e_context_end(context.fn, instance.id, context.ctx); }
+    }
 
-              if (typeof _match !== 'undefined' && _e_handlers_alive(handlers, _match)) {
-                var _propagation_ref = _event_found.propagation;
+    for (i = 0; i < instance.scopes.length; i++) {
+      var scope = instance.scopes[i];
+      delete scope.instances[instance.uid];
+      scope.count--;
+      if (!scope.count) { scope.nodes = null; }
+      _e_scope_clean(scope);
+    }
 
-                if (!(_propagation_ref && _e_cache_has(_propagation_ref, _current))) {
-                  var
-                    _data = _match,
-                    _props = _data[_data.length - 1],
-                    _propagation = _props.propagation;
+    if (!instance.root) { return; }
 
-                  _event_found.propagation = _event_found.propagation || _e_cache_create();
-                  _e_cache_register(_event_found.propagation, _current, true);
-
-                  // The event is passed, not stored in the element data (which would keep the last one)
-                  _e_handlers_execute(handlers, _data[0], _data[1], event, _data[3], _props);
-
-                  if (!_propagation && typeof _event_found.no_propagation === 'undefined') {
-                    _event_found.no_propagation = true;
-                    return;
-                  }
-                }
-              }
-
-              _current = _current.parentNode;
-            }
-          }
-        }, { capture: true });
+    for (i = 0; i < instance.listeners.length; i++) {
+      var group = instance.listeners[i].group, listener = instance.listeners[i].listener;
+      if (--listener.count < 1) {
+        group.list.splice(group.list.indexOf(listener), 1);
+        _events(group.root).off(listener.name);
       }
+    }
 
-      // Set non bubbling event listeners before 'end_starts'
-      var _events_nonBubbling_ref = Object.keys(event_nonBubbling_private).join(',');
-      if (_events_nonBubbling_ref && !_events_ref[_events_nonBubbling_ref]) {
-        _events_ref[_events_nonBubbling_ref] = true;
+    if (instance.events.local.length) { _events(instance.element).off(_e_local_names(instance)); }
+  }
 
-        for (var i = 0; i < event_nonBubbling.length; i++) { event_nonBubbling[i](); }
-      }
+  // During _events.pause() Events would ignore the .off() of the listeners
+  function _e_release_list(released) {
+    if (!released.length) { return; }
 
-      // Execute 'end_starts' handler_list
-      for (var key in end_starts) {
-        if (end_starts[key].length < 1) { continue; }
-
-        var callback = 0;
-        while (callback < end_starts[key].length) {
-          end_starts[key][callback].fn(end_starts[key][callback].handler);
-          callback++;
-        }
+    _e_unpaused(function () {
+      for (var i = 0; i < released.length; i++) {
+        if (!released[i].ended) { _e_release(released[i]); }
       }
     });
   }
 
-  function _e_nodes_iteration(nodes, callback){
-    for (var i = 0, parentIgnoredElement, previousElement; i < nodes.length; i++) {
-      if (parentIgnoredElement) {
-        if (parentIgnoredElement.contains(nodes[i])) { continue; }
-        parentIgnoredElement = null;
+  function _e_end(handlers) {
+    return function (args, start_node) {
+      var
+        is_document = typeof start_node === 'undefined',
+        scope = _e_cache_get(_e_scopes, start_node),
+        root = is_document ? null : _e_start_node(start_node, !!scope),
+        released = [], picked = Object.create(null), uid;
+
+      if (!is_document && !root && !scope) { return; }
+
+      function pick(instance) {
+        if (!instance || picked[instance.uid] || !_e_in_group(instance, handlers)) { return; }
+        picked[instance.uid] = true;
+        released.push(instance);
       }
 
-      parentIgnoredElement = callback(nodes[i], previousElement, nodes[i + 1]);
-      previousElement = nodes[i];
-    }
+      // The instances of a node and of its descendants, whatever the scope they were started from. Only that part of
+      // the page is searched, not every instance. An unmounted element is not in it, even if its comment is: the page
+      // can still mount it as it was, so only the scope that started it ends it.
+      function pick_tree(node) {
+        var nodes = _find_all(node, '*');
+        pick(_e_cache_get(_e_elements, node));
+        for (var n = 0; n < nodes.length; n++) { pick(_e_cache_get(_e_elements, nodes[n])); }
+      }
+
+      // The IDs of the elements found are free for the next .start(), also the ones of elements that are not started. An
+      // element that is not in the page and has the context of one of them (an unmounted one, or what it contains, that
+      // was started from elsewhere) ends too: the one in the page would run its handlers with that context.
+      function pick_ids(node) {
+        var nodes = _find_all(node, _e_handlers_str);
+        if (_is_handler_root(node)) { pick_id(node); }
+        for (var n = 0; n < nodes.length; n++) { pick_id(nodes[n]); }
+      }
+
+      function pick_id(element) {
+        var
+          instance = _e_cache_get(_e_elements, element),
+          id = instance ? instance.id : _clear_handler_id(_get_attribute(element, 'data-e-handler-id')),
+          fns = instance ? instance.fns : _e_resolve(handlers, _clear_handler_str(_get_attribute(element, 'data-e-handler'))).fns;
+
+        for (var f = 0; f < fns.length; f++) {
+          var ctx = _e_context(fns[f], id), owner = ctx && ctx[_e_state_mark].instance;
+          if (owner && owner !== instance && !_is_connected(owner.element)) { pick(owner); }
+        }
+      }
+
+      if (scope) {
+        // The instances started from this scope, even if their elements are no longer in the DOM
+        for (uid in scope.instances) { pick(scope.instances[uid]); }
+        // The next .start() with this argument looks for the elements again
+        scope.nodes = null;
+      }
+
+      if (is_document) {
+        // The whole document: every instance in it, and the ones whose element left it without unmount() and
+        // without .end(), which no other call would release
+        for (uid in _e_instances) {
+          var candidate = _e_instances[uid];
+          if (!picked[uid] && (_contains(document.documentElement, candidate.element) || !_e_located(candidate.element))) { pick(candidate); }
+        }
+        pick_ids(document);
+      }
+      else {
+        if (root) {
+          pick_tree(root);
+          pick_ids(root);
+        }
+        // The selector finds another node now, or none
+        if (scope && scope.root && scope.root !== root) { pick_tree(scope.root); }
+      }
+
+      _e_release_list(released);
+      if (scope) { _e_scope_clean(scope); }
+    };
   }
 
-  function _e_iteration(_handlers_source, start_nodes, end_starts, event_bubbling, event_bubbling_private, event_nonBubbling, event_nonBubbling_private){
-    _e_nodes_iteration(start_nodes, function (element, previous, next) {
+  function _e_start(handlers) {
+    return function (args, start_node) {
+      // If Events was paused while this file was loaded, its probe has not been seen to work yet: it is tried again
+      if (!_e_probe_works) { _e_events_paused(); }
+
+      var scope = _e_scope(start_node);
+      if (!scope) { return; }
+
       var
-        id = _clear_handler_id(element.getAttribute('data-e-handler-id'));
+        // The ones of this call: a handler can end the scope and start it again before the list is finished
+        root = scope.root, nodes = scope.nodes, start = ++_e_last_start, i,
+        // "other" counts the elements that were already started with other functions (see _e_start_element)
+        run = { started: [], end_starts: [], copies: [], other: 0 };
+
+      scope.starting++;
+
+      try {
+        // The start node is processed too, but only when it is itself a handler element;
+        // a plain container used as scope is skipped instead of failing for missing attributes.
+        if (_is_handler_root(root)) { _e_start_element(handlers, scope, root, run); }
+
+        for (i = 0; i < nodes.length; i++) {
+          if (_e_is_ignored(nodes[i], root)) { continue; }
+
+          // The ones that are no longer anywhere are not processed either: a handler of this .start() has replaced them
+          // or, when the list is used again, they were ended and taken out of the page
+          if (!_e_cache_get(_e_elements, nodes[i]) && !_e_located(nodes[i]) && !_contains(root, nodes[i])) { continue; }
+
+          _e_start_element(handlers, scope, nodes[i], run);
+        }
+
+        // The listeners are registered before the data-e-handler-end-start handlers run
+        for (i = 0; i < run.started.length; i++) { _e_listen(run.started[i], start); }
+        for (i = 0; i < run.end_starts.length; i++) { run.end_starts[i](); }
+      }
+      catch (e) {
+        _error_from('DOM iteration', e);
+      }
+      finally {
+        scope.starting--;
+        _e_scope_clean(scope);
+
+        // Once per call, not per element
+        if (run.other) {
+          _console.warn('_handlers: .start() found ' + run.other + ' element(s) already started with other handler functions. They keep the ones they were started with: call .end() first to start them with this group.');
+        }
+      }
+    };
+  }
+
+  // Copy of an element for initialElement. It is made in a document without a window, where custom elements do not
+  // run their constructor and images and media are not requested. An element inside another one that was already
+  // copied uses its part of that copy (if it has not changed since), so nested elements do not copy their content
+  // once per level. "copies" lists the copies of the ancestors of the element, the innermost one last.
+  var _e_copy_document, _e_copy_base_uri;
+  function _e_copy(copies, element) {
+    var last;
+    while ((last = copies[copies.length - 1]) && !_contains(last.element, element)) { copies.pop(); }
+
+    for (var i = last ? last.next : 0; last && i < last.nodes.length; i++) {
+      if (last.nodes[i] !== element) { continue; }
+      last.next = i + 1;
+      if (_native(last.copies[i], 'isEqualNode').call(last.copies[i], element)) { return last.copies[i]; }
+      break;
+    }
+
+    var copy = _e_copy_target().importNode(element, true);
+    copies.push({ element: element, nodes: _find_all(element, _e_handlers_str), copies: _find_all(copy, _e_handlers_str), next: 0 });
+    return copy;
+  }
+
+  // The document of the copies. The relative URLs of a copy (href, action...) are resolved as in the page: DOMParser
+  // gives the new document the address of this one, so a <base>, which a policy may forbid ("base-uri"), is only
+  // needed in a page that has its own, or without DOMParser.
+  function _e_copy_target() {
+    var base_uri = document.baseURI || root.location.href;
+    if (_e_copy_document && _e_copy_base_uri === base_uri) { return _e_copy_document; }
+    // Where the page requires Trusted Types, DOMParser only accepts a TrustedHTML: the empty one that the browser gives
+    try { _e_copy_document = new DOMParser().parseFromString(root.trustedTypes && root.trustedTypes.emptyHTML ? root.trustedTypes.emptyHTML : '', 'text/html'); }
+    catch (e) { _e_copy_document = null; }
+    if (!_e_copy_document || !_e_copy_document.head) { _e_copy_document = document.implementation.createHTMLDocument(''); }
+    if (_e_copy_document.baseURI !== base_uri) {
+      _e_copy_document.head.appendChild(_e_copy_document.createElement('base')).setAttribute('href', base_uri);
+    }
+    _e_copy_base_uri = base_uri;
+    return _e_copy_document;
+  }
+
+  // Starts an element. One that is already started keeps the group, the ID and the handlers it was started with until
+  // .end(): only the handlers of its data-e-handler-start and data-e-handler-end-start run again.
+  function _e_start_element(handlers, scope, element, run) {
+    var
+      instance = _e_cache_get(_e_elements, element),
+      is_new = !instance,
+      unmounted = false,
+      start_handlers, end_handlers;
+
+    if (is_new) {
+      var id = _clear_handler_id(_get_attribute(element, 'data-e-handler-id'));
       if (!id) {
         _error(_e_handler_id_required);
         return;
       }
 
-      var
-        handler_list = _clear_handler_str(element.getAttribute('data-e-handler'));
-      if (!handler_list[0]) {
+      var list = _clear_handler_str(_get_attribute(element, 'data-e-handler'));
+      if (!list[0]) {
         _error(_e_handler_required);
         return;
       }
 
-      var
-        _element = element.cloneNode(true),
-        _handler_middleware = element.hasAttribute('data-e-handler-middleware');
+      var found = _e_resolve(handlers, list);
+      if (found.missing && !found.fns.length) {
+        // An error or, with errors(false), an element that stays free for the group that has its handlers
+        _e_each_handler(handlers, list, _noop);
+        return;
+      }
 
-      var
-        component = {
-        fragment: null,
-        fragmentPlaceholder: null,
+      instance = _e_instance_create(handlers, element, id, list, found);
+    }
+    // Started by another group, or by the same one written again with other functions: nothing of this group is
+    // registered. For this element the call is a repeated .start() of the group that started it, and .start() warns
+    // once at its end, unless the group has nothing to do with the element.
+    else if (_e_in_group(instance, handlers) && !_e_same_functions(instance, handlers)) {
+      run.other++;
+    }
 
-        ignored: element.hasAttribute('data-e-handler-ignore'),
+    handlers = instance.source;
 
-        unmountFn: function () {
-          try {
-            if (element.parentNode && _is_connected(element)) {
-              _console.log('_handlers unmount:', id);
-              this.fragment = document.createDocumentFragment();
-              this.fragmentPlaceholder = document.createComment(id);
+    if (!scope.instances[instance.uid]) {
+      scope.instances[instance.uid] = instance;
+      scope.count++;
+      instance.scopes.push(scope);
+    }
 
-              element.parentNode.replaceChild(this.fragmentPlaceholder, element);
-              this.fragment.appendChild(element);
+    // With data-e-handler-ignore it was only unmounted. Once it is in the page again, this is its first real start.
+    if (!is_new && instance.component.ignored) {
+      if (!_is_connected(element)) { return; }
+      var nodes = scope.nodes;
+      _e_release_list([instance]);
+      scope.nodes = nodes; // Ending its only instance made the scope forget its list
+      _e_start_element(handlers, scope, element, run);
+      return;
+    }
 
-              this.ignored = true;
-              return this.fragment;
-            }
+    try {
+      if (is_new) {
+        if (instance.component.ignored) {
+          _console.info('_handlers ignored:', instance.id, instance.list);
+          // The attribute is removed only once the element is unmounted (it stays if the element is not in a document)
+          if (instance.component.unmountFn()) {
+            _native(element, 'removeAttribute').call(element, 'data-e-handler-ignore');
+            unmounted = true;
           }
-          catch(e){
-            _error('unmount: ' + e.message, e);
-          }
-          _console.warn('_handlers unmount: "' + id + '" Node or parent disconnected from DOM.');
-        },
-
-        mountFn: function () {
-          try {
-            if (this.fragment && this.fragmentPlaceholder && this.fragmentPlaceholder.parentNode && _is_connected(this.fragmentPlaceholder)) {
-              _console.log('_handlers mount:', id);
-
-              this.fragmentPlaceholder.parentNode.replaceChild(this.fragment, this.fragmentPlaceholder);
-
-              this.fragment = null;
-              this.fragmentPlaceholder = null;
-              this.ignored = false;
-              return element;
-            }
-          }
-          catch(e){
-            _error('mount: ' + e.message, e);
-          }
-
-          _console.warn('_handlers mount: "' + id + '" Node or parent disconnected from DOM.');
         }
-      };
-
-      if (component.ignored) {
-        _console.info('_handlers ignored:', id, handler_list);
-        // The attribute is removed only once the element is unmounted (it stays if the element is not in a document)
-        if (component.unmountFn()) {
-          element.removeAttribute('data-e-handler-ignore');
+        else {
+          instance.initialElement = _e_copy(run.copies, element);
         }
       }
 
-      _e_handlers_execute(
-        _handlers_source, id, handler_list,
-        _e_handlers_register(_handlers_source, id, element, _element, component),
-        _handler_middleware
-      );
+      _e_each_handler(handlers, instance.list, _e_register(instance, false));
+      if (instance.component.ignored) { return; }
 
-      if (component.ignored) {
-        return element;
+      // The events are the ones of the first .start(), like the ID and the handlers
+      if (is_new && _has_attribute(element, 'data-e-handler-event')) {
+        var handler_events = _clear_handler_str(_get_attribute(element, 'data-e-handler-event'));
+        if (handler_events[0]) { instance.events = _split_event_types(handler_events); }
+        else { _error(_e_handler_event_required); }
       }
 
-      var _handler_event = element.hasAttribute('data-e-handler-event');
-      if (_handler_event) {
-        var _handler_events = _clear_handler_str(element.getAttribute('data-e-handler-event'));
-        if (!_handler_events[0]) {
-          _error(_e_handler_event_required);
-          _handler_event = false;
-        }
-      }
-
-      if (_handler_event) {
-        var
-          _event_properties = Object.create(null);
-
-        _event_properties.propagation = element.hasAttribute('data-e-handler-propagation');
-
-        var
-          _event_nonBubbling = Object.create(null),
-          _event_nonBubbling_private = Object.create(null),
-          _handler_event_types = _split_event_types(
-            id, _handler_events, event_bubbling, event_bubbling_private, _event_nonBubbling, _event_nonBubbling_private, element,
-            [id, handler_list, null, _handler_middleware, _event_properties]
-          );
-
-        if (_handler_event_types.nonBubbling) {
-          _extend(event_nonBubbling_private, _event_nonBubbling_private.events);
-
-          event_nonBubbling.push(function () {
-            _events(element).on(Object.keys(_event_nonBubbling_private.events).join(','), function (event) {
-              _e_handlers_execute(_handlers_source, id, handler_list, event, _handler_middleware);
-            });
-          });
-        }
-      }
-
-      var _handler_start = element.hasAttribute('data-e-handler-start');
-      var _handler_start_fn = function (_handlers, event) {
+      start_handlers = _e_start_handlers(instance, 'data-e-handler-start');
+      end_handlers = _e_start_handlers(instance, 'data-e-handler-end-start');
+    }
+    catch (e) {
+      // An element that could not be started is not left half started: the next .start() processes it again
+      if (is_new) {
         try {
-          _e_handlers_execute(_handlers_source, id, _handlers, event || Object.create(null), _handler_middleware);
+          if (unmounted && instance.component.mountFn()) { _native(element, 'setAttribute').call(element, 'data-e-handler-ignore', ''); }
+          _e_release_list([instance]);
         }
-        catch (e) {
-          _error('"' + id + '"."' + _handlers.toString() + '" error: ' + e.message, e);
-        }
-      };
-
-      if (_handler_start) {
-        var start_handlers = _clear_handler_str(element.getAttribute('data-e-handler-start'));
-        if (!start_handlers[0]) { start_handlers = handler_list; }
-
-        _e_handlers_execute(_handlers_source, id, start_handlers, _e_handlers_register(_handlers_source, id, element, _element, component), _handler_middleware)
-
-        _handler_start_fn(start_handlers);
+        catch (undo_error) { /* The error of the start is the one that is reported */ }
       }
+      throw e;
+    }
 
-      var _handler_end =  element.hasAttribute('data-e-handler-end-start');
-      if (_handler_end) {
-        var end_handlers = _clear_handler_str(element.getAttribute('data-e-handler-end-start'));
-        if (!end_handlers[0]) { end_handlers = handler_list; }
+    run.started.push(instance);
+    if (start_handlers) {
+      start_handlers();
+      // They can have changed what the elements inside this one have, also in ways that isEqualNode() does not see (the
+      // value of a field): their copies are made again
+      run.copies = [];
+    }
+    if (end_handlers) { run.end_starts.push(end_handlers); }
+  }
 
-        _e_handlers_execute(_handlers_source, id, end_handlers, _e_handlers_register(_handlers_source, id, element, _element, component), _handler_middleware)
+  // Registers the handlers of data-e-handler-start or data-e-handler-end-start (an empty attribute means the ones of
+  // data-e-handler) and returns the function that runs them
+  function _e_start_handlers(instance, attribute) {
+    if (!_has_attribute(instance.element, attribute)) { return; }
 
-        var _id = end_handlers.toString();
-        if (!end_starts[_id]) { end_starts[_id] = []; }
-        end_starts[_id].push({ handler: end_handlers, fn: _handler_start_fn });
+    var list = _clear_handler_str(_get_attribute(instance.element, attribute));
+    if (!list[0]) { list = instance.list; }
+
+    _e_each_handler(instance.source, list, _e_register(instance, false));
+
+    return function () {
+      // Another handler of the same .start() has ended the element
+      if (instance.ended) { return; }
+
+      try {
+        _e_run(instance, list, Object.create(null));
       }
-    });
+      catch (e) {
+        _error_from('"' + instance.id + '"."' + list.toString() + '" error', e);
+      }
+    };
   }
 
   _handlers.fn(function () {
@@ -1253,7 +1583,7 @@ For commercial licensing, please visit one of the following:
     for (var handler = 0; handler < arguments.length; handler++) {
       var _handlers_arg = arguments[handler];
 
-      if(typeof _handlers_arg === 'string' && _e_public_handlers[_handlers_arg]){
+      if (typeof _handlers_arg === 'string' && _e_public_handlers[_handlers_arg]) {
         _handlers_arg = _e_public_handlers[_handlers_arg];
       }
 
@@ -1265,7 +1595,7 @@ For commercial licensing, please visit one of the following:
     return {
       public: function (args, name) {
         if (typeof name !== 'string') {
-          _error('Handlers public name must be a String, not: ' + _e.type(name).join(', '));
+          _error('Handlers public name must be a String, not: ' + _handlers.type(name).join(', '));
           return;
         }
 

@@ -16,24 +16,30 @@
 	<meta name="author" content="OKZGN">
 	<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
 	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/; script-src 'self' blob: https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/ https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
+
+	<meta property="og:title" content="Estructura Components">
+	<meta property="og:description" content="Carga componentes de interfaz formados por archivos HTML, CSS y JS, de forma asíncrona y coordinada. Gestiona el ciclo de vida de cada componente, el orden de carga y las dependencias declaradas en el DOM, las colisiones de IDs y los componentes de contingencia ante fallos de carga o de red.">
+	<meta property="og:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
+	<meta property="og:url" content="https://estructura.okzgn.com/es/extensions/components/">
+	<meta property="og:site_name" content="Estructura">
+	<meta property="og:type" content="website">
+	<meta property="og:locale" content="es_ES">
+	<meta property="og:locale:alternate" content="en_US">
+
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:title" content="Estructura Components">
+	<meta name="twitter:description" content="Carga componentes de interfaz formados por archivos HTML, CSS y JS, de forma asíncrona y coordinada. Gestiona el ciclo de vida de cada componente, el orden de carga y las dependencias declaradas en el DOM, las colisiones de IDs y los componentes de contingencia ante fallos de carga o de red.">
+	<meta name="twitter:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 
 	<link href="../../../shared/docs.css" rel="stylesheet" />
-	<script src="../../../estructura.umd.js"></script>
-	<script src="../../../extensions/dom/estructura.dom.js"></script>
-	<script src="../../../extensions/events/estructura.events.js"></script>
-	<script src="../../../shared/docs.js"></script>
-	<script src="../../../extensions/http/estructura.http.js"></script>
-	<script src="../../../extensions/components/estructura.components.js"></script>
-	<script>
-		document.addEventListener('DOMContentLoaded', function(){
-			console.log('Estructura Components Ready.');
-
-			_components({ origin: './components-origin/' });
-
-			var reference = _components(document.getElementById('test')).ref();
-			console.info('Component reference:', reference);
-		});
-	</script>
+	<script src="../../../estructura.umd.js" defer></script>
+	<script src="../../../extensions/dom/estructura.dom.js" defer></script>
+	<script src="../../../extensions/events/estructura.events.js" defer></script>
+	<script src="../../../shared/docs.js" defer></script>
+	<script src="../../../extensions/http/estructura.http.js" defer></script>
+	<script src="../../../extensions/components/estructura.components.js" defer></script>
+	<script src="../../../shared/demos/components.js" defer></script>
 </head>
 
 <body>
@@ -120,15 +126,15 @@ _components(document.getElementById('saludo'));
 				<h3 id="initialization">1. Inicialización y configuración</h3>
 				<p>La librería expone la función <code>_components</code>. Su valor de retorno depende del argumento:</p>
 				<ul>
-					<li><strong>Configuración global:</strong> Con un objeto plano, actualiza las opciones globales y devuelve un objeto con el método <code>.config()</code>, que devuelve las opciones activas.</li>
-					<li><strong>Inicialización de elementos:</strong> Con un nodo del DOM, inicia el componente o coordinador declarado en él y devuelve un objeto con el método <code>.ref()</code>, que devuelve su instancia (ver sección 4).</li>
+					<li><strong>Configuración global:</strong> Con un objeto plano, actualiza las opciones globales y devuelve un objeto con el método <code>.config()</code>, que devuelve una copia de las opciones activas. Una opción desconocida se ignora con un aviso, igual que un <code>timeout</code> que no es un número válido (se conserva el anterior).</li>
+					<li><strong>Inicialización de elementos:</strong> Con un nodo del DOM, inicia el componente o coordinador declarado en él y devuelve un objeto con el método <code>.ref()</code>, que devuelve su instancia (ver sección 4). No admite listas de nodos: llame a la función con cada elemento. Con cualquier otro valor no se inicia nada y el error se muestra en la consola.</li>
 				</ul>
 				<p><b>Configuración global</b></p>
 <pre><code>var configActiva = _components({
     // Carpeta base donde se buscan los componentes
     origin: './src/components/',
 
-    // Tiempo máximo de cada petición, en milisegundos (10 s)
+    // Tiempo máximo de cada petición, en milisegundos (10 s); 0 = sin límite
     timeout: 10000,
 
     // Si es true, ejecuta _components.autoScan() (false por defecto)
@@ -152,7 +158,7 @@ _components(document.getElementById('saludo'));
 _components({ allowedOrigins: ['https://cdn.example.com'] });
 </code><button aria-live="polite" class="copy">Copiar</button></pre>
 				<p><b>Inicialización manual con opciones</b></p>
-				<p>Las opciones del segundo argumento tienen prioridad sobre los atributos del elemento. Equivalen a los atributos de la sección 2: <code>component</code>, <code>id</code>, <code>origin</code> (carpeta base, como <code>data-e-components-origin</code>), <code>src</code>, <code>componentOrder</code>, <code>required</code>, <code>fallback</code>, <code>fallbackSrc</code>, <code>fallbackOrder</code>, <code>timeout</code> y <code>files</code>; en un coordinador, <code>components</code> y <code>order</code>. A diferencia de <code>_components.scan()</code>, cada llamada crea una instancia nueva aunque el elemento ya tenga una: la anterior sale del registro y la nueva recibe un ID renombrado (p. ej. <code>saludo_1</code>).</p>
+				<p>Las opciones del segundo argumento tienen prioridad sobre los atributos del elemento. Equivalen a los atributos de la sección 2: <code>component</code>, <code>id</code>, <code>origin</code> (carpeta base, como <code>data-e-components-origin</code>), <code>src</code>, <code>componentOrder</code>, <code>required</code>, <code>fallback</code>, <code>fallbackSrc</code>, <code>fallbackOrder</code>, <code>timeout</code> y <code>files</code>; en un coordinador, <code>components</code> y <code>order</code>. Salvo <code>timeout</code> y <code>files</code>, se leen como el texto del atributo: también valen un número (<code>id: 7</code>), <code>required: true</code> o un array (<code>required: ['a', 'b']</code> es <code>'a,b'</code>); <code>null</code> y <code>false</code> indican que no hay valor. A diferencia de <code>_components.scan()</code>, cada llamada crea una instancia nueva aunque el elemento ya tenga una: la anterior sale del registro y la nueva recibe un ID renombrado (p. ej. <code>saludo_1</code>).</p>
 <pre><code>var contenedor = document.querySelector('#ficha_usuario');
 
 // Monta el componente y obtiene su instancia
@@ -173,14 +179,14 @@ var componente = _components(contenedor, {
 					<li><code>data-e-component-fallback</code> (<code>String</code>): Nombre del componente de contingencia que se carga, con el mismo ID, si falla la carga principal. Se busca como cualquier otro componente (<code>origen + nombre + '/'</code>), salvo que se indique una ruta de contingencia.</li>
 					<li><code>data-e-component-fallback-src</code> (<code>String</code>): Ruta completa de la carpeta del componente de contingencia, como <code>data-e-component-src</code>.</li>
 					<li><code>data-e-component-fallback-order</code> (<code>String</code>): Orden de carga de los recursos del componente de contingencia (por defecto: <code>"css,html,js"</code>).</li>
-					<li><code>data-e-component-timeout</code> (<code>Number</code>): Tiempo máximo de cada petición de esta instancia, en milisegundos.</li>
+					<li><code>data-e-component-timeout</code> (<code>Number</code>): Tiempo máximo de cada petición de esta instancia, en milisegundos. Con <code>0</code> no hay límite (un decimal se redondea hacia arriba), y con un valor que no es un número válido se usa el global, con un aviso; lo mismo vale para la opción <code>timeout</code> de la instancia.</li>
 				</ul>
-				<p>Si falla la carga del CSS o del HTML, la librería emite un aviso en consola y continúa. Si falla el JS (error de red, tiempo agotado, un error de sintaxis o una excepción al ejecutarlo), el componente falla y se carga su contingencia, si la tiene. El CSS y el JS de cada URL se aplican una sola vez por página (hasta <code>_components.resetCache()</code>): si varias instancias usan el mismo componente, el HTML se inserta en cada una, pero el JS solo se ejecuta con la primera.</p>
+				<p>Si falla la carga del CSS o del HTML, la librería emite un aviso en la consola y continúa. Si falla el JS (error de red, tiempo agotado, un error de sintaxis o una excepción al ejecutarlo), el componente falla y se carga su contingencia, si la tiene. El CSS y el JS de cada URL se aplican una sola vez por página (hasta <code>_components.resetCache()</code>): si varias instancias usan el mismo componente, el HTML se inserta en cada una, pero el JS solo se ejecuta con la primera.</p>
 				<p><b>Atributos de coordinador (<code>data-e-components-*</code>)</b></p>
 				<ul>
 					<li><code>data-e-components</code> (<code>String</code>): Marca el nodo como coordinador de los componentes que contiene. Su valor es el ID con el que se registra el coordinador, que se puede usar con <code>_components.get()</code>, en <code>data-e-component-required</code> o en el observador de estado. Un coordinador inicializado con <code>_components(elemento)</code> o <code>_components.scan()</code> necesita un valor no vacío; los coordinadores anidados dentro de un componente cargado, y los nodos que además son un componente e hijos de otro coordinador, pueden omitirlo, y en ese caso no se registran.</li>
 					<li><code>data-e-components-origin</code> (<code>String</code>): Carpeta base de los componentes: cada uno se pide en <code>origen + nombre + '/'</code>. Se hereda: cada componente usa el <code>data-e-components-origin</code> más cercano (en el propio elemento o en un ascendiente) y, si no hay ninguno, la opción global <code>origin</code>. Para fijar la carpeta exacta de un solo componente, use <code>data-e-component-src</code>.</li>
-					<li><code>data-e-components-order</code> (<code>String</code>): Orden de carga de los componentes hijos, indicados por su valor de <code>data-e-component</code> (ver sección 3). Admite alias registrados con <code>_components.order()</code>. Solo se cargan los hijos que figuran en él (sin este atributo, ninguno). Cada nombre carga el primer hijo con ese <code>data-e-component</code>: si varios hijos comparten nombre, los demás no se cargan.</li>
+					<li><code>data-e-components-order</code> (<code>String</code>): Orden de carga de los componentes hijos, indicados por su valor de <code>data-e-component</code> (ver sección 3). Admite alias registrados con <code>_components.order()</code>. Solo se cargan los hijos que figuran en él (sin este atributo, ninguno). Cada nombre carga el primer hijo con ese <code>data-e-component</code>: si varios hijos comparten nombre, los demás no se cargan. Un nombre que no corresponde a ningún hijo se omite con un aviso.</li>
 					<li><code>data-e-components-fallback-origin</code> (<code>String</code>): Ruta de contingencia que heredan los componentes que no declaran <code>data-e-component-fallback-src</code>; se usa la más cercana (en el propio elemento o en un ascendiente). Funciona como <code>data-e-components-origin</code>: es una carpeta base a la que se añade el nombre del componente de contingencia (p. ej. con <code>./respaldo/</code> y <code>data-e-component-fallback="aviso"</code> se carga <code>./respaldo/aviso/</code>). En cambio, <code>data-e-component-fallback-src</code> es la carpeta completa del componente de contingencia.</li>
 					<li><code>data-e-components-fallback-order</code> (<code>String</code>): Orden de carga de contingencia que heredan los componentes que no declaran <code>data-e-component-fallback-order</code>; se usa el más cercano (en el propio elemento o en un ascendiente).</li>
 				</ul>
@@ -221,14 +227,14 @@ _components.order('dashboard'); // 'estructura-base+menu-lateral, panel-de-contr
 					<li><code>id</code> (<code>String</code>): ID final de la instancia en el registro.</li>
 					<li><code>element</code> (<code>HTMLElement</code>): Elemento del DOM asociado.</li>
 					<li><code>options</code> (<code>Object</code>): Opciones resueltas de la instancia.</li>
-					<li><code>on(event, callback)</code>, <code>once(event, callback)</code>, <code>off(event, callback)</code> y <code>emit(event, data)</code>: Suscripción y envío de eventos de la instancia (ver sección 5).</li>
+					<li><code>on(event, callback)</code>, <code>once(event, callback)</code>, <code>off(event, callback)</code> y <code>emit(event, data)</code>: Suscripción y envío de eventos de la instancia (ver sección 5). <code>off(event)</code>, sin callback, quita todos los listeners de ese evento, también los de <code>once()</code>.</li>
 					<li><code>status()</code>: Devuelve el estado actual de la instancia:
 						<ul class="padding">
 							<li><code>"pending"</code>: Registrada y todavía sin iniciar. Es un estado momentáneo, porque la carga empieza al crear la instancia (los hijos de un coordinador se crean cuando llega su paso). También es lo que devuelve <code>status()</code> de una instancia destruida (por ejemplo, porque su elemento salió del DOM).</li>
 							<li><code>"loading"</code>: Esperando a sus componentes requeridos, o descargando y aplicando sus recursos.</li>
 							<li><code>"loading-fallback"</code>: La carga principal ha fallado y empieza la del componente de contingencia. Es un estado momentáneo que se notifica al observador de estado (sección 6): la instancia de contingencia, que usa el mismo ID, pasa enseguida a <code>"loading"</code>, y ese es el estado que devuelve <code>status()</code> mientras se carga.</li>
 							<li><code>"ready"</code>: Carga completada y JS ejecutado sin errores (un fallo del CSS o del HTML solo genera un aviso y no lo impide).</li>
-							<li><code>"failed"</code>: Fallo definitivo: falló su JS (y su contingencia, si la tenía) o una de sus dependencias. El elemento recupera sus atributos y contenido originales.</li>
+							<li><code>"failed"</code>: Fallo definitivo: falló su JS (y su contingencia, si la tenía) o una de sus dependencias. El elemento recupera sus atributos y contenido originales; si el fallo ocurre antes de modificarlo (por ejemplo, el de una dependencia), no se toca. La causa se muestra siempre en la consola, con el ID del componente, haya o no listeners de <code>error</code>.</li>
 						</ul>
 					</li>
 				</ul>
@@ -256,9 +262,9 @@ if (inst) {
 	});
 }
 </code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<p>El evento <code>error</code> recibe siempre un objeto <code>Error</code>; si procede de una excepción del JS del componente, su <code>name</code> es el ID del componente. Si la instancia ya está en <code>"ready"</code> cuando se añade el listener (por ejemplo, porque todos sus recursos estaban en caché), <code>ready</code> no se vuelve a emitir: compruebe antes <code>status()</code>. Los hijos de un coordinador solo existen desde que empieza su paso; antes, <code>_components.get(id)</code> devuelve <code>undefined</code>.</p>
+				<p>El evento <code>error</code> recibe siempre un objeto <code>Error</code>; si procede de una excepción del JS del componente, su <code>name</code> es el ID del componente. Si un listener lanza un error, este se muestra en la consola y los demás listeners, el componente y su coordinador continúan. Un listener que no es una función no se añade, y el error se muestra al registrarlo. Si la instancia ya está en <code>"ready"</code> cuando se añade el listener (por ejemplo, porque todos sus recursos estaban en caché), <code>ready</code> no se vuelve a emitir: compruebe antes <code>status()</code>. Los hijos de un coordinador solo existen desde que empieza su paso; antes, <code>_components.get(id)</code> devuelve <code>undefined</code>.</p>
 				<p><b>Cola de eventos</b></p>
-				<p>Los eventos enviados con <code>_components.emit()</code> a un componente que aún no existe o no está en estado <code>"ready"</code> se guardan en una cola, con un máximo de 50 por ID (los siguientes se descartan con un aviso en consola). Cuando el componente alcanza <code>"ready"</code>, la cola se vacía en orden y de forma síncrona, antes de emitir <code>ready</code>; así, el JS del componente puede registrar sus listeners con <code>_components.get(id).on()</code> y recibir los eventos enviados antes. Si el componente pasa a <code>"failed"</code>, los eventos en cola se descartan, y los que se envíen después se descartan con un aviso.</p>
+				<p>Los eventos enviados con <code>_components.emit()</code> a un componente que aún no existe o no está en estado <code>"ready"</code> se guardan en una cola, con un máximo de 50 por ID (los siguientes se descartan con un aviso en consola) y de 1000 ID de componentes que aún no existen (el siguiente ID descarta, también con un aviso, los eventos del más antiguo). Cuando el componente alcanza <code>"ready"</code>, la cola se vacía en orden y de forma síncrona, antes de emitir <code>ready</code>; así, el JS del componente puede registrar sus listeners con <code>_components.get(id).on()</code> y recibir los eventos enviados antes. Si el componente pasa a <code>"failed"</code>, los eventos en cola se descartan, y los que se envíen después se descartan con un aviso.</p>
 				<h3 id="global_methods">6. Métodos globales</h3>
 				<p>La librería expone estas funciones en el objeto <code>_components</code>:</p>
 				<ul>
@@ -266,7 +272,7 @@ if (inst) {
 					<li><code>_components.emit(targetId, event, data)</code>: Envía un evento a una instancia de componente. Si aún no está lista, el evento se guarda en la cola (ver sección 5). Si el ID es de un coordinador, emite un aviso en consola y descarta el evento.</li>
 					<li><code>_components.order(name, value?)</code>: Registra o devuelve un alias de orden de carga (ver sección 3). Volver a registrar un alias sustituye su valor para las cargas siguientes.</li>
 					<li><code>_components.scan(root?)</code>: Inicializa los coordinadores (<code>[data-e-components]</code>) que hay dentro de <code>root</code>, sin incluir el propio <code>root</code>, o dentro de <code>document.body</code> si se omite. Se omiten los elementos que ya tienen una instancia registrada (llamarlo varias veces no los duplica) y los coordinadores que están dentro de un componente, o sobre él, cuando ese componente pertenece a otro coordinador o es él mismo un coordinador: se inician al cargar el componente. Tras iniciarse, cada coordinador inicia también sus subcoordinadores directos que no están dentro de uno de sus componentes. Los componentes que no están dentro de un coordinador se inicializan con <code>_components(elemento)</code>.</li>
-					<li><code>_components.autoScan()</code>: Ejecuta <code>_components.scan()</code> cuando el documento está listo (de inmediato, si ya lo está).</li>
+					<li><code>_components.autoScan()</code>: Ejecuta <code>_components.scan()</code> cuando el documento está listo (de inmediato, si ya lo está). La opción global <code>autoScan: true</code> la ejecuta en la llamada que la incluye; cambiar después otras opciones no la repite.</li>
 					<li><code>_components.resetCache()</code>: Libera memoria. Destruye todas las instancias del registro, detiene el observador del DOM, vacía las cachés de recursos (las cargas siguientes vuelven a descargar y aplicar el CSS y el JS) y la cola de eventos, y elimina los observadores de estado registrados. Conserva la configuración global y los alias de orden, y no retira los estilos ya insertados.</li>
 				</ul>
 				<p><b>Observador de estado (API avanzada)</b></p>
@@ -290,6 +296,7 @@ _components._registerStateObserver(monitorDeEstados);
 					<p><strong>Errores en el JS de los componentes:</strong> El código JS de cada componente se envuelve en un bloque <code>try/catch</code> antes de ejecutarse; por eso las declaraciones <code>let</code>, <code>const</code> y <code>class</code> de su nivel superior no son globales (<code>var</code> y <code>function</code> sí). Si lanza una excepción, la librería la marca con el ID del componente (en <code>e.name</code>, cuando el objeto lo permite) y la vuelve a lanzar, de modo que aparece en la consola del navegador; un valor que no es un objeto (p. ej. <code>throw 'texto'</code>) se convierte antes en un <code>Error</code> con ese mensaje. El envoltorio registra además cuándo empieza y cuándo termina el código, así que la carga se considera fallida siempre que el código lance cualquier cosa, incluso una excepción que no se puede marcar (un <code>Error</code> congelado, una <code>DOMException</code>), o no llegue a empezar (un error de sintaxis, o un script bloqueado por la <code>Content-Security-Policy</code> de la página). Una directiva <code>"use strict"</code> al inicio del archivo no tiene efecto, porque el código se ejecuta dentro del bloque: para el modo estricto, envuélvalo en una función propia, <code>(function(){ "use strict"; /* ... */ })();</code>.</p>
 
 					<p><strong>Listener global de errores:</strong> La librería registra un listener de <code>error</code> en <code>window</code> solo para conservar el error de sintaxis de un script de componente que no se puede analizar, de modo que el evento <code>error</code> del componente lo reciba. No detiene ni modifica ningún error e ignora el resto.</p>
+							<p><strong>Política de seguridad de contenido (CSP):</strong> El CSS y el JS de los componentes se descargan y se insertan en la página, así que una CSP debe incluir, como mínimo, <code>script-src 'self' blob:; style-src 'self' 'unsafe-inline'</code> y, en <code>connect-src</code> (o <code>default-src</code>), los orígenes de los componentes: <code>'self'</code> si están en el mismo sitio. Si se bloquea el CSS, el componente se carga sin estilos; si se bloquea el JS, el componente falla.</p>
 
 					<p><strong>Contingencia y traspaso de eventos:</strong> Si falla el JS de un componente que tiene contingencia (<code>fallback</code>), la librería retira del registro la instancia fallida y crea la de contingencia con el mismo ID. Los eventos en cola y los listeners de la instancia original se transfieren a la nueva, salvo los de <code>ready</code> y <code>error</code>: esos se quedan en la original, que los emite al terminar la contingencia (<code>ready</code> recibe <code>{ replacedBy: instanciaDeContingencia }</code>). Desde ese momento, <code>_components.get(id)</code> devuelve la nueva instancia, y la referencia anterior ya no admite <code>on()</code>, <code>once()</code>, <code>off()</code> ni <code>emit()</code> (emite un aviso).</p>
 

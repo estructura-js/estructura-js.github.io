@@ -88,6 +88,8 @@ code, pre, kbd, samp { font-variant-ligatures: none; font-feature-settings: "lig
 pre, code { tab-size: 4; -moz-tab-size: 4; }
 /* Inline code must not break the line height or force a block */
 p code, li code, span code, h3 code, h4 code { display: inline; overflow-wrap: anywhere; }
+/* An address or a file name wider than a small screen breaks instead of overflowing */
+p a, li a { overflow-wrap: break-word; }
 
 /* Skip link (injected by Docs.js; hidden until focused) */
 .docs-skip {
@@ -124,6 +126,5 @@ p code, li code, span code, h3 code, h4 code { display: inline; overflow-wrap: a
   .docs-progress, .docs-top, .docs-tablist, .site-install button { display: none !important; }
   .docs-tabpanel[hidden] { display: block !important; }
   .docs-shell { background: #fff; }
-  .card { box-shadow: none; }
   .entirely.collapsed { display: block !important; opacity: 1 !important; transform: none !important; }
 }

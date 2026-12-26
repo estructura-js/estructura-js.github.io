@@ -1,5 +1,6 @@
 /*
-Estructura / Routing extension
+Estructura / Routing extension v1.24.0
+Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
 This program is free software: you can redistribute it and/or modify
@@ -39,6 +40,15 @@ For commercial licensing, please visit one of the following:
   var _e = root._e;
   if (typeof _e !== 'function') {
     throw new Error('_routing: load the Estructura core first as a global ("_e"): UMD <script>, or assign globalThis._e = _e after importing it.');
+  }
+
+  // Loaded again with the same core (a repeated <script>, two bundles that share it): the first load stays as it is.
+  // This one would give the same instance another internal state, without what is already registered in the first.
+  if (_e.instance('routing').config.locked) {
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('_routing: this extension was already loaded. The second load was ignored.');
+    }
+    return _e.instance('routing');
   }
 
   // _e.instance(name) returns this same instance to any script. The options the extension relies on are set again
@@ -93,6 +103,7 @@ For commercial licensing, please visit one of the following:
       core_config(options);
       return instance;
     };
+    instance.config.locked = true;
   }
 
   var
@@ -103,12 +114,21 @@ For commercial licensing, please visit one of the following:
 
   _lock_options(_routing, 'routing', { args: 'array', handlers: 'hidden', collision: 'general' });
 
+  // Writes an own property, also when the key is "__proto__" (names come from the URL)
+  function set_own(target, key, value) {
+    if (key === '__proto__') {
+      Object.defineProperty(target, key, { value: value, writable: true, enumerable: true, configurable: true });
+    } else {
+      target[key] = value;
+    }
+  }
+
   // Direct property copy. Note: Prototype properties of 'source'
   // are deliberately ignored for security due to the hasOwnProperty guard.
   function extend(target, source) {
     for (var key in source) {
       if (has_own_prop.call(source, key)) {
-        target[key] = source[key];
+        set_own(target, key, source[key]);
       }
     }
     return target;
@@ -123,7 +143,46 @@ For commercial licensing, please visit one of the following:
     }
   }
 
-  // Recursive deep clone compatible with ES5 and modern collections
+  // Two spellings of the same address give the same text: "/a\u00f1o" and "/a%c3%b1o" are "/a%C3%B1o". The
+  // punctuation stays as it comes, encoded or not: next to a value they are not the same (see text_regexp).
+  function normalizeEncoding(str) {
+    return str.replace(/%[0-9a-f]{2}|[^\w\-.~!$&'()*+,;=:@\/%]+/gi, function (part) {
+      if (part.charAt(0) === '%') {
+        var character = String.fromCharCode(parseInt(part.slice(1), 16));
+        return /\w/.test(character) ? character : part.toUpperCase();
+      }
+      try {
+        return encodeURIComponent(part);
+      } catch (err) {
+        return part;
+      }
+    });
+  }
+
+  // The same text also for the punctuation, that an address may have with and without encoding: "/@me" and "/%40me"
+  // are "/%40me"
+  function encode_text(str) {
+    return normalizeEncoding(str).replace(/[\-.~!$&'()*+,;=:@]/g, function (character) {
+      return '%' + character.charCodeAt(0).toString(16).toUpperCase();
+    });
+  }
+
+  // The pathname of an address, written as the text of the patterns is. A segment that cannot be decoded (a stray
+  // "%") is left as it comes: normalizing it could join two of its pieces into a sequence that was not there.
+  function normalize_address(pathname) {
+    var segments = pathname.split('/');
+    for (var i = 0; i < segments.length; i++) {
+      try {
+        decodeURIComponent(segments[i]);
+        segments[i] = normalizeEncoding(segments[i]);
+      } catch (err) {
+        // Malformed: compared and captured without decoding
+      }
+    }
+    return segments.join('/');
+  }
+
+  // Recursive deep clone for states that "structuredClone" cannot copy whole, or without it
   function deepClone(obj, cache) {
     if (typeof structuredClone === 'function' && !cache) {
       try {
@@ -151,8 +210,7 @@ For commercial licensing, please visit one of the following:
       if (obj.multiline) flags += 'm';
       if (obj.unicode) flags += 'u';
       if (obj.sticky) flags += 'y';
-      // 'dotAll' (s) and 'hasIndices' (d) are omitted to guarantee strict compatibility
-      return new RegExp(obj.source, flags);
+      return new RegExp(obj.source, typeof obj.flags === 'string' ? obj.flags : flags);
     }
 
     cache = cache || new Map();
@@ -192,50 +250,117 @@ For commercial licensing, please visit one of the following:
       );
     }
 
+    // Other built-in objects (File, Blob, Error...) lose their type if copied key by key
+    if (!Array.isArray(obj) && Object.prototype.toString.call(obj) !== '[object Object]') {
+      var copy = obj;
+      try {
+        copy = structuredClone(obj);
+      } catch (err) {
+        // Not available, or not serializable: kept by reference
+      }
+      cache.set(obj, copy);
+      return copy;
+    }
+
     var clone = Array.isArray(obj) ? [] : {};
     cache.set(obj, clone);
 
     for (var key in obj) {
       if (has_own_prop.call(obj, key)) {
-        clone[key] = deepClone(obj[key], cache);
+        set_own(clone, key, deepClone(obj[key], cache));
       }
     }
     return clone;
   }
 
-  // A trailing slash does not change a pattern: "/blog/" and "/blog" are the same route
+  // A trailing slash does not change a pattern: "/blog/" and "/blog" are the same route. Neither does a missing
+  // leading one, except before a wildcard ("*", "*.html").
   function normalizePattern(path) {
+    if (path.charAt(0) !== '/' && path.charAt(0) !== '*') path = '/' + path;
     return (path !== '/' && path.charAt(path.length - 1) === '/') ? path.slice(0, -1) : path;
+  }
+
+  // The parts of a pattern, in a prioritized order of alternatives:
+  // 1. Parameters (required or optional with a single leading slash '?'). Their names may have non-ASCII letters.
+  // 2. Wildcards '*'
+  // 3. Text: everything else, including '/', a '?' that does not follow a parameter and a ':' without a name
+  var PATTERN_PARTS = /(\/)?:([\w\u00c0-\u1fff\u2c00-\uffff]+)(\?)?|(\*)|([^:*\/]+|[:\/])/g;
+
+  // The pattern with its text encoded. Two spellings of a route ("/a\u00f1o" and "/a%C3%B1o") have the same key:
+  // registering or removing either of them is registering or removing the same route.
+  function pattern_key(path) {
+    return normalizePattern(path).replace(PATTERN_PARTS, function (part, slash, name, optional, wildcard, text) {
+      return text ? encode_text(text) : part;
+    });
+  }
+
+  // The regular expression of the text of a pattern. The punctuation of an address matches with and without encoding
+  // ("/@me" and "/%40me"), except in a segment with values: there, what comes encoded belongs to a value, and
+  // "/:from,:to" reads "/a,b%2C%20c" as "a" and "b, c". Encoded in the pattern itself, it matches in both ways.
+  function text_regexp(text, has_values) {
+    return (has_values ? normalizeEncoding(text) : encode_text(text)).replace(/%(2[146-9A-E]|3[ABD]|40|7E)|[^\w%]/g, function (part, code) {
+      return code ? '(?:' + part + '|\\' + String.fromCharCode(parseInt(code, 16)) + ')' : '\\' + part;
+    });
+  }
+
+  // The regular expression of a value: any text of its segment. "separator" is the text between it and the previous
+  // value of the segment, if there is one. The first value takes as much as it can ("/:a-:b" reads "/1-2-3" as "1-2"
+  // and "3"), so the second one never has the separator, except at its end. Saying so in the expression does not
+  // change what it matches, but without it, three values in a segment take a time that grows with the cube of the
+  // length of an address that does not match: a link of a few thousand characters would freeze the page.
+  function value_regexp(separator) {
+    if (!separator) return '[^/]+';
+    if (!separator.length) return '[^/]';
+    return '[^/](?:(?!' + separator.regexp + ')[^/])*(?:(?=' + separator.regexp + ')[^/]{1,' + separator.length + '})?';
   }
 
   // Routing regular expression generation
   function parseRoute(path) {
     var
       keys = [],
-      sanitized_path = normalizePattern(path);
+      sanitized_path = normalizePattern(path),
+      // What there is after the last value of the segment (see value_regexp), or null if it has none yet
+      separator = null;
 
-    // The path is analyzed using a prioritized order of alternatives:
-    // 1. Parameters (required or optional with a single leading slash '?')
-    // 2. Strict escaping of special characters (including '/' for proper anchoring, and a '?' that does not follow a parameter)
-    // 3. Wildcards '*'
+    // Parameters and wildcards become groups, and the text is compared as it is
     var regex_str = sanitized_path.replace(
-      /(\/)?:(\w+)(\?)?|([.+?\/\\^${}()[\]|])|(\*)/g,
-      function (_, slash, name, optional, special, wildcard) {
+      PATTERN_PARTS,
+      function (part, slash, name, optional, wildcard, text, offset) {
+        if (text) {
+          var
+            segment = sanitized_path.slice(sanitized_path.lastIndexOf('/', offset) + 1).split('/')[0],
+            regexp = text_regexp(text, segment.search(PARAMETERS) !== -1 || segment.indexOf('*') !== -1);
+          if (text === '/') {
+            separator = null;
+          } else if (separator) {
+            separator = { regexp: separator.regexp + regexp, length: separator.length + normalizeEncoding(text).length };
+          }
+          return regexp;
+        }
+
+        if (slash) separator = null;
+        var value = value_regexp(separator);
+        separator = { regexp: '', length: 0 };
         if (wildcard) {
           keys.push('wildcard');
           return '(.*)';
         }
-        if (name) {
-          keys.push(name);
-          if (optional) {
-            // The (?=\/|$) lookahead ensures that the preceding literal segment is delimited before the optional parameter.
-            // The "\/$" alternative consumes the slash of the root, so "/:lang?" also matches "/".
-            return '(?=\\/|$)(?:\\/([^/]+)|\\/$)?';
-          }
-          // Preserves the preceding slash of the required parameter if present
-          return (slash || '') + '([^/]+)';
+        keys.push(name);
+        if (optional && !slash) {
+          // After text in the same segment: "/v-:n?" matches "/v-" and "/v-3"
+          return '(' + value + ')?';
         }
-        return '\\' + special;
+        if (optional && /[^\/*:]/.test(sanitized_path.charAt(offset + part.length))) {
+          // Before text in the same segment, only the value is optional too: "/:n?-end" matches "/-end" and "/a-end"
+          return '\\/(' + value + ')?';
+        }
+        if (optional) {
+          // The (?=\/|$) lookahead ensures that the preceding literal segment is delimited before the optional parameter.
+          // The "\/$" alternative consumes the slash of the root, so "/:lang?" also matches "/".
+          return '(?=\\/|$)(?:\\/(' + value + ')|\\/$)?';
+        }
+        // Preserves the preceding slash of the required parameter if present
+        return (slash || '') + '(' + value + ')';
       }
     );
 
@@ -246,9 +371,12 @@ For commercial licensing, please visit one of the following:
   }
 
   // Routes punctuation: static 100, required parameter 10, optional parameter 5, wildcard 1.
+  // Between static and parameter, the segments that mix them with text: the more text, the higher.
   // A missing segment counts as 6 when comparing: above an optional parameter, so "/blog" goes before
   // "/blog/:category?", while "/:lang?" still goes before the global "*".
-  var SCORE_MISSING_SEGMENT = 6;
+  var
+    SCORE_MISSING_SEGMENT = 6,
+    PARAMETERS = /:[\w\u00c0-\u1fff\u2c00-\uffff]+\??/g;
 
   function getSpecificityScore(pattern) {
     if (pattern === '*') return [1];
@@ -256,22 +384,30 @@ For commercial licensing, please visit one of the following:
       parts = pattern.split('/'),
       score = [];
     for (var j = 0; j < parts.length; j++) {
-      var part = parts[j];
-      if (part === '') continue;
-      if (part.indexOf(':') === 0) {
-        // An optional parameter ranks above a wildcard but below a missing segment (see SCORE_MISSING_SEGMENT)
-        score.push(part.charAt(part.length - 1) === '?' ? 5 : 10);
-      } else if (part === '*') {
-        score.push(1);
-      } else {
-        score.push(100);
-      }
+      if (parts[j] !== '') score.push(getSegmentScore(parts[j]));
     }
     // The root "/" is a static route: it must rank above the global "*"
     return score.length ? score : [100];
   }
 
-  // ES5-compatible microtask implementation (preventing memory leaks)
+  function getSegmentScore(part) {
+    var
+      text = part.replace(PARAMETERS, '').replace(/\*/g, '').length,
+      has_wildcard = part.indexOf('*') !== -1,
+      has_parameter = part.search(PARAMETERS) !== -1,
+      is_optional = has_parameter && part.charAt(part.length - 1) === '?';
+
+    if (!has_wildcard && !has_parameter) return 100;
+    if (text) {
+      if (has_wildcard) return 20;
+      return is_optional ? 30 + Math.min(text, 19) : 50 + Math.min(text, 49);
+    }
+    if (!has_parameter) return 1;
+    // An optional parameter ranks above a wildcard but below a missing segment (see SCORE_MISSING_SEGMENT)
+    return is_optional ? 5 : 10;
+  }
+
+  // Microtask, also where "queueMicrotask" is missing (the observer is disconnected to release its node)
   var defer = typeof queueMicrotask === 'function' ? queueMicrotask : (function () {
     if (typeof MutationObserver === 'function') {
       return function (fn) {
@@ -287,11 +423,49 @@ For commercial licensing, please visit one of the following:
     return function (fn) { setTimeout(fn, 0); };
   })();
 
-  // Context Constructor
-  function Context(path, state, basepath) {
+  function location_address() {
+    return window.location.pathname + window.location.search + window.location.hash;
+  }
+
+  function without_hash(address) {
+    return address.split('#')[0];
+  }
+
+  // A base as it appears in an address (encoded and without its trailing slash); '' if there is none
+  function base_prefix(base) {
+    var prefix = base ? new URL(base, 'http://localhost').pathname : '';
+    return prefix.charAt(prefix.length - 1) === '/' ? prefix.slice(0, -1) : prefix;
+  }
+
+  // The part of a pathname that follows a base, or null if the pathname is not under it. Compares whole
+  // segments: '/app' must not match '/application'.
+  function strip_base(pathname, base) {
+    var prefix = base_prefix(base);
+    if (!prefix) return pathname;
+
     var
+      length = prefix.split('/').length,
+      segments = pathname.split('/');
+    if (encode_text(segments.slice(0, length).join('/')) !== encode_text(prefix)) return null;
+    return '/' + segments.slice(length).join('/');
+  }
+
+  // With one leading slash and without the trailing one, for strict '$' matching. An opaque path ("mailto:a@b") has no
+  // slash, and after the base there can be more than one ("/app//host"), that an application would write in a link as
+  // a host.
+  function trim_slashes(path) {
+    path = '/' + path.replace(/^[\/\\]+/, '');
+    return path !== '/' && path.charAt(path.length - 1) === '/' ? path.slice(0, -1) : path;
+  }
+
+  // Context Constructor. "page_path" is given with the address of the page: its path without the base (see
+  // get_page_path). That address is complete, so the base is never prepended, and its state is the one of an entry of
+  // the history, not one that the caller has written.
+  function Context(path, state, page_path) {
+    var
+      is_address = page_path !== undefined,
       location_origin = has_window && window.location.origin,
-      // Opaque origins ("null": file://, sandboxed iframes) are not valid base URLs; only pathname, search and hash are read
+      // "null" (file:// in some browsers, an <iframe> with "srcdoc") is not a valid base URL; only pathname, search and hash are read
       origin = (location_origin && location_origin !== 'null') ? location_origin : 'http://localhost',
       resolved_path = path;
 
@@ -302,47 +476,24 @@ For commercial licensing, please visit one of the following:
     // Tabs and line breaks go first, because the URL parser drops them ("/\t/host").
     resolved_path = resolved_path.replace(/[\t\n\r]/g, '').replace(/^[\/\\]{2,}/, '/');
 
-    /*
-    Previous (without double slash guards):
-    if (resolved_path.indexOf('/') === 0 && basepath) {
-        var has_base_path = resolved_path === basepath || resolved_path.indexOf(basepath + '/') === 0;
-        if (!has_base_path) {
-            resolved_path = basepath + resolved_path;
-        }
-    }
-    */
+    var
+      url = new URL(resolved_path, origin),
+      // Dot segments can leave a "//" at the start again ("/.//host"), and written to the history it would be a host
+      pathname = url.pathname.replace(/^[\/\\]{2,}/, '/'),
+      clean_path = is_address ? page_path : strip_base(pathname, basepath);
 
-    // The following IF was added in order to avoid double slash
-    if (resolved_path.indexOf('/') === 0 && basepath) {
-      var
-        basepath_with_slash = basepath.charAt(basepath.length - 1) === '/' ? basepath : basepath + '/',
-        has_base_path = resolved_path === basepath || resolved_path.indexOf(basepath_with_slash) === 0;
-
-      if (!has_base_path) {
-        var clean_base = basepath.charAt(basepath.length - 1) === '/' ? basepath.slice(0, -1) : basepath;
-        resolved_path = clean_base + resolved_path;
+    if (clean_path === null) {
+      clean_path = pathname;
+      // A path without a leading slash is resolved from the root of the origin, and does not take the base
+      if (resolved_path.charAt(0) === '/') {
+        pathname = base_prefix(basepath) + pathname;
       }
     }
+    this.canonicalPath = pathname + url.search + url.hash;
 
-    var url = new URL(resolved_path, origin);
-    this.canonicalPath = url.pathname + url.search + url.hash;
-
-    var clean_path = url.pathname;
-    // Only strips the base path on a segment boundary ('/app' must not match '/application')
-    if (basepath && clean_path.indexOf(basepath) === 0 && (clean_path.length === basepath.length || basepath.charAt(basepath.length - 1) === '/' || clean_path.charAt(basepath.length) === '/')) {
-      clean_path = clean_path.slice(basepath.length);
-    }
-    if (clean_path.charAt(0) !== '/') {
-      clean_path = '/' + clean_path;
-    }
-
-    // Consistently remove the trailing slash for strict '$' matching
-    if (clean_path !== '/' && clean_path.charAt(clean_path.length - 1) === '/') {
-      clean_path = clean_path.slice(0, -1);
-    }
-
+    clean_path = trim_slashes(clean_path);
     this.path = clean_path + url.search + url.hash;
-    this.pathname = clean_path || '/';
+    this.pathname = clean_path;
     this.querystring = url.search.slice(1);
 
     var raw_state = deepClone(state);
@@ -351,10 +502,12 @@ For commercial licensing, please visit one of the following:
       raw_state = {};
     }
 
-    if (raw_state.path && raw_state.path !== this.canonicalPath) {
+    // In the state of an entry of the history they are the ones that the router stored: if another script has
+    // changed the address of the entry since, there is nothing to warn the caller about
+    if (!is_address && raw_state.path && raw_state.path !== this.canonicalPath) {
       console.warn('_routing: Router is overwriting state.path from "' + raw_state.path + '" to "' + this.canonicalPath + '"');
     }
-    if (raw_state.cleanPath && raw_state.cleanPath !== this.path) {
+    if (!is_address && raw_state.cleanPath && raw_state.cleanPath !== this.path) {
       console.warn('_routing: Router is overwriting state.cleanPath from "' + raw_state.cleanPath + '" to "' + this.path + '"');
     }
 
@@ -382,20 +535,77 @@ For commercial licensing, please visit one of the following:
           raw_value = separator === -1 ? undefined : pairs[i].slice(separator + 1),
           key = safeDecode(raw_key.replace(/\+/g, ' ')),
           value = raw_value !== undefined ? safeDecode(raw_value.replace(/\+/g, ' ')) : '';
-        if (key) {
-          if (this.query[key] !== undefined) {
-            this.query[key] = [].concat(this.query[key], value);
-          } else {
-            this.query[key] = value;
-          }
+        if (!key) continue;
+        if (!has_own_prop.call(this.query, key)) {
+          set_own(this.query, key, value);
+        } else if (Array.isArray(this.query[key])) {
+          this.query[key].push(value);
+        } else {
+          set_own(this.query, key, [this.query[key], value]);
         }
       }
     }
   }
 
+  // The browser fires "popstate" when the user goes back or forward, and also when it changes only the fragment
+  // without the router (an excluded anchor, location.hash = '...'). In the second case the view of the page is still
+  // the one of the address, and running its routes would paint it again, losing what the user had typed in it. The
+  // same goes for going back from that change, or forward to it. The Navigation API tells which case it is: each
+  // entry of the history has a view, any object, and the entries of those changes share the one that was on the page.
+  // Without that API, only the click on an anchor is sure (see clickHandler): in the other cases the routes run.
+
+  // The entry where the page is, or null in the browsers without that API (and in the pages where it has no entries,
+  // as in an <iframe> with "sandbox")
+  function current_entry() {
+    return (navigation && navigation.currentEntry) || null;
+  }
+
+  // There is another view on the page: the routes run, or the application writes an address to paint it by itself
+  function set_view() {
+    var entry = current_entry();
+    if (entry) entry_views.set(entry, {});
+    last_change = null;
+    clicked_link = null;
+  }
+
+  // Before "popstate", and also when the router or another script writes to the history: an entry that is added has
+  // another view, and one that is replaced keeps its own, unless the page is another one
+  function onEntryChange(e) {
+    var type = e.navigationType, entry = current_entry();
+    // Without a type, only the state of that API has changed
+    if (!type) return;
+    if (type === 'push') entry_views.set(entry, {});
+    if (type === 'replace') {
+      entry_views.set(entry, without_hash(e.from.url) === without_hash(entry.url) ? entry_views.get(e.from) : {});
+    }
+    if (type !== 'traverse' && last_change && last_change.type === 'traverse') {
+      // Written by another listener of the "popstate" that the router is about to receive
+      last_change.entry = entry;
+      return;
+    }
+    last_change = { type: type, from: e.from, entry: entry };
+  }
+
+  // Whether the view of the address where the page has arrived is already on it. In doubt, it is not: running the
+  // routes again is better than leaving the view of another address.
+  function is_same_view(e) {
+    var entry = current_entry(), change = last_change, link = clicked_link, view;
+    last_change = null;
+    clicked_link = null;
+    // Another script fires the event to have the routes of the address run
+    if (e.isTrusted === false) return false;
+    if (!navigation) return !!link && e.state === null && link.href === window.location.href;
+    if (!change || change.entry !== entry) return false;
+    view = entry_views.get(change.from);
+    // Only a change of fragment fires the event after adding or replacing an entry
+    if (change.type !== 'traverse') entry_views.set(entry, view);
+    return !!view && entry_views.get(entry) === view;
+  }
+
   // The History API only stores serializable states. If the state holds functions or DOM nodes,
   // the URL is still written (with only the path data as state) and a warning explains why.
   function writeHistory(method, ctx) {
+    var previous = location_address();
     try {
       window.history[method](ctx.state, document.title, ctx.canonicalPath);
     } catch (err) {
@@ -403,6 +613,18 @@ For commercial licensing, please visit one of the following:
       console.warn('_routing: state is not serializable for the History API (' + err.message + '). The history entry keeps only "path" and "cleanPath"; ctx.state remains available to the handlers.');
       window.history[method]({ path: ctx.state.path, cleanPath: ctx.state.cleanPath }, document.title, ctx.canonicalPath);
     }
+    // Saving the state of the current address does not change its view. An entry that is added has always another one
+    // (see onEntryChange).
+    if (ctx.canonicalPath !== previous) set_view();
+    remember_path(ctx.pathname);
+  }
+
+  // The page has an address of the router, with that path. The history of a tab has 50 entries, or 100 in some browsers.
+  function remember_path(path) {
+    var pathname = window.location.pathname;
+    page_paths.delete(pathname);
+    page_paths.set(pathname, path);
+    if (page_paths.size > 100) page_paths.delete(page_paths.keys().next().value);
   }
 
   Context.prototype.pushState = function () {
@@ -421,10 +643,32 @@ For commercial licensing, please visit one of the following:
   var
     routes = new Map(),
     basepath = '',
+    // The base that there was when the router started
+    start_base = '',
     running = false,
-    error_listeners = [];
+    error_listeners = [],
+    // Path without the base of the last addresses of the router, by their pathname. The base does not explain them
+    // all: it may change, and a path without a leading slash does not take it.
+    page_paths = new Map(),
+    // Navigation API of the browser, while the router listens to "popstate" (see current_entry)
+    navigation = null,
+    // View of each entry of the history
+    entry_views = typeof WeakMap === 'function' ? new WeakMap() : null,
+    // Last change of entry that the browser has reported: its type, the entry it left and the one it arrived at
+    last_change = null,
+    // Without that API: the link that has just been clicked
+    clicked_link = null,
+    // Grows with each navigation, to know which one is the current
+    navigation_id = 0,
+    // Destinations of the chain of redirects in course, and redirects applied in the task, to stop a cycle
+    redirect_chain = [],
+    redirects_in_task = 0,
+    is_chain_reset_pending = false,
+    // Changes when a cycle is stopped, to discard the redirects that were pending
+    redirect_round = 0,
+    MAX_REDIRECTS = 20,
+    MAX_REDIRECTS_IN_TASK = 1000;
 
-  // Strict ES5-compatible router signature
   var router = {};
 
   // Returns a shallow copy to prevent direct modifications of the internal reference
@@ -455,97 +699,134 @@ For commercial licensing, please visit one of the following:
         throw e;
       }
     }
-    var parsed = parseRoute(path);
-    routes.set(normalizePattern(path), {
+    var
+      parsed = parseRoute(path),
+      key = pattern_key(path);
+    routes.set(key, {
+      // To know later whether the route is still the registered one
+      key: key,
       // The pattern as registered, for ctx.routePath
       pattern: path,
       regexp: parsed.regexp,
       keys: parsed.keys,
       callbacks: callbacks,
-      score: getSpecificityScore(path)
+      score: getSpecificityScore(normalizePattern(path))
     });
   }
 
-  // Synchronous sequential middleware dispatch. Execution is synchronous
-  // unless the consumer manually defers calling 'next()'.
-  function dispatch(ctx, callback) {
+  // Routes whose pattern matches the context, from the most specific to the least
+  function find_matches(ctx) {
     var
       matches = [],
-      iterator = routes.entries(),
-      entry;
-    while (!(entry = iterator.next()).done) {
+      pathname = normalize_address(ctx.pathname);
+
+    routes.forEach(function (route) {
+      var m = route.regexp.exec(pathname);
+      if (!m) return;
+
       var
-        pattern = entry.value[0],
-        route = entry.value[1],
-        m = route.regexp.exec(ctx.pathname);
-
-      if (m) {
-        var params = {};
-        for (var i = 0; i < route.keys.length; i++) {
-          var val = m[i + 1];
-          params[route.keys[i]] = val ? safeDecode(val) : val;
-        }
-        matches.push({
-          callbacks: route.callbacks,
-          params: params,
-          pattern: route.pattern,
-          score: route.score
-        });
+        params = {},
+        wildcards = [];
+      for (var i = 0; i < route.keys.length; i++) {
+        var val = m[i + 1];
+        val = val ? safeDecode(val) : val;
+        set_own(params, route.keys[i], val);
+        if (route.keys[i] === 'wildcard') wildcards.push(val);
       }
-    }
+      // "wildcard" holds the last one
+      if (wildcards.length > 1) params.wildcards = wildcards;
 
-    matches.sort(function (a, b) {
-      var len = Math.max(a.score.length, b.score.length);
+      matches.push({
+        route: route,
+        // A copy: callbacks may be removed while they run
+        callbacks: route.callbacks.slice(),
+        params: params
+      });
+    });
+
+    return matches.sort(function (a, b) {
+      var
+        score_list_a = a.route.score,
+        score_list_b = b.route.score,
+        len = Math.max(score_list_a.length, score_list_b.length);
       for (var i = 0; i < len; i++) {
         var
-          score_a = a.score[i] !== undefined ? a.score[i] : SCORE_MISSING_SEGMENT,
-          score_b = b.score[i] !== undefined ? b.score[i] : SCORE_MISSING_SEGMENT;
+          score_a = score_list_a[i] !== undefined ? score_list_a[i] : SCORE_MISSING_SEGMENT,
+          score_b = score_list_b[i] !== undefined ? score_list_b[i] : SCORE_MISSING_SEGMENT;
         if (score_a !== score_b) {
           return score_b - score_a;
         }
       }
       return 0;
     });
+  }
 
+  // Synchronous sequential middleware dispatch. Execution is synchronous
+  // unless the consumer manually defers calling 'next()'.
+  function dispatch(ctx, matches) {
     var
+      id = ++navigation_id,
       current_match_index = 0,
-      current_callback_index = 0;
+      current_callback_index = 0,
+      // Error thrown by an "onError" listener: it goes through the callbacks that called next() without being notified again
+      escaped = null;
+
+    set_view();
+    matches = matches || find_matches(ctx);
 
     function next() {
-      if (current_match_index >= matches.length) {
-        if (callback) callback();
-        return;
-      }
+      // A later navigation has replaced this one: its callbacks would paint over the current view
+      if (id !== navigation_id) return;
+      if (current_match_index >= matches.length) return;
 
-      var
-        match = matches[current_match_index],
-        callbacks = match.callbacks;
+      var match = matches[current_match_index];
 
-      if (current_callback_index >= callbacks.length) {
+      if (current_callback_index >= match.callbacks.length) {
         current_match_index++;
         current_callback_index = 0;
         next();
         return;
       }
 
-      var fn = callbacks[current_callback_index++];
+      var fn = match.callbacks[current_callback_index++];
+      if (routes.get(match.route.key) !== match.route || match.route.callbacks.indexOf(fn) === -1) {
+        // The callback, or its whole route, was removed (or registered again) by a previous callback
+        next();
+        return;
+      }
       ctx.params = match.params;
-      ctx.routePath = match.pattern;
+      ctx.routePath = match.route.pattern;
 
       try {
         fn(ctx, next);
       } catch (err) {
-        if (error_listeners.length > 0) {
-          for (var k = 0; k < error_listeners.length; k++) {
-            error_listeners[k](err, ctx);
+        if (!error_listeners.length || (escaped && escaped.error === err)) throw err;
+
+        var listeners = error_listeners.slice();
+        try {
+          for (var k = 0; k < listeners.length; k++) {
+            listeners[k](err, ctx);
           }
-        } else {
-          throw err;
+        } catch (listener_err) {
+          escaped = { error: listener_err };
+          throw listener_err;
         }
       }
     }
 
     next();
+  }
+
+  // First <a> of the event path. The path reaches the links inside an open ShadowRoot, where "target" is its host.
+  function event_link(e) {
+    var path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+    if (!path.length) {
+      for (var node = e.target; node; node = node.parentNode) path.push(node);
+    }
+    for (var i = 0; i < path.length; i++) {
+      if (path[i].nodeName && String(path[i].nodeName).toUpperCase() === 'A') return path[i];
+    }
+    return null;
   }
 
   function clickHandler(e) {
@@ -554,11 +835,17 @@ For commercial licensing, please visit one of the following:
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (e.defaultPrevented) return;
 
-    var el = e.target;
-    while (el && el.nodeName.toUpperCase() !== 'A') {
-      el = el.parentNode;
+    var el = event_link(e);
+    if (!el) return;
+
+    // The browser follows the link, unless the router does it below. An anchor changes only the fragment, whatever the
+    // page has done with its history before, and "popstate" comes next.
+    if (!navigation) {
+      var link = clicked_link = { href: el.href };
+      setTimeout(function () {
+        if (clicked_link === link) clicked_link = null;
+      }, 500);
     }
-    if (!el || el.nodeName.toUpperCase() !== 'A') return;
 
     if (el.hasAttribute('download') || el.getAttribute('rel') === 'external' || el.hasAttribute('data-e-routing-excluded')) return;
 
@@ -582,42 +869,77 @@ For commercial licensing, please visit one of the following:
     if (target_url.protocol !== 'http:' && target_url.protocol !== 'https:') return;
     if (target_url.origin !== window.location.origin) return;
 
+    // Without a matching route (not even "*") the browser follows the link: it may be a file or another page
+    var
+      ctx = new Context(target_url.pathname + target_url.search + target_url.hash),
+      matches = find_matches(ctx);
+    if (!matches.length) return;
+
     e.preventDefault();
-    router.show(target_url.pathname + target_url.search + target_url.hash);
+    // Like the browser, a link to the current address does not add an entry
+    if (ctx.canonicalPath === location_address()) {
+      ctx.save();
+    } else {
+      ctx.pushState();
+    }
+    dispatch(ctx, matches);
   }
 
   function onPopState(e) {
+    if (!is_same_view(e)) dispatch_page(e.state);
+  }
+
+  // The path of the page without the base, or null if its address does not belong to the router: it is not under the
+  // base, and the router has not been there with another one. An entry that it wrote has the path of then in its state.
+  // When the router starts, the base is the one that the page has just set for its address, whatever it was before: the
+  // page may set a longer one while the routes run, and it does it again each time that it is loaded. That is also why
+  // the base of the start counts for an address that the router does not know: it may have been there before the page
+  // was loaded again, and the entries that it did not write (the first one, the ones of the anchors) do not tell it.
+  function get_page_path(is_start) {
     var
-      state = e.state,
-      path;
-    if (state && typeof state === 'object') {
-      path = typeof state.cleanPath === 'string' ? state.cleanPath : state.path;
+      pathname = window.location.pathname,
+      state = has_history ? window.history.state : null,
+      is_own = !!state && typeof state === 'object' && state.path === location_address() && typeof state.cleanPath === 'string',
+      known = is_own ? state.cleanPath.split(/[?#]/)[0] : page_paths.get(pathname),
+      path = strip_base(pathname, basepath);
+
+    if (path === null && known === undefined) path = strip_base(pathname, start_base);
+    if (path !== null) path = trim_slashes(path);
+    // If they differ, the base has changed: the shortest path is the one of the base that takes more of the address
+    return known !== undefined && (path === null || (!is_start && known.length < path.length)) ? known : path;
+  }
+
+  // Runs the routes of the address of the page
+  function dispatch_page(state, is_start) {
+    var path = get_page_path(is_start);
+    if (path === null) {
+      // Nothing runs, but the page has left the navigation that was the current one
+      set_view();
+      navigation_id++;
+      return;
     }
-    // Entries written by other scripts (without a string "cleanPath" or "path") dispatch the current URL
-    if (typeof path !== 'string') {
-      path = window.location.pathname + window.location.search + window.location.hash;
-    }
-    router.replace(path, state, true, false);
+    remember_path(path);
+    dispatch(new Context(location_address(), state, path));
   }
 
   router.base = function (path) {
-    if (path && typeof path !== 'string') {
-      console.error('_routing: "base" path is "' + _e.type(path).join(', ') + '" not a String:', path);
+    if (arguments.length === 0) return basepath;
+
+    if (path === undefined || path === null) path = '';
+    if (typeof path !== 'string') {
+      console.error('_routing: "base" path is "' + _routing.type(path).join(', ') + '" not a String:', path);
       return basepath;
     }
 
-    if (arguments.length === 0) return basepath;
-
-    basepath = path;
-    // The following IF was added in order to avoid double slash
-    if (basepath && basepath !== '/' && basepath.charAt(basepath.length - 1) === '/') {
-      basepath = basepath.slice(0, -1);
-    }
+    // Always with a leading slash and without the trailing one
+    if (path && path.charAt(0) !== '/') path = '/' + path;
+    basepath = path.length > 1 ? path.replace(/\/+$/, '') || '/' : path;
   };
 
   router.start = function (options) {
     if (running) return true;
     running = true;
+    start_base = basepath;
 
     var opts = options || {};
 
@@ -626,11 +948,20 @@ For commercial licensing, please visit one of the following:
     }
     if (has_window && opts.popstate !== false) {
       window.addEventListener('popstate', onPopState, false);
+      // An element with id="navigation" is also "window.navigation" where the API is missing
+      if (window.navigation && window.navigation.currentEntry && typeof window.navigation.addEventListener === 'function') {
+        navigation = window.navigation;
+        navigation.addEventListener('currententrychange', onEntryChange);
+      }
     }
 
-    if (opts.dispatch !== false && has_window) {
-      var initial_path = window.location.pathname + window.location.search + window.location.hash;
-      router.replace(initial_path, null, true, false);
+    if (has_window) {
+      if (opts.dispatch !== false) {
+        dispatch_page(null, true);
+      } else {
+        // The view of the page is taken for the one of its address
+        set_view();
+      }
     }
 
     return false;
@@ -642,13 +973,19 @@ For commercial licensing, please visit one of the following:
     if (has_window) {
       window.removeEventListener('click', clickHandler, false);
       window.removeEventListener('popstate', onPopState, false);
+      if (navigation) {
+        navigation.removeEventListener('currententrychange', onEntryChange);
+        navigation = null;
+      }
     }
 
     return true;
   };
 
+  // Without running the routes, the navigation in course goes on: a callback may adjust its address (remove a
+  // parameter, add the name of what it has loaded) and call next() later
   router.show = function (path, state, dispatchRoute, push) {
-    var ctx = new Context(path, state, basepath);
+    var ctx = new Context(path, state);
     if (push !== false) {
       ctx.pushState();
     }
@@ -659,7 +996,7 @@ For commercial licensing, please visit one of the following:
   };
 
   router.replace = function (path, state, dispatchRoute, replace) {
-    var ctx = new Context(path, state, basepath);
+    var ctx = new Context(path, state);
     if (replace !== false) {
       ctx.save();
     }
@@ -669,17 +1006,46 @@ For commercial licensing, please visit one of the following:
     return ctx;
   };
 
+  // Applies a redirect once the current callback ends. Two routes that redirect to each other would chain
+  // microtasks forever and freeze the page, so the length of a chain is limited. A redirect continues the chain
+  // in course when it is requested (the redirects already applied in the task), and a chain ends with its task.
+  // If each turn of a cycle requests two redirects, the chains double at each step: their total is limited too.
+  function schedule_redirect(to) {
+    var
+      chain = redirect_chain.concat(to),
+      round = redirect_round;
+    defer(function () {
+      if (round !== redirect_round) return;
+
+      var is_long = chain.length > MAX_REDIRECTS;
+      if (is_long || ++redirects_in_task > MAX_REDIRECTS_IN_TASK) {
+        redirect_round++;
+        redirect_chain = [];
+        redirects_in_task = 0;
+        var paths = chain.filter(function (path, i) { return chain.indexOf(path) === i; });
+        throw new Error('_routing: more than ' + (is_long ? MAX_REDIRECTS + ' consecutive redirects' : MAX_REDIRECTS_IN_TASK + ' redirects in the same task') +
+          ', stopped at "' + to + '". Paths involved: "' + paths.join('", "') + '".');
+      }
+      redirect_chain = chain;
+      if (!is_chain_reset_pending) {
+        is_chain_reset_pending = true;
+        setTimeout(function () {
+          is_chain_reset_pending = false;
+          redirect_chain = [];
+          redirects_in_task = 0;
+        }, 0);
+      }
+      router.replace(to);
+    });
+  }
+
   router.redirect = function (from, to) {
     if (typeof from === 'string' && typeof to === 'string') {
       _routing(from, function () {
-        defer(function () {
-          router.replace(to);
-        });
+        schedule_redirect(to);
       });
     } else if (typeof from === 'string' && to === undefined) {
-      defer(function () {
-        router.replace(from);
-      });
+      schedule_redirect(from);
     }
   };
 
@@ -689,10 +1055,12 @@ For commercial licensing, please visit one of the following:
       routes.clear();
       return true;
     } else if (callback === undefined) {
-      return routes.delete(normalizePattern(path));
+      return routes.delete(pattern_key(path));
     } else {
       path = normalizePattern(path);
-      var route = routes.get(path);
+      var
+        key = pattern_key(path),
+        route = routes.get(key);
       if (route) {
         var index = route.callbacks.indexOf(callback);
         if (index === -1) {
@@ -701,7 +1069,7 @@ For commercial licensing, please visit one of the following:
         } else {
           route.callbacks.splice(index, 1);
           if (route.callbacks.length === 0) {
-            routes.delete(path);
+            routes.delete(key);
           }
           return true;
         }
@@ -715,7 +1083,7 @@ For commercial licensing, please visit one of the following:
   // Main routing exposed functions
   _routing.fn(function (path) {
     var callbacks;
-    if(typeof path === 'function') {
+    if (typeof path === 'function') {
       callbacks = Array.prototype.slice.call(arguments);
       register('*', callbacks);
     }

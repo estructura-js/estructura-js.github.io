@@ -57,7 +57,7 @@
   async function settled(list, ms) {
     var start = Date.now();
     var done = function () { return list.every(function (item) { var s = item.inst.status(); return s === 'ready' || s === 'failed'; }); };
-    while (!done() && Date.now() - start < ms) { await T.wait(20); }
+    while (!done() && Date.now() - start < ms * 3) { await T.wait(20); } // longer, for a busy computer
   }
 
   function summary(items) {

@@ -11,7 +11,7 @@
         content = document.querySelector('.app-content'),
         search = document.getElementById('app-search'),
         selectedLabel = this.liveElement.textContent.replace(/^\s+|\s+$/g, ''),
-        selectedView = selected === 'configuracion' ? 'configuracion' : 'workspace',
+        selectedView = selected === 'settings' ? 'settings' : 'workspace',
         workspaceRegions = document.querySelectorAll('[data-pvsp-workspace-region]'),
         workspaceToolbar = document.querySelectorAll('[data-pvsp-workspace-toolbar]'),
         i,
@@ -88,12 +88,7 @@
     }
 
     for (i = 0; i < toggles.length; i++) {
-      if (isMobile) {
-        toggles[i].removeAttribute('data-selected');
-      }
-      else {
-        toggles[i].setAttribute('data-selected', 'no');
-      }
+      toggles[i].setAttribute('aria-expanded', isMobile ? 'false' : 'true');
     }
   }());
 }());

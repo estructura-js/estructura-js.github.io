@@ -1,5 +1,6 @@
-﻿/*
-Estructura / HTTP extension
+/*
+Estructura / HTTP extension v1.24.0
+Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
 This program is free software: you can redistribute it and/or modify
@@ -39,6 +40,15 @@ For commercial licensing, please visit one of the following:
   var _e = root._e;
   if (typeof _e !== 'function') {
     throw new Error('_http: load the Estructura core first as a global ("_e"): UMD <script>, or assign globalThis._e = _e after importing it.');
+  }
+
+  // Loaded again with the same core (a repeated <script>, two bundles that share it): the first load stays as it is.
+  // This one would give the same instance another internal state, without what is already registered in the first.
+  if (_e.instance('http').config.locked) {
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('_http: this extension was already loaded. The second load was ignored.');
+    }
+    return _e.instance('http');
   }
 
   // _e.instance(name) returns this same instance to any script. The options the extension relies on are set again
@@ -93,10 +103,11 @@ For commercial licensing, please visit one of the following:
       core_config(options);
       return instance;
     };
+    instance.config.locked = true;
   }
 
   var _http = _e.instance('http');
-  // "errors" is fixed too: Components calls _http() and expects a request that cannot start (an invalid URL) to be
+  // "errors" is fixed too: Components calls _http() and expects a call with invalid options (e.g., an empty URL) to be
   // reported to the console, not thrown; with "throw" the exception would stop _components.scan() halfway
   _lock_options(_http, 'http', { args: 'array', handlers: 'hidden', collision: 'general', errors: 'console' });
 
@@ -173,7 +184,7 @@ For commercial licensing, please visit one of the following:
     }
 
     if (typeof options.url !== 'string') {
-      throw new Error('Options.url is not an String.');
+      throw new Error('Options.url is not a String.');
     }
 
     if (options.url.length < 1) {
@@ -202,7 +213,7 @@ For commercial licensing, please visit one of the following:
       promise_reject;
 
     // Observability check: Warning when mixing callbacks
-    if (options.onReadyStateChange && (options.onSuccess || options.onError || options.onHeadersReceived)) {
+    if (options.onReadyStateChange && (options.onSuccess || options.onError || options.onHeadersReceived) && typeof console !== 'undefined') {
       console.warn('_http: "onReadyStateChange" has been defined in conjunction with granular response callbacks ("onSuccess", "onError", or "onHeadersReceived"). Ensure that conflicting executions do not occur.');
     }
 
@@ -219,13 +230,21 @@ For commercial licensing, please visit one of the following:
       return error;
     }
 
+    // Reading "responseText" throws if the caller has set another "responseType" in the XHR (see getXHR)
+    function is_text_response() {
+      return !xhr.responseType || xhr.responseType === 'text';
+    }
+
     // Raw response data captured when the request succeeds, so a later abort() or reuse of the
     // XHR does not change what then/await receive.
     var snapshot = null;
 
     function take_snapshot() {
+      var is_text = is_text_response();
       snapshot = {
-        text: xhr.responseText,
+        is_text: is_text,
+        text: is_text ? xhr.responseText : null,
+        body: is_text ? null : xhr.response,
         status: read_status(),
         content_type: xhr.getResponseHeader('Content-Type'),
         raw_headers: xhr.getAllResponseHeaders()
@@ -234,7 +253,9 @@ For commercial licensing, please visit one of the following:
 
     function response() {
       var text = snapshot.text, result = text;
-      if (has_parsed) {
+      if (!snapshot.is_text) {
+        result = snapshot.body;
+      } else if (has_parsed) {
         result = parsed;
       } else if (is_json_content_type(snapshot.content_type)) {
         try { result = parse_json(text); } catch (e) { result = text; }
@@ -319,7 +340,12 @@ For commercial licensing, please visit one of the following:
         var body, error, status = read_status();
 
         if (options.onReadyStateChange) {
-          options.onReadyStateChange(xhr.readyState, status, xhr);
+          // It is not part of the outcome: if it throws, the error goes to the console and the request goes on
+          try {
+            options.onReadyStateChange(xhr.readyState, status, xhr);
+          } catch (e) {
+            setTimeout(function () { throw e; }, 0);
+          }
         }
 
         if (xhr.readyState === 2) { // HEADERS_RECEIVED
@@ -328,8 +354,8 @@ For commercial licensing, please visit one of the following:
           }
         } else if (xhr.readyState === 4 && !settled) { // DONE
           if (status >= 200 && status < 300) {
-            body = xhr.responseText;
-            if (options.responseType === 'json') {
+            body = is_text_response() ? xhr.responseText : xhr.response;
+            if (options.responseType === 'json' && is_text_response()) {
               try {
                 parsed = parse_json(body);
                 has_parsed = true;

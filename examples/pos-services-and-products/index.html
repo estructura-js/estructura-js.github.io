@@ -19,7 +19,7 @@
 	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
 
 	<meta name="format-detection" content="telephone=no">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'self';">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/">
 
 	<meta property="og:title" content="Point of Sale for Services and Products">
 	<meta property="og:description" content="Online point of sale for services and products.">
@@ -39,19 +39,17 @@
 
 	<link rel="preload" href="../../fb.ttf" as="font" type="font/ttf" crossorigin>
 	<link rel="preload" href="../../fr.ttf" as="font" type="font/ttf" crossorigin>
-	<link rel="preload" href="../../shared/docs.tokens.css" as="style">
-	<link rel="preload" href="../../examples/shared/examples.base.css" as="style">
-	<link rel="preload" href="pos-services-and-products.css" as="style">
-	<link rel="stylesheet" href="pos-services-and-products.css">
+	<link rel="stylesheet" href="../../shared/docs.tokens.css">
+	<link rel="stylesheet" href="../../examples/shared/examples.base.css">
 	<link rel="stylesheet" href="pos-services-and-products.app.css">
 
 	<link rel="preload" href="../../estructura.umd.js" as="script">
-	<script src="../../estructura.umd.js"></script>
-	<script src="../../extensions/events/estructura.events.js"></script>
-	<script src="../../extensions/dom/estructura.dom.js"></script>
-	<script src="../../extensions/http/estructura.http.js"></script>
-	<script src="../../extensions/routing/estructura.routing.js"></script>
-	<script src="../../extensions/handlers/estructura.handlers.js"></script>
+	<script src="../../estructura.umd.js" defer></script>
+	<script src="../../extensions/events/estructura.events.js" defer></script>
+	<script src="../../extensions/dom/estructura.dom.js" defer></script>
+	<script src="../../extensions/http/estructura.http.js" defer></script>
+	<script src="../../extensions/routing/estructura.routing.js" defer></script>
+	<script src="../../extensions/handlers/estructura.handlers.js" defer></script>
 	<script src="../shared/estructura.handlers.commons.js" defer></script>
 	<script src="pos-services-and-products.app.js" defer></script>
 
@@ -91,19 +89,19 @@
 			<nav aria-label="Application sections">
 				<h2 class="app-sidebar-title">Sections</h2>
 				<ul class="app-navigation">
-					<li><a href="#productos-servicios" data-pvsp-section-link data-pvsp-section="productos-servicios" data-e-handler="selectSection" data-e-handler-id="section-productos-servicios" data-e-handler-event="click">Services and products</a></li>
-					<li><a href="#facturacion" data-pvsp-section-link data-pvsp-section="facturacion" data-e-handler="selectSection" data-e-handler-id="section-facturacion" data-e-handler-event="click" aria-current="page">Invoicing</a></li>
-					<li><a href="#ingresos" data-pvsp-section-link data-pvsp-section="ingresos" data-e-handler="selectSection" data-e-handler-id="section-ingresos" data-e-handler-event="click">Income</a></li>
-					<li><a href="#egresos" data-pvsp-section-link data-pvsp-section="egresos" data-e-handler="selectSection" data-e-handler-id="section-egresos" data-e-handler-event="click">Expenses</a></li>
-					<li><a href="#abonos" data-pvsp-section-link data-pvsp-section="abonos" data-e-handler="selectSection" data-e-handler-id="section-abonos" data-e-handler-event="click">Partial payments</a></li>
-					<li><a href="#usuarios" data-pvsp-section-link data-pvsp-section="usuarios" data-e-handler="selectSection" data-e-handler-id="section-usuarios" data-e-handler-event="click">Users</a></li>
-					<li><a href="#pagos-usuarios" data-pvsp-section-link data-pvsp-section="pagos-usuarios" data-e-handler="selectSection" data-e-handler-id="section-pagos-usuarios" data-e-handler-event="click">Payments to users</a></li>
-					<li><a href="#configuracion" data-pvsp-section-link data-pvsp-section="configuracion" data-e-handler="selectSection" data-e-handler-id="section-configuracion" data-e-handler-event="click">Settings</a></li>
+					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="products-services" data-e-handler="selectSection" data-e-handler-id="section-products-services" data-e-handler-event="click">Services and products</a></li>
+					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="invoicing" data-e-handler="selectSection" data-e-handler-id="section-invoicing" data-e-handler-event="click" aria-current="page">Invoicing</a></li>
+					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="income" data-e-handler="selectSection" data-e-handler-id="section-income" data-e-handler-event="click">Income</a></li>
+					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="expenses" data-e-handler="selectSection" data-e-handler-id="section-expenses" data-e-handler-event="click">Expenses</a></li>
+					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="partial-payments" data-e-handler="selectSection" data-e-handler-id="section-partial-payments" data-e-handler-event="click">Partial payments</a></li>
+					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="users" data-e-handler="selectSection" data-e-handler-id="section-users" data-e-handler-event="click">Users</a></li>
+					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="user-payments" data-e-handler="selectSection" data-e-handler-id="section-user-payments" data-e-handler-event="click">Payments to users</a></li>
+					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="settings" data-e-handler="selectSection" data-e-handler-id="section-settings" data-e-handler-event="click">Settings</a></li>
 				</ul>
 			</nav>
 		</aside>
 
-		<section class="app-content" data-pvsp-active-section="facturacion" aria-labelledby="app-content-title">
+		<section id="app-content" class="app-content" data-pvsp-active-section="invoicing" aria-labelledby="app-content-title">
 			<header class="app-content-header">
 				<h2 id="app-content-title" class="app-content-title">Invoicing</h2>
 				<div class="app-toolbar-search" role="search" data-pvsp-workspace-toolbar>
@@ -118,9 +116,11 @@
 				</div>
 			</header>
 			<div class="app-content-body">
+				<p class="demo-note">Layout demo: the sections and the panels work. The records, the search, the buttons next to it and the settings are placeholders.</p>
 				<section class="app-view" data-pvsp-view="workspace" data-pvsp-workspace-region data-hidden="no" aria-label="Section records">
 					<div class="app-table-wrapper">
-						<table class="app-data-table app-table-header" aria-hidden="true">
+						<div class="app-table-scroll">
+						<table class="app-data-table" data-pvsp-table>
 							<caption class="visually-hidden">Records in the selected section</caption>
 							<thead>
 								<tr>
@@ -134,9 +134,6 @@
 									<th scope="col" data-pvsp-column="8">Column 8</th>
 								</tr>
 							</thead>
-						</table>
-						<div class="app-table-scroll">
-						<table class="app-data-table" data-pvsp-table>
 							<tbody>
 								<tr data-pvsp-row="1"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
 								<tr data-pvsp-row="2"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
@@ -172,8 +169,9 @@
 							data-e-handler-id="selection-detail-toggle"
 							data-e-handler-event="click"
 							data-e-handler-data="#selection-detail-content"
+							aria-controls="selection-detail-content"
 							data-pvsp-accordion-toggle
-							data-selected="no"
+							aria-expanded="true"
 							type="button">Selection details</button>
 						<div id="selection-detail-content" class="app-accordion-content" data-pvsp-accordion-content data-hidden="no">
 							<p>Select a row to view its details.</p>
@@ -186,8 +184,9 @@
 							data-e-handler-id="summary-toggle"
 							data-e-handler-event="click"
 							data-e-handler-data="#summary-content"
+							aria-controls="summary-content"
 							data-pvsp-accordion-toggle
-							data-selected="no"
+							aria-expanded="true"
 							type="button">Summary</button>
 						<div id="summary-content" class="app-accordion-content" data-pvsp-accordion-content data-hidden="no">
 							<dl class="app-summary-list">
@@ -200,7 +199,7 @@
 					</aside>
 				</section>
 
-				<section class="app-config-view" data-pvsp-view="configuracion" data-hidden aria-labelledby="app-content-title">
+				<section class="app-config-view" data-pvsp-view="settings" data-hidden aria-labelledby="app-content-title">
 					<p>Set the global options for the point of sale.</p>
 					<hr class="app-divider">
 					<div class="app-config-fields">

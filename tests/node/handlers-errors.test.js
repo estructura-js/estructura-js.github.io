@@ -28,6 +28,16 @@ test('H-07.1b: an unknown handler in middleware mode with errors(false) is skipp
   click(dom, button);
   assert.deepEqual(dom.errors, []);
   assert.equal(runs, 1);
+
+  // Nor does one that cannot have a context (a frozen function) stop the chain
+  dom._handlers({ known() {} }).end();
+  button.setAttribute('data-e-handler', 'known, frozen, last');
+  const ran = [];
+  const step = (name) => function (event, data, next) { ran.push(name); return next(data); };
+  dom._handlers({ known: step('known'), frozen: Object.freeze(step('frozen')), last: step('last') }).start();
+  click(dom, button);
+  assert.deepEqual(dom.errors, []);
+  assert.deepEqual(ran, ['known', 'last']);
 });
 
 test('H-07.1c: with errors(false) an unknown group is skipped and .public() never replaces a group', () => {
@@ -104,6 +114,8 @@ test('H-07.4a: .start(null) and .end(null) fail instead of acting on the whole d
   for (const value of ['', false, 0]) {
     assert.throws(() => dom._handlers(handlers).end(value), /Start Node must be/, JSON.stringify(value));
   }
+  assert.throws(() => dom._handlers(handlers).start('#missing'), /Start Node must not be: String, or: no element matches "#missing"/);
+  assert.throws(() => dom._handlers(handlers).start({}), /Start Node must not be: Object/);
   assert.ok(handlers.a.x, 'the contexts are still there');
   click(dom, button);
   assert.equal(clicks, 1);

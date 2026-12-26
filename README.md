@@ -15,9 +15,11 @@ Estructura is a lightweight, dependency-free JavaScript framework that assigns f
 | `estructura.umd.js` | Core (UMD, ES3+) served by the CDN |
 | `extensions/<name>/` | Each extension: `estructura.<name>.js` and its `index.html` documentation |
 | `examples/` | Example implementations; `examples/shared/` contains the common code |
-| `shared/` | Styles and scripts of the documentation pages |
-| `tools/i18n/` | Glossary, style guide, review log, and verification scripts for the translation (not published) |
-| `wrangler.jsonc`, `.assetsignore` | Deployment to Cloudflare Workers (static assets) |
+| `shared/` | Styles and scripts of the documentation pages; `shared/demos/` contains their live demos |
+| `404.html`, `robots.txt`, `sitemap.xml` | Error page and files for search engines |
+| `tests/` | Tests of the core, the extensions, the examples, and the site (not published) |
+| `package.json`, `package-lock.json`, `.github/workflows/tests.yml` | Commands, pinned version of the deployment tool, and automatic run of the tests |
+| `wrangler.jsonc`, `.assetsignore`, `_headers` | Deployment to Cloudflare Workers (static assets): configuration, files that are not published, and HTTP headers |
 
 ## Extensions and load order
 
@@ -40,6 +42,19 @@ The core (`estructura.umd.js`, which exposes `_e`) is loaded first, and then the
 <script src="https://estructura.okzgn.com/extensions/handlers/estructura.handlers.js"></script>
 ```
 
+Loading an extension again (a repeated `<script>`) has no effect: the first load is kept, and the second one is ignored with a warning in the console. The core, however, must be loaded only once per page: another load creates a new `_e`, and the extensions loaded after it start from scratch, without what was registered in the previous ones.
+
+### A version that does not change
+
+The addresses above always serve the latest version: each deployment changes the code of the sites that use them. To choose when to update, use an address with the version, which always returns the same content. The core comes from the npm package, and the extensions from a commit or tag of this repository:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/estructura-js@1.24.0/dist/estructura.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@a32abda/extensions/events/estructura.events.min.js"></script>
+```
+
+`a32abda` is the commit that published v1.24.0. With `.min.js`, jsDelivr serves the file minified; with `.js`, as it is in the repository. Each file declares its version in its first lines, and each extension is tested with the core of the same version.
+
 **Note on SQLite Frontend:** its Web Worker is created with a path relative to the page (`./estructura.sqlite.frontend.wasm.worker.js`), and Workers cannot be loaded from another origin. That is why the CDN is not enough: copy `estructura.sqlite.frontend.js`, `estructura.sqlite.frontend.wasm.worker.js`, and `_dependencies/_sqlite/` into the same directory as the page that uses it.
 
 ### Build tools, `require()`, and ES modules
@@ -61,13 +76,15 @@ import './estructura.events.js';
 import './estructura.handlers.js';
 ```
 
+If a page can receive more than one bundle with its own copy of the core, keep the first one with `globalThis._e = globalThis._e || _e;`: the extensions of the second bundle are ignored, with a warning, and the ones that were already there are used.
+
 With CommonJS, `globalThis._e = require('estructura-js');` goes before the first `require()` of an extension, which returns the same object as its global. With AMD, the core does not create the global either: assign it in the same way before loading an extension.
 
 ### Reserved instance names
 
 Each extension keeps its functions and options in a named instance of the core: `http`, `dom`, `events`, `handlers`, `components`, `reactive`, `routing`, and `sqlite_frontend`. `_e.instance(name)` returns that same instance to any script, so do not use these names for your own instances.
 
-All of them need `args: 'array'`, `handlers: 'hidden'`, and `collision: 'general'`. When an extension loads, it sets these values again, with a warning if the instance already existed with other ones. From then on, `.config()` on its instance (`_dom.config(...)` or `_e.instance('dom').config(...)`) ignores them with a warning and applies the other options (`errors`) as usual; without arguments, it still returns a copy of the options. In HTTP, `errors` also stays `'console'`: Components calls `_http()` and expects a request that cannot start (for example, with an invalid URL) to be reported in the console. With `'throw'`, that exception would interrupt `_components.scan()`, and the components after it would not load.
+All of them need `args: 'array'`, `handlers: 'hidden'`, and `collision: 'general'`. When an extension loads, it sets these values again, with a warning if the instance already existed with other ones. From then on, `.config()` on its instance (`_dom.config(...)` or `_e.instance('dom').config(...)`) ignores them with a warning and applies the other options (`errors`) as usual; without arguments, it still returns a copy of the options. In HTTP, `errors` also stays `'console'`: Components calls `_http()` and expects options that are not valid to be reported in the console. With `'throw'`, that exception would interrupt `_components.scan()`, and the components after it would not load. A request that the browser cannot start (for example, with an invalid URL) does not depend on this option: it reaches `onError` and the promise, like any other failure.
 
 ## Performance
 
@@ -86,27 +103,49 @@ Recommendations:
 ## Security
 
 - **DOM and Reactive** include a replaceable sanitizer (`_dom.sanitize` and `_reactive.sanitize`; in Reactive, also the per-instance `sanitizer` option). By default, it neutralizes dangerous schemes (`javascript:`, `vbscript:`, non-media `data:`, and any `data:` in `<iframe>`, `<frame>`, `<embed>`, and `<object>`) in URL attributes and properties, and in Reactive it blocks interpolation in `on*` attributes. It does not modify text, `value`/`checked`, or HTML sinks (`innerHTML`, `outerHTML`, `srcdoc`): for the latter, plug in a library such as DOMPurify by replacing the `sanitize` function. Details in `extensions/dom/` and `extensions/reactive/`.
-- **Components** downloads and runs CSS, HTML, and JS. If the DOM can contain user HTML, the `data-e-components-origin` attributes would allow loading third-party code: configure the `allowedOrigins` allowlist in production (it also checks the final URL after redirects). Details in `extensions/components/`.
+- **Components** downloads and runs CSS, HTML, and JS. If the DOM can contain user HTML, the `data-e-components-origin` attributes would allow loading third-party code: configure the `allowedOrigins` allowlist in production (it also checks the final URL after redirects). With a Content Security Policy (CSP), it needs `script-src blob:` and `style-src 'unsafe-inline'`. Details in `extensions/components/`.
+- **Pages of this site:** each one declares its CSP in a `<meta>`, limited to its own files, to the two files of highlight.js that it uses, and to the analytics that Cloudflare adds to the page (`static.cloudflareinsights.com`, which reports to `/cdn-cgi/rum` of the site itself). It does not allow inline scripts: the live demos are in `shared/demos/`, and the inline script that Cloudflare adds with "JavaScript Detections" (`/cdn-cgi/challenge-platform/`) is blocked and leaves an error in the console unless that option is turned off in the Cloudflare dashboard.
+
+## Tests
+
+They need Node.js 22.19 or later, and Chrome or Edge for the ones that run in a browser (`CHROME_PATH` sets another location). They use no package, so there is nothing to install:
+
+```bash
+npm test
+```
+
+`npm run test:node` and `npm run test:browser` run one of the two parts, and `node tests/browser/run.js sqlite` runs only the browser tests whose name contains that text. GitHub runs all of them on each push and pull request.
 
 ## Deployment
 
-The site is published as static assets on Cloudflare Workers:
+The site is published as static assets on Cloudflare Workers. `npm ci` installs the version of the deployment tool that `package-lock.json` pins, and `npm run deploy` runs the tests first and publishes only if they pass:
 
 ```bash
-npx wrangler deploy
+npm ci
+npm run deploy
 ```
 
 To serve it locally:
 
 ```bash
-npx wrangler dev
+npm run dev
 ```
 
-`.assetsignore` excludes from deployment the files that must not be published (git, configuration, the READMEs, and `tools/`).
+`.assetsignore` excludes from deployment the files that must not be published (git, configuration, the READMEs, `tests/`, and the parts of the SQLite package that the browser does not load). `_headers` adds the HTTP headers: `nosniff` and access from other origins in every file, and the isolation (COOP and COEP) that SQLite Frontend needs in its pages.
+
+### Publishing a version
+
+1. Change the version in `package.json` and in the places that `npm run test:node` lists: the core, the header of each extension, the pages, and these READMEs.
+2. Create a tag in git (`git tag v1.24.0`, for example) and use it instead of the commit in the addresses of “A version that does not change”, here and on the home page.
 
 ## Licenses
 
 - **Core** (`estructura.umd.js`): MIT. See [`LICENSE`](LICENSE).
+- **Site, examples, and tests** (the root, `es/`, `examples/`, `shared/`, and `tests/`, except what is under `extensions/`): MIT, the license of the repository. See [`LICENSE`](LICENSE).
 - **Extensions** (`extensions/`): GNU AGPL v3.0. See [`extensions/LICENSE`](extensions/LICENSE). Commercial licenses are available at [okzgn.com/#contact](https://okzgn.com/#contact) or [okzgn.github.io/#contact](https://okzgn.github.io/#contact).
+- **Third-party components**, each one with its own license:
+  - The Karla typeface (`fr.ttf` and `fb.ttf`), by Jonathan Pinhorn: [SIL Open Font License 1.1](https://openfontlicense.org/).
+  - SQLite for WebAssembly (`extensions/sqlite.frontend/_dependencies/_sqlite/`): SQLite is in the [public domain](https://sqlite.org/copyright.html), and the code that Emscripten generates has the MIT and University of Illinois/NCSA licenses (see the notice in `index.mjs`).
+  - [highlight.js](https://github.com/highlightjs/highlight.js) (BSD 3-Clause), which the documentation pages load from jsDelivr.
 
 © OKZGN

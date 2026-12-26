@@ -15,9 +15,11 @@ Estructura es un framework de JavaScript ligero y sin dependencias que asigna fu
 | `estructura.umd.js` | Núcleo (UMD, ES3+) servido por el CDN |
 | `extensions/<nombre>/` | Cada extensión: `estructura.<nombre>.js` y su documentación `index.html` |
 | `examples/` | Implementaciones de ejemplo; `examples/shared/` contiene el código común |
-| `shared/` | Estilos y scripts de las páginas de documentación |
-| `tools/i18n/` | Glosario, guía de estilo, registro de revisión y scripts de verificación de la traducción (no se publica) |
-| `wrangler.jsonc`, `.assetsignore` | Despliegue en Cloudflare Workers (assets estáticos) |
+| `shared/` | Estilos y scripts de las páginas de documentación; `shared/demos/` contiene sus demostraciones |
+| `404.html`, `robots.txt`, `sitemap.xml` | Página de error y archivos para los buscadores |
+| `tests/` | Pruebas del núcleo, de las extensiones, de los ejemplos y del sitio (no se publica) |
+| `package.json`, `package-lock.json`, `.github/workflows/tests.yml` | Órdenes, versión fijada de la herramienta de despliegue y ejecución automática de las pruebas |
+| `wrangler.jsonc`, `.assetsignore`, `_headers` | Despliegue en Cloudflare Workers (assets estáticos): configuración, archivos que no se publican y cabeceras HTTP |
 
 ## Extensiones y orden de carga
 
@@ -40,6 +42,19 @@ Primero se carga el núcleo (`estructura.umd.js`, que expone `_e`) y después la
 <script src="https://estructura.okzgn.com/extensions/handlers/estructura.handlers.js"></script>
 ```
 
+Cargar otra vez una extensión (un `<script>` repetido) no tiene efecto: se conserva la primera carga, y la segunda se ignora con un aviso en la consola. El núcleo, en cambio, debe cargarse una sola vez por página: otra carga crea un `_e` nuevo, y las extensiones que se carguen después empiezan de cero, sin lo que estaba registrado en las anteriores.
+
+### Una versión que no cambia
+
+Las direcciones anteriores sirven siempre la última versión: cada despliegue cambia el código de los sitios que las usan. Para elegir cuándo actualizar, use una dirección con la versión, que devuelve siempre el mismo contenido. El núcleo se toma del paquete npm, y las extensiones, de un commit o una etiqueta de este repositorio:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/estructura-js@1.24.0/dist/estructura.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@a32abda/extensions/events/estructura.events.min.js"></script>
+```
+
+`a32abda` es el commit que publicó la v1.24.0. Con `.min.js`, jsDelivr sirve el archivo minificado; con `.js`, tal como está en el repositorio. Cada archivo declara su versión en sus primeras líneas, y cada extensión se prueba con el núcleo de la misma versión.
+
 **Nota sobre SQLite Frontend:** su Web Worker se crea con una ruta relativa a la página (`./estructura.sqlite.frontend.wasm.worker.js`) y los Workers no pueden cargarse desde otro origen. Por eso no basta con el CDN: copie `estructura.sqlite.frontend.js`, `estructura.sqlite.frontend.wasm.worker.js` y `_dependencies/_sqlite/` en el mismo directorio que la página que lo usa.
 
 ### Herramientas de compilación, `require()` y módulos ES
@@ -61,13 +76,15 @@ import './estructura.events.js';
 import './estructura.handlers.js';
 ```
 
+Si una página puede recibir más de un paquete con su propia copia del núcleo, conserve la primera con `globalThis._e = globalThis._e || _e;`: las extensiones del segundo paquete se ignoran, con un aviso, y se usan las que ya estaban.
+
 Con CommonJS, `globalThis._e = require('estructura-js');` va antes del primer `require()` de una extensión, que devuelve el mismo objeto que su global. Con AMD, el núcleo tampoco crea el global: asígnelo de la misma forma antes de cargar una extensión.
 
 ### Nombres de instancia reservados
 
 Cada extensión guarda sus funciones y opciones en una instancia con nombre del núcleo: `http`, `dom`, `events`, `handlers`, `components`, `reactive`, `routing` y `sqlite_frontend`. `_e.instance(nombre)` devuelve esa misma instancia a cualquier script, así que no use estos nombres para sus propias instancias.
 
-Todas necesitan `args: 'array'`, `handlers: 'hidden'` y `collision: 'general'`. Al cargarse, la extensión vuelve a fijar esos valores, con un aviso si la instancia ya existía con otros. A partir de entonces, `.config()` sobre su instancia (`_dom.config(...)` o `_e.instance('dom').config(...)`) los ignora con un aviso y aplica las demás opciones (`errors`) como siempre; sin argumentos, sigue devolviendo una copia de las opciones. En HTTP, `errors` también queda en `'console'`: Components llama a `_http()` y espera que una petición que no puede iniciarse (por ejemplo, con una URL no válida) se notifique en la consola. Con `'throw'`, esa excepción interrumpiría `_components.scan()` y los componentes posteriores no se cargarían.
+Todas necesitan `args: 'array'`, `handlers: 'hidden'` y `collision: 'general'`. Al cargarse, la extensión vuelve a fijar esos valores, con un aviso si la instancia ya existía con otros. A partir de entonces, `.config()` sobre su instancia (`_dom.config(...)` o `_e.instance('dom').config(...)`) los ignora con un aviso y aplica las demás opciones (`errors`) como siempre; sin argumentos, sigue devolviendo una copia de las opciones. En HTTP, `errors` también queda en `'console'`: Components llama a `_http()` y espera que unas opciones no válidas se notifiquen en la consola. Con `'throw'`, esa excepción interrumpiría `_components.scan()` y los componentes posteriores no se cargarían. Una petición que el navegador no puede iniciar (por ejemplo, con una URL no válida) no depende de esta opción: llega a `onError` y a la promesa, como cualquier otro fallo.
 
 ## Rendimiento
 
@@ -86,27 +103,49 @@ Recomendaciones:
 ## Seguridad
 
 - **DOM y Reactive** incluyen un sanitizador reemplazable (`_dom.sanitize` y `_reactive.sanitize`; en Reactive también la opción `sanitizer` por instancia). Por defecto neutraliza esquemas peligrosos (`javascript:`, `vbscript:`, `data:` no multimedia, y cualquier `data:` en `<iframe>`, `<frame>`, `<embed>` y `<object>`) en atributos y propiedades de URL, y en Reactive bloquea la interpolación en atributos `on*`. No modifica texto, `value`/`checked` ni los destinos HTML (`innerHTML`, `outerHTML`, `srcdoc`): para estos últimos, conecte una librería como DOMPurify reemplazando la función `sanitize`. Detalles en `extensions/dom/` y `extensions/reactive/`.
-- **Components** descarga y ejecuta CSS, HTML y JS. Si el DOM puede contener HTML de usuarios, los atributos `data-e-components-origin` permitirían cargar código de terceros: configure la lista blanca `allowedOrigins` en producción (comprueba también la URL final tras las redirecciones). Detalles en `extensions/components/`.
+- **Components** descarga y ejecuta CSS, HTML y JS. Si el DOM puede contener HTML de usuarios, los atributos `data-e-components-origin` permitirían cargar código de terceros: configure la lista blanca `allowedOrigins` en producción (comprueba también la URL final tras las redirecciones). Con una política de seguridad de contenido (CSP), necesita `script-src blob:` y `style-src 'unsafe-inline'`. Detalles en `extensions/components/`.
+- **Páginas de este sitio:** cada una declara su CSP en un `<meta>`, limitada a sus propios archivos, a los dos archivos de highlight.js que usa y a la analítica que Cloudflare añade a la página (`static.cloudflareinsights.com`, que informa a `/cdn-cgi/rum` del propio sitio). No admite scripts en línea: las demostraciones están en `shared/demos/`, y el script en línea que Cloudflare añade con «JavaScript Detections» (`/cdn-cgi/challenge-platform/`) queda bloqueado y deja un error en la consola salvo que esa opción se desactive en el panel de Cloudflare.
+
+## Pruebas
+
+Necesitan Node.js 22.19 o posterior y, las que se ejecutan en un navegador, Chrome o Edge (`CHROME_PATH` indica otra ubicación). No usan ningún paquete, así que no hay que instalar nada:
+
+```bash
+npm test
+```
+
+`npm run test:node` y `npm run test:browser` ejecutan una de las dos partes, y `node tests/browser/run.js sqlite`, solo las pruebas de navegador cuyo nombre contiene ese texto. GitHub las ejecuta todas en cada push y en cada pull request.
 
 ## Despliegue
 
-El sitio se publica como assets estáticos en Cloudflare Workers:
+El sitio se publica como assets estáticos en Cloudflare Workers. `npm ci` instala la versión de la herramienta de despliegue que fija `package-lock.json`, y `npm run deploy` ejecuta antes las pruebas y solo publica si pasan:
 
 ```bash
-npx wrangler deploy
+npm ci
+npm run deploy
 ```
 
 Para servirlo en local:
 
 ```bash
-npx wrangler dev
+npm run dev
 ```
 
-`.assetsignore` excluye del despliegue los archivos que no deben publicarse (git, configuración, los README y `tools/`).
+`.assetsignore` excluye del despliegue los archivos que no deben publicarse (git, configuración, los README, `tests/` y las partes del paquete de SQLite que el navegador no carga). `_headers` añade las cabeceras HTTP: `nosniff` y el acceso desde otros orígenes en todos los archivos, y el aislamiento (COOP y COEP) que SQLite Frontend necesita en sus páginas.
+
+### Publicar una versión
+
+1. Cambie la versión en `package.json` y en los lugares que enumera `npm run test:node`: el núcleo, la cabecera de cada extensión, las páginas y estos README.
+2. Cree una etiqueta en git (`git tag v1.24.0`, por ejemplo) y úsela en lugar del commit en las direcciones de «Una versión que no cambia», aquí y en la portada.
 
 ## Licencias
 
 - **Núcleo** (`estructura.umd.js`): MIT. Ver [`LICENSE`](LICENSE).
+- **Sitio, ejemplos y pruebas** (la raíz, `es/`, `examples/`, `shared/` y `tests/`, salvo lo que está en `extensions/`): MIT, la licencia del repositorio. Ver [`LICENSE`](LICENSE).
 - **Extensiones** (`extensions/`): GNU AGPL v3.0. Ver [`extensions/LICENSE`](extensions/LICENSE). Hay licencias comerciales disponibles en [okzgn.com/#contact](https://okzgn.com/#contact) o [okzgn.github.io/#contact](https://okzgn.github.io/#contact).
+- **Componentes de terceros**, cada uno con su licencia:
+  - La tipografía Karla (`fr.ttf` y `fb.ttf`), de Jonathan Pinhorn: [SIL Open Font License 1.1](https://openfontlicense.org/).
+  - SQLite para WebAssembly (`extensions/sqlite.frontend/_dependencies/_sqlite/`): SQLite es de [dominio público](https://sqlite.org/copyright.html), y el código que genera Emscripten tiene las licencias MIT y University of Illinois/NCSA (ver el aviso de `index.mjs`).
+  - [highlight.js](https://github.com/highlightjs/highlight.js) (BSD 3-Clause), que las páginas de documentación cargan desde jsDelivr.
 
 © OKZGN

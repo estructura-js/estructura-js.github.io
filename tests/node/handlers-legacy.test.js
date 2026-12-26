@@ -91,7 +91,7 @@ test('Control: without WeakMap, two overlapping scopes still run a handler once 
   dom._handlers(handlers).start('#scope');
   const event = click(dom, button);
   assert.equal(runs, 1);
-  assert.equal(Object.keys(event).some((key) => /_e_handlers/.test(key)), false, 'the mark on the event is not enumerable');
+  assert.equal(Reflect.ownKeys(event).some((key) => /_e_handlers/.test(String(key))), false, 'the event gets no property');
 });
 
 test('H-07.4f: console methods are called with console as receiver, and a missing one is skipped', () => {

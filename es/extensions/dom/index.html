@@ -16,52 +16,28 @@
 	<meta name="author" content="OKZGN">
 	<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
 	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/ https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
+
+	<meta property="og:title" content="Estructura DOM">
+	<meta property="og:description" content="Manipula el DOM. Realiza consultas, obtiene y establece propiedades (incluyendo style y dataset) de forma unificada, mediante selectores CSS, nodos únicos o listas de nodos.">
+	<meta property="og:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
+	<meta property="og:url" content="https://estructura.okzgn.com/es/extensions/dom/">
+	<meta property="og:site_name" content="Estructura">
+	<meta property="og:type" content="website">
+	<meta property="og:locale" content="es_ES">
+	<meta property="og:locale:alternate" content="en_US">
+
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:title" content="Estructura DOM">
+	<meta name="twitter:description" content="Manipula el DOM. Realiza consultas, obtiene y establece propiedades (incluyendo style y dataset) de forma unificada, mediante selectores CSS, nodos únicos o listas de nodos.">
+	<meta name="twitter:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 
 	<link href="../../../shared/docs.css" rel="stylesheet" />
-	<script src="../../../estructura.umd.js"></script>
-	<script src="../../../extensions/dom/estructura.dom.js"></script>
-	<script src="../../../extensions/events/estructura.events.js"></script>
-	<script src="../../../shared/docs.js"></script>
-	<script>
-		document.addEventListener('DOMContentLoaded', function(){
-			console.log('Estructura DOM ready.');
-
-			console.log('Iterate some DOM elements:');
-			_dom('>a').each(function(a, b){
-				console.log(b, a.textContent, a);
-			});
-
-			var domElements = _dom('>a');
-			console.log('Getting & setting some style properties:');
-
-			domElements.set('style.textDecoration', 'underline');
-			domElements.style('text-decoration', 'none');
-			domElements.data('data-cookie', 'something');
-
-			console.log(domElements.get('style.text-decoration'));
-			console.log(domElements.data('cookie'));
-			console.log(domElements.style('color'));
-
-			var test_events = 'click, dblclick, contextmenu';
-			console.log('Estructura Events, DOM test events set:', test_events);
-			_events(document.body).on(test_events, function(event){
-				if(event.target){
-					var output_1 = _dom(event.target).style('color');
-					var output_2 = _dom(event.target).style('background-color');
-
-					var output = _dom(document.getElementById('test'));
-					var output_node = document.getElementById('test_node');
-
-					console.info('DOM test event:');
-					console.info(event.type, event.target.nodeName, 'color:', output_1[0]);
-					console.info(event.type, event.target.nodeName, 'background-color:', output_2[0]);
-					output.style('color', output_1[0]);
-					output.style('background-color', output_2[0]);
-					output_node.textContent = ' ' + event.type + ': ' + event.target.nodeName;
-				}
-			}, { capture: true });
-		});
-	</script>
+	<script src="../../../estructura.umd.js" defer></script>
+	<script src="../../../extensions/dom/estructura.dom.js" defer></script>
+	<script src="../../../extensions/events/estructura.events.js" defer></script>
+	<script src="../../../shared/docs.js" defer></script>
+	<script src="../../../shared/demos/dom.js" defer></script>
 </head>
 
 <body>
@@ -130,7 +106,7 @@
 			<h2 id="docs">Documentación</h2>
 			<div class="padding">
 				<h3 id="basic_usage">1. Uso básico</h3>
-				<p>Seleccione elementos del DOM mediante un selector CSS en un <code>String</code> que empiece por <code>&gt;</code> (<code>DOMQuery</code>), un nodo (<code>Node</code>) o una lista de nodos (<code>NodeList</code> o <code>HTMLCollection</code>). El prefijo <code>&gt;</code> indica a la librería que el texto es un selector CSS con el que debe buscar en el documento. La búsqueda se repite en cada llamada a un método, así que refleja el estado actual del documento.</p>
+				<p>Seleccione elementos del DOM mediante un selector CSS en un <code>String</code> que empiece por <code>&gt;</code> (<code>DOMQuery</code>), un nodo (<code>Node</code>) o una lista de nodos (<code>NodeList</code> o <code>HTMLCollection</code>). El prefijo <code>&gt;</code> indica a la librería que el texto es un selector CSS con el que debe buscar en el documento. La búsqueda se repite en cada llamada a un método, así que refleja el estado actual del documento. Una lista viva (<code>getElementsByClassName()</code>, <code>children</code>…) se copia al empezar cada método: se recorren todos los elementos que tenía en ese momento, aunque la propia escritura o el callback la cambien.</p>
 				<ul>
 					<li>Un <code>String</code> sin <code>&gt;</code>, <code>null</code>, <code>document</code>, <code>window</code> o un array no son objetivos válidos: el resultado no tiene métodos y llamar a uno lanza un <code>TypeError</code>.</li>
 					<li>Al pasar un nodo directamente, se reconoce cualquier elemento (HTML, SVG como <code>&lt;path&gt;</code>, elementos personalizados…) y los nodos de texto y comentario.</li>
@@ -211,7 +187,7 @@ _dom('> a').set('href', 'javascript:alert(1)'); // Escribe '' y avisa en consola
 				<p><strong>Estilo computado solo si hace falta:</strong> al leer un estilo, se retorna primero el valor <i>inline</i> y solo se llama a <code>getComputedStyle</code> cuando este está vacío.</p>
 				<p><strong>Normalización de rutas:</strong> se eliminan todos los espacios de la ruta, y los puntos al inicio o al final (<code>' style.color. '</code> equivale a <code>'style.color'</code>).</p>
 				<p><strong>Rutas inexistentes:</strong> si un tramo intermedio de la ruta no existe o tiene un valor falso (como <code>null</code>, <code>0</code> o <code>''</code>), la lectura devuelve <code>undefined</code> para ese elemento y la escritura no hace nada.</p>
-				<p><strong>Errores:</strong> no llegan a quien llama como excepción. El núcleo de Estructura los captura y los muestra en la consola al momento, y el método retorna el objeto de métodos en lugar de un array. Ocurren con una propiedad vacía (también cuando queda vacía tras limpiar el nombre, como <code>.data('data-')</code>) o que no es un <code>String</code>, con un selector CSS no válido, con una ruta <code>style</code>/<code>dataset</code> que no tiene exactamente un nivel más (<code>'style.color'</code> es válida; <code>'style'</code> y <code>'style.a.b'</code> no) y cuando el callback de <code>.each()</code> lanza un error, lo que además detiene la iteración.</p>
+				<p><strong>Errores:</strong> no llegan a quien llama como excepción. El núcleo de Estructura los captura y los muestra en la consola al momento, y el método retorna el objeto de métodos en lugar de un array. Ocurren con una propiedad vacía (también cuando queda vacía tras limpiar el nombre, como <code>.data('data-')</code>) o que no es un <code>String</code> (tampoco al escribir: no se convierte en texto), con un selector CSS no válido, con una ruta <code>style</code>/<code>dataset</code> que no tiene exactamente un nivel más (<code>'style.color'</code> es válida; <code>'style'</code> y <code>'style.a.b'</code> no), al escribir en una ruta que tiene <code>__proto__</code> en cualquier tramo, o <code>constructor</code> o <code>prototype</code> antes del último (cambiaría objetos que comparten todos los demás), cuando el propio DOM rechaza la lectura o la escritura (el mensaje muestra la propiedad), y cuando el callback de <code>.each()</code> lanza un error, que además detiene la iteración. La consola muestra la clase y el mensaje del error, sin su pila; con <code>_dom.config({ errors: 'throw' })</code> el error sí llega a quien llama: el del callback de <code>.each()</code> tal como es, con su pila, y el de una lectura o una escritura que el DOM rechaza, con el original en su propiedad <code>cause</code>.</p>
 				</div>
 			</div>
 		</section>

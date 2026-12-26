@@ -20,11 +20,11 @@
 	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
 	<meta name="robots" content="index, follow, max-image-preview:large">
 	<meta name="format-detection" content="telephone=no">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' https://cdn.jsdelivr.net; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/ https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
 
 	<meta property="og:title" content="Estructura">
 	<meta property="og:description" content="Estructura es un framework de JavaScript ligero y sin dependencias que permite asignar funciones que se vincularán automáticamente a tipos de datos personalizados o extendidos, basándose en uno o varios argumentos.">
-	<meta property="og:image" content="https://estructura.okzgn.com/estructura.icon.png">
+	<meta property="og:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 	<meta property="og:url" content="https://estructura.okzgn.com/es/">
 	<meta property="og:site_name" content="Estructura">
 	<meta property="og:type" content="website">
@@ -271,7 +271,8 @@ const _e = require('estructura-js');</code><button aria-live="polite" class="cop
 				    <pre class="entirely collapsed" id="cdn_estructura"><code>&lt;!-- CDN: Estructura --&gt;
 &lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre></li>
 				</ul>
-				<p>Con una herramienta de compilación o con módulos ES, asigne el núcleo al objeto global antes de que se evalúe cualquier extensión: <code>globalThis._e = _e;</code> en un módulo propio, importado en primer lugar. El orden de carga se mantiene (HTTP antes que Components, Events antes que Handlers). Las extensiones guardan su estado en instancias con nombre del núcleo (<code>http</code>, <code>dom</code>, <code>events</code>, <code>handlers</code>, <code>components</code>, <code>reactive</code>, <code>routing</code>, <code>sqlite_frontend</code>): no use esos nombres para sus propias instancias. Sobre ellas, <code>.config()</code> solo cambia <code>errors</code> (en HTTP, nada).</p>
+				<p>Con una herramienta de compilación o con módulos ES, asigne el núcleo al objeto global antes de que se evalúe cualquier extensión: <code>globalThis._e = _e;</code> en un módulo propio, importado en primer lugar. El orden de carga se mantiene (HTTP antes que Components, Events antes que Handlers). Las extensiones guardan su estado en instancias con nombre del núcleo (<code>http</code>, <code>dom</code>, <code>events</code>, <code>handlers</code>, <code>components</code>, <code>reactive</code>, <code>routing</code>, <code>sqlite_frontend</code>): no use esos nombres para sus propias instancias. Sobre ellas, <code>.config()</code> solo cambia <code>errors</code> (en HTTP, nada). Cargar otra vez una extensión no tiene efecto: la segunda carga se ignora con un aviso. Cargue el núcleo una sola vez: si lo incluyen varios paquetes, conserve el primero con <code>globalThis._e = globalThis._e || _e;</code>.</p>
+				<p><strong>Una versión que no cambia:</strong> estas direcciones sirven siempre la última versión. Para decidir cuándo actualizar, use una con la versión: <code>https://cdn.jsdelivr.net/npm/estructura-js@1.24.0/dist/estructura.umd.min.js</code> para el núcleo y <code>https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@a32abda/extensions/http/estructura.http.min.js</code>, por ejemplo, para una extensión (<code>a32abda</code> es el commit que publicó la v1.24.0). Con <code>.js</code> en lugar de <code>.min.js</code>, el archivo se sirve sin minificar.</p>
 			</div>
 		</section>
 	</main>

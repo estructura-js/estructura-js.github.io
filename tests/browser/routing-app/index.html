@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Application of the Routing tests</title>
+<script>
+  // The browser of the test, or one without the Navigation API
+  if (parent.routingWithoutNavigation) { Object.defineProperty(window, 'navigation', { value: undefined }); }
+</script>
+<script src="/estructura.umd.js"></script>
+<script src="/extensions/routing/estructura.routing.js"></script>
+<body>
+<div id="view"></div>
+<input id="field">
+<a id="native" data-e-routing-excluded href="#a">excluded</a>
+<a id="link" href="/">link</a>
+<div style="height: 3000px"></div>
+<p id="a">a</p><p id="b">b</p>
+<script>parent.routingStart(window);</script>
+</body>

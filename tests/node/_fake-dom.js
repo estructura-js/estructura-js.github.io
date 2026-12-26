@@ -3,7 +3,7 @@
 // listeners with their capture flag, and events dispatched through the capture, target and bubbling phases.
 // stats counts the native listeners added and removed, and the reads of parentNode (the DOM itself walks the
 // tree through _parent, so every read comes from the library). Errors thrown by listeners are collected in
-// dom.errors, as a browser reports them without stopping the dispatch.
+// dom.errors, as a browser reports them without stopping the dispatch. stats.copied counts the elements copied.
 // setup() builds a DOM and loads a fresh copy of the core, Events and Handlers on it (from EXT_ROOT, see
 // _load.js), so each test starts without the caches, groups and listeners left by the others.
 // Options: noIsConnected (nodes without isConnected, as in IE and Edge Legacy), and for setup() also hide, a list
@@ -13,7 +13,7 @@ const { ROOT, EXT_ROOT, load } = require('./_load.js');
 
 function createDom(options) {
   options = options || {};
-  const stats = { added: 0, removed: 0, parentReads: 0 };
+  const stats = { added: 0, removed: 0, parentReads: 0, copied: 0 };
   const errors = [];
 
   class FakeNode {
@@ -72,8 +72,15 @@ function createDom(options) {
     cloneNode(deep) {
       const copy = new FakeNode(this.tagName, this.nodeType);
       for (const [name, value] of this._attrs) { copy._attrs.set(name, value); }
+      if (this.value !== undefined) { copy.value = this.value; }   // As a form field does
       if (deep) { for (const child of this.childNodes) { copy.appendChild(child.cloneNode(true)); } }
       return copy;
+    }
+
+    isEqualNode(node) {
+      return node.tagName === this.tagName && node.nodeType === this.nodeType && node._attrs.size === this._attrs.size &&
+        [...this._attrs].every(([name, value]) => node._attrs.get(name) === value) &&
+        node.childNodes.length === this.childNodes.length && this.childNodes.every((child, i) => child.isEqualNode(node.childNodes[i]));
     }
 
     querySelectorAll(selector) {
@@ -120,6 +127,7 @@ function createDom(options) {
 
   function matches(node, selector) {
     if (node.nodeType !== 1) { return false; }
+    if (selector === '*') { return true; }
     let match = /^\[([\w-]+)\]$/.exec(selector);
     if (match) { return node.hasAttribute(match[1]); }
     match = /^#([\w-]+)$/.exec(selector);
@@ -135,6 +143,15 @@ function createDom(options) {
     nodeType: 9,
     documentElement: html,
     body,
+    baseURI: 'https://example.test/',
+    // The document without a window where Handlers copies the elements (this.initialElement)
+    implementation: {
+      createHTMLDocument: () => ({
+        head: new FakeNode('HEAD', 1),
+        createElement: (tagName) => new FakeNode(tagName.toUpperCase(), 1),
+        importNode: (node, deep) => { stats.copied += deep ? 1 + node.querySelectorAll('*').length : 1; return node.cloneNode(deep); }
+      })
+    },
     querySelectorAll: (selector) => html.querySelectorAll(selector),
     querySelector: (selector) => html.querySelector(selector),
     createDocumentFragment: () => new FakeNode('#document-fragment', 11),

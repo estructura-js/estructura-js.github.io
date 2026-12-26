@@ -1,7 +1,8 @@
 'use strict';
 // Events extension: dispatch of the registered callbacks (changes during a dispatch, "once"), the native
-// listener and its config, and an empty event name followed by a config. Native events go through the
-// EventTarget of Node; a callback that throws uses a manual trigger (see the last control).
+// listener and its config, an empty event name followed by a config, arguments of another type, live lists and
+// the error of a callback. Native events go through the EventTarget of Node; a callback that throws uses a
+// manual trigger (see the last control).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./_load.js');
@@ -261,6 +262,230 @@ test('Control: a callback that throws does not stop the others; one error is thr
     _events(target).on('click', () => { ran.push('B'); });
     assert.throws(() => _events(target).on('click'), (e) => e.name === '_events' && /click\.: 0: boom/.test(e.message));
     assert.deepEqual(ran, ['A', 'B']);
+  }
+  finally {
+    _events.config({ errors: 'console' });
+  }
+});
+
+// Runs fn with console.warn captured
+function warnings(fn) {
+  const saved = console.warn, list = [];
+  console.warn = (...args) => { list.push(args.map(String).join(' ')); };
+  try { fn(); }
+  finally { console.warn = saved; }
+  return list;
+}
+
+test('EVT-1: a callback that throws null or a text does not stop the others', () => {
+  _events.config({ errors: 'throw' });
+  try {
+    for (const value of [null, undefined, 'text', Object.create(null)]) {
+      const target = new EventTarget();
+      let runs = 0;
+      _events(target).on('click', () => { runs++; throw value; });
+      _events(target).on('click', () => { runs++; });
+      const text = value && typeof value === 'object' ? '[object Object]' : String(value);
+      assert.throws(() => _events(target).on('click'), (e) => e.message.endsWith(': 0: ' + text));
+      assert.equal(runs, 2);
+    }
+  }
+  finally {
+    _events.config({ errors: 'console' });
+  }
+});
+
+test('EVT-2: arguments of another type neither run nor remove callbacks', () => {
+  const target = new EventTarget();
+  let runs = 0;
+  _events(target).on('click', () => { runs++; });
+  const calls = [
+    ...['text', 5, true, []].map((value) => () => _events(target).on('click', value)),
+    ...[5, true, NaN, []].flatMap((value) => [() => _events(target).off(value), () => _events(target).on(value), () => _events(target).off('click', value)]),
+    () => _events(target).off('click', () => {}),
+    // R-NUC-1: a callback that is given without a value is not a manual trigger, and what follows the options is another mistake
+    ...[undefined, null].flatMap((value) => [() => _events(target).on('click', value), () => _events(target).on('click.ns, keyup', value), () => _events(target).on('click', value, { once: true })]),
+    () => _events(target).on('click', { resume: true }, true)
+  ];
+  for (const call of calls) { assert.equal(warnings(call).length, 1, String(call)); }
+  assert.equal(runs, 0);
+  fire(target, 'click');
+  assert.equal(runs, 1);
+  assert.deepEqual(warnings(() => { _events(target).off(null, undefined); }), []);
+  fire(target, 'click');
+  assert.equal(runs, 1);
+
+  // What stays valid: a third argument that is left out, and a manual trigger without a callback
+  const valid = new EventTarget();
+  let ran = 0;
+  assert.deepEqual(warnings(() => {
+    _events(valid).on('click', () => { ran++; }, undefined).on('click', () => { ran++; }, null);
+    _events(valid).on('click').on('click', {}).on('click', { capture: false }, undefined);
+  }), []);
+  assert.equal(ran, 6);
+});
+
+test('W-EVT-1: a callback followed by something that is not options (the boolean of addEventListener) is registered, with a warning', () => {
+  for (const value of [true, false, 'capture', 5, []]) {
+    const target = new EventTarget();
+    let runs = 0;
+    const fn = () => { runs++; };
+    assert.equal(warnings(() => { _events(target).on('click.ns, keyup', fn, value); }).length, 1, String(value));
+    fire(target, 'click');
+    fire(target, 'keyup');
+    assert.equal(runs, 2, String(value));
+    // It has no options: the ones of a call without them remove it
+    _events(target).off('click.ns');
+    fire(target, 'click');
+    assert.equal(runs, 2, String(value));
+  }
+});
+
+test('T-EVT-1: a callback without an event name is reported, also after an empty value, the options or a namespace', () => {
+  const target = new EventTarget();
+  let runs = 0;
+  const fn = () => { runs++; };
+  const reported = [
+    ...['', null, undefined, {}, { capture: true }].map((value) => () => _events(target).on(value, fn)),
+    () => _events(target).on(fn),
+    () => _events(target).on(null, fn, { once: true }),
+    () => _events(target).on('.ns', fn)
+  ];
+  for (const call of reported) { assert.equal(warnings(call).length, 1, String(call)); }
+  // The rest of the list is registered, and each one is reported once, not once per element
+  assert.equal(warnings(() => { _events(target).on('click, .ns', fn); }).length, 1);
+  _events(target).on();
+  assert.equal(runs, 1);
+  fire(target, 'click');
+  assert.equal(runs, 2);
+  // Only a namespace is valid without a callback, and the options after an empty value
+  assert.deepEqual(warnings(() => { _events(target).on('.ns').on('', {}).on(null, { resume: true }).off('.ns').off('', { pause: true }); }), []);
+});
+
+test('EVT-3: removing the callbacks of a signal also removes its "abort" listener', () => {
+  // Not a real EventTarget: the one of Node adds its own "abort" listeners to the signal
+  const target = { addEventListener() {}, removeEventListener() {} };
+  const { signal } = new AbortController();
+  let listeners = 0;
+  const add = signal.addEventListener, remove = signal.removeEventListener;
+  signal.addEventListener = function () { listeners++; return add.apply(this, arguments); };
+  signal.removeEventListener = function () { listeners--; return remove.apply(this, arguments); };
+  for (let i = 0; i < 5; i++) {
+    _events(target).on('click', () => {}, { signal });
+    _events(target).off('click');
+  }
+  assert.equal(listeners, 0);
+});
+
+test('EVT-4, EVT-5: "passive: false" is a mode of its own, and an unknown option is not a mode', () => {
+  const target = new EventTarget();
+  const options = [];
+  const add = target.addEventListener;
+  target.addEventListener = function (type, fn, config) { options.push(config && config.passive); return add.call(this, type, fn, config); };
+  const ran = [];
+  _events(target).on('wheel', () => { ran.push('default'); });
+  _events(target).on('wheel', () => { ran.push('active'); }, { passive: false });
+  assert.deepEqual(options, [undefined, false]);
+  _events(target).off('wheel', { passive: false });
+  fire(target, 'wheel');
+  assert.deepEqual(ran, ['default']);
+  _events(target).on('wheel', () => { ran.push('capture'); }, { capture: true });
+  _events(target).off('wheel', { reason: 'close' });
+  fire(target, 'wheel');
+  assert.deepEqual(ran, ['default']);
+});
+
+test('Control: .off() of an event with options that are undefined or null removes its callbacks, as without them', () => {
+  for (const options of [undefined, null]) {
+    const target = new EventTarget(), ran = [];
+    _events(target).on('click', () => { ran.push('click'); });
+    _events(target).on('input', () => { ran.push('input'); });
+    _events(target).off('click', options);
+    fire(target, 'click');
+    fire(target, 'input');
+    assert.deepEqual(ran, ['input']);
+  }
+});
+
+test('EVT-6: a callback registered in a paused namespace waits for "resume"; "overwrite" ends the pause', () => {
+  const target = new EventTarget();
+  const ran = [];
+  _events(target).on('click.a', () => { ran.push('a1'); });
+  _events(target).off('click.a', { pause: true });
+  _events(target).on('click.a', () => { ran.push('a2'); });
+  _events(target).on('click.b', () => { ran.push('b'); });
+  fire(target, 'click');
+  assert.deepEqual(ran, ['b']);
+  _events(target).on('click.a', { resume: true });
+  fire(target, 'click');
+  assert.deepEqual(ran, ['b', 'a1', 'a2', 'b']);
+  _events(target).off('click.a', { pause: true });
+  _events(target).on('click.a', () => { ran.push('a3'); }, { overwrite: true });
+  ran.length = 0;
+  fire(target, 'click');
+  assert.deepEqual(ran, ['a3', 'b']);
+});
+
+test('The error thrown at the end has in "cause" what the first callback that failed threw', () => {
+  const caught = (fn) => { try { fn(); } catch (e) { return e; } };
+  _events.config({ errors: 'throw' });
+  try {
+    for (const value of [null, undefined, 'text', Object.create(null), new RangeError('mine')]) {
+      const target = new EventTarget();
+      _events(target).on('click', () => { throw value; });
+      _events(target).on('click', () => { throw new Error('second'); });
+      const error = caught(() => _events(target).on('click'));
+      assert.equal(error.name, '_events');
+      assert.equal(error.message.split('\n').length, 2);
+      assert.ok(Object.prototype.hasOwnProperty.call(error, 'cause'), 'it has a "cause", also when it is undefined');
+      assert.ok(Object.is(error.cause, value));
+      assert.equal(Object.prototype.propertyIsEnumerable.call(error, 'cause'), false, 'as the one of new Error(message, { cause })');
+    }
+  }
+  finally {
+    _events.config({ errors: 'console' });
+  }
+
+  // The native listener throws the same error: here the core is not in between
+  const fake = { addEventListener(type, listener) { this.listener = listener; }, removeEventListener() {} };
+  const own = new RangeError('mine');
+  _events(fake).on('click', () => { throw own; });
+  const error = caught(() => fake.listener.call(fake, {}));
+  assert.equal(error.name + ': ' + error.message, '_events: Error from: EventTarget: click.: 0: mine');
+  assert.equal(error.cause, own);
+});
+
+test('R-NUC-6: every element of a live collection is reached', () => {
+  const elements = [1, 2, 3, 4].map(() => Object.assign(new EventTarget(), { className: 'x' }));
+  // A list that, like getElementsByClassName(), only holds the elements with that class
+  const live = (className) => new Proxy([], {
+    get(target, key) {
+      const now = elements.filter((el) => el.className === className);
+      if (key === Symbol.toStringTag) { return 'HTMLCollection'; }
+      return key === 'length' ? now.length : now[key];
+    }
+  });
+  const ran = [];
+  _events(live('x')).on('click', function () { ran.push(elements.indexOf(this)); this.className = 'y'; });
+  _events(live('x')).on('click');
+  assert.deepEqual(ran, [0, 1, 2, 3]);
+  assert.deepEqual(elements.map((el) => el.className), ['y', 'y', 'y', 'y']);
+});
+
+test('R-NUC-10: a thrown value that fails when it is read does not stop the other callbacks', () => {
+  const revoked = Proxy.revocable({}, {});
+  revoked.revoke();
+  const values = [[revoked.proxy, '[unknown error]'], [{ get message() { throw new Error('no message'); } }, '[object Object]']];
+  _events.config({ errors: 'throw' });
+  try {
+    for (const [value, text] of values) {
+      const target = new EventTarget();
+      let runs = 0;
+      _events(target).on('click', () => { runs++; throw value; });
+      _events(target).on('click', () => { runs++; });
+      assert.throws(() => _events(target).on('click'), (e) => e.name === '_events' && e.message.endsWith(': 0: ' + text) && e.cause === value);
+      assert.equal(runs, 2);
+    }
   }
   finally {
     _events.config({ errors: 'console' });

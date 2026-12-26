@@ -123,3 +123,55 @@ test('Control: a file that is already open is reported and left untouched', asyn
     fileOf('busy.db').locked = false;
   }
 });
+
+test('SQL-4, R-SQL-8: a database locked in OPFS is an error, and what was already sent does not wait for it again', async () => {
+  const sqlite3 = sqlite();
+  const original = sqlite3.oo1.OpfsDb;
+  let locked = true, attempts = 0;
+  sqlite3.oo1.OpfsDb = class extends sqlite3.oo1.DB {
+    constructor(name) {
+      if (name === 'locked.db') {
+        attempts++;
+        if (locked) { throw new Error('SQLITE_BUSY: database is locked'); }
+      }
+      super(':memory:');
+    }
+  };
+  try {
+    // As the page does: "id" grows with each request, and "seen" is the id of the last response it had received
+    const failed = await send({ id: 30, seen: 29, db: 'locked.db' });
+    assert.match(String(failed.error), /^DB "locked\.db" could not be opened in OPFS \(it may be locked by another tab\): SQLITE_BUSY/);
+    assert.equal(failed.db.error, failed.error);
+    assert.equal(failed.opfs, undefined, 'no database in memory takes its place');
+    assert.equal(attempts, 1);
+
+    // Sent before that error was received: the same error at once, without trying to open it again
+    const sentBlind = [{ table: 'notes' }, { row: { v: 1 } }, { get: { '*': true } }];
+    for (let i = 0; i < sentBlind.length; i++) {
+      const blind = await send(Object.assign({ id: 31 + i, seen: 29 }, sentBlind[i]));
+      assert.equal(blind.error, failed.error);
+    }
+    assert.equal(attempts, 1);
+
+    // Sent after it: the opening is tried again, and fails again while the lock lasts
+    assert.equal((await send({ id: 40, seen: 30, table: 'notes' })).error, failed.error);
+    assert.equal(attempts, 2);
+    assert.equal((await send({ id: 41, seen: 30, table: 'notes' })).error, failed.error, 'sent before the second error');
+    assert.equal(attempts, 2);
+
+    // Another database is not affected, and once the lock ends the database opens in OPFS
+    const free = await send({ id: 42, seen: 30, db: 'free.db' });
+    assert.equal(free.error, undefined);
+    assert.equal(free.opfs, true);
+    locked = false;
+    const opened = await send({ id: 43, seen: 42, db: 'locked.db' });
+    assert.equal(opened.error, undefined);
+    assert.equal(opened.opfs, true);
+    assert.equal(attempts, 3);
+    await send({ close: 'locked.db' });
+    await send({ close: 'free.db' });
+  }
+  finally {
+    sqlite3.oo1.OpfsDb = original;
+  }
+});

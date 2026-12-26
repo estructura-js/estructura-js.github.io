@@ -9,6 +9,11 @@
         return value && value.nodeType ? '<' + value.nodeName + '>' : value;
       }) });
     },
+    // The checks recorded until now; with an argument, it starts with those of a previous load of the page
+    cases: function (previous) {
+      if (previous) { cases = previous.concat(cases); }
+      return cases;
+    },
     wait: function (ms) {
       return new Promise(function (resolve) { setTimeout(resolve, ms); });
     },

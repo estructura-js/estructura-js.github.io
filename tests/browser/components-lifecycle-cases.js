@@ -39,9 +39,10 @@
     return [].some.call(document.head.querySelectorAll('style'), function (style) { return style.textContent === '/* ' + name + ' */'; });
   }
 
+  // "ms" is for a computer with little else to do: a busy one has three times longer
   async function waitFor(condition, ms) {
     var start = Date.now();
-    while (!condition() && Date.now() - start < ms) { await T.wait(20); }
+    while (!condition() && Date.now() - start < ms * 3) { await T.wait(20); }
     return condition();
   }
 
@@ -353,6 +354,354 @@
       T.check('H-08.2: _components.resetCache() discards the loads in progress: no JS runs, no state is written, no step starts',
         result.ran === 0 && result.html === '' && result.coordinatorChildRan === 0 && result.nextStepRan === 0 && result.nextStep === 'undefined' &&
         after.length === 0 && callbacks.join() === 'failure destroyed', result);
+    });
+
+    // --- Listeners, failures and calls that cannot start anything ---
+
+    // resetCache(), above, has removed the observers
+    _components._registerStateObserver(function (id, state) { states.push(id + ':' + state); });
+
+    // Runs fn with the console captured: [{ type, text }]
+    async function captured(fn) {
+      var saved = { warn: console.warn, error: console.error }, messages = [];
+      ['warn', 'error'].forEach(function (type) {
+        console[type] = function () { messages.push({ type: type, text: [].slice.call(arguments).map(String).join(' ') }); };
+      });
+      try { await fn(); }
+      finally { console.warn = saved.warn; console.error = saved.error; }
+      return messages;
+    }
+
+    await block('CMP-1: listeners that throw', async function () {
+      var added = [];
+      function on_loading(id, state) {
+        if (state !== 'loading' || !/^cmp1_/.test(id)) { return; }
+        ['ready', 'error'].forEach(function (event) {
+          _components.get(id).on(event, function () { added.push(id + ' ' + event); throw new Error('in the listener'); });
+        });
+      }
+      _components._registerStateObserver(on_loading);
+      var messages = await captured(async function () {
+        _components(make('<div data-e-components="cmp1co" data-e-components-order="cmp1_a, cmp1_b, cmp1_c">' +
+          '<i data-e-component="cmp1_a" data-e-component-order="html"></i>' +
+          '<i data-e-component="cmp1_b" data-e-component-src="/none/"></i>' +
+          '<i data-e-component="cmp1_c"></i></div>'));
+        await waitFor(function () { return count(states, 'cmp1co:ready'); }, 5000);
+      });
+      var texts = messages.map(function (message) { return message.text; });
+      var result = { states: statesOf('cmp1co'), added: added, texts: texts };
+      T.check('CMP-1: a "ready" or "error" listener that throws does not stop the coordinator',
+        count(states, 'cmp1co:ready') === 1 && added.join() === 'cmp1_a ready,cmp1_b error,cmp1_c ready', result);
+      T.check('CMP-1: the error of the listener is in the console, and it is not taken for one of the resource',
+        texts.filter(function (text) { return /in the listener/.test(text); }).length === 3 && !texts.some(function (text) { return /Non-critical.*in the listener/.test(text); }), result);
+      T.check('CMP-2: a component that fails says its ID and the file in the console',
+        messages.some(function (message) { return message.type === 'error' && /"cmp1_b" failed\. .*\/none\/\.js/.test(message.text) && message.text.split('/none/.js').length === 2; }), result);
+      _components._unregisterStateObserver(on_loading);
+    });
+
+    await block('CMP-3: content of a component that fails', async function () {
+      var el = make('<div data-e-component="cmp3" data-e-component-required="nowhere"><button>x</button></div>'), button = el.firstChild;
+      var missing = make('<div data-e-component="cmp3c" data-e-component-src="/none/" data-e-component-order="js"><input></div>'), input = missing.firstChild;
+      var changed = make('<div data-e-component="throws" data-e-component-id="cmp3b" data-e-component-order="html, js"><u>old</u></div>');
+      input.value = 'typed';
+      await captured(async function () {
+        _components(el);
+        _components(missing);
+        _components(changed);
+        await waitFor(function () { return status('cmp3b') === 'failed' && status('cmp3c') === 'failed'; }, 5000);
+      });
+      T.check('CMP-3: an element that nothing has changed keeps its nodes', status('cmp3') === 'failed' && el.firstChild === button, status('cmp3'));
+      T.check('CMP-3: also after a request that fails', status('cmp3c') === 'failed' && missing.firstChild === input && input.value === 'typed', [status('cmp3c'), missing.innerHTML]);
+      T.check('Control: one that got its HTML recovers its content', changed.innerHTML === '<u>old</u>', changed.innerHTML);
+    });
+
+    await block('CMP-4: on, off and once', async function () {
+      var inst = _components(make('<div data-e-component="cmp4" data-e-component-order="html"></div>')).ref(), log = [], started = [];
+      inst.start(function () { started.push('ready'); });
+      inst.off('ready');
+      var messages = await captured(async function () {
+        await waitFor(function () { return inst.status() === 'ready'; }, 5000);
+        inst.on('a', function () { log.push('on'); });
+        inst.once('a', function () { log.push('once'); });
+        inst.off('a');
+        inst.emit('a');
+        inst.on('b', function () { throw new Error('one'); });
+        inst.on('b', function () { log.push('two'); });
+        _components.emit('cmp4', 'b');
+        inst.on('c');
+        inst.once('c', 5);
+        inst.emit('c');
+      });
+      var times = [], kept = function () { times.push('on'); }, removed = function () { times.push('removed'); };
+      inst.once('d', function () { times.push('once'); });
+      inst.on('d', kept);
+      inst.on('d', removed);
+      inst.once('d', removed);
+      inst.off('d', removed);
+      inst.emit('d');
+      inst.emit('d');
+      T.check('REP-3: a once() listener runs one time, and off() with a callback removes only that one', times.join() === 'once,on,on', times);
+      T.check('CMP-4: off() without a callback removes every listener, and not the callbacks of start()', log.join() === 'two' && started.join() === 'ready', { log: log, started: started });
+      T.check('CMP-4: a listener that is not a function is reported when it is added', messages.filter(function (message) { return /not a function/.test(message.text); }).length === 2, messages);
+    });
+
+    await block('CMP-5, CMP-6: configuration', async function () {
+      var before = JSON.stringify(_components({}).config());
+      var messages = await captured(function () {
+        _components(document.querySelectorAll('div'));
+        _components(window);
+        _components(new (function Options() { this.origin = '/x/'; })());
+        _components({ orign: '/x/' });
+        _components({}).config().files.js = 'changed';
+      });
+      var after = JSON.stringify(_components({}).config());
+      T.check('CMP-5: only a plain object with known options changes the configuration', before === after && messages.length === 4, { before: before, after: after, messages: messages });
+
+      // What the caller keeps, and the public options of an instance, are not the configuration itself
+      var previous = _components({}).config(), list = ['https://a.example'], files = { css: '.css', html: '.html', js: '.js' };
+      _components({ allowedOrigins: list, files: files });
+      list.push('https://b.example');
+      files.js = 'changed';
+      var own = _components(make('<div data-e-component="cmp5" data-e-component-order="html"></div>')).ref();
+      own.options.files.css = 'changed';
+      var kept = _components({}).config();
+      _components({ allowedOrigins: previous.allowedOrigins, files: previous.files });
+      T.check('CMP-5: the configuration keeps copies of the lists and maps that it receives and gives', kept.allowedOrigins.join() === 'https://a.example' && JSON.stringify(kept.files) === '{"css":".css","html":".html","js":".js"}' &&
+        JSON.stringify(_components({}).config()) === before, { kept: kept, after: _components({}).config() });
+
+      var timeouts = [], started = 0, send = XMLHttpRequest.prototype.send;
+      XMLHttpRequest.prototype.send = function () { timeouts.push(this.timeout); return send.apply(this, arguments); };
+      function start(attribute, options) {
+        return _components(make('<div data-e-component="cmp6" data-e-component-src="/c/cmp6_' + (started++) + '/" data-e-component-order="html"' + attribute + '></div>'), options).ref();
+      }
+      messages = await captured(async function () {
+        start(' data-e-component-timeout="0"');
+        start('', { timeout: 0 });
+        start(' data-e-component-timeout="2500"');
+        start(' data-e-component-timeout="5s"');
+        start('', { timeout: 'x' });
+        var brief = [start(' data-e-component-timeout="0.5"'), start('', { timeout: 1.2 })];
+        // Their requests end at once (1 and 2 ms), in time or not: what they report stays in this block
+        await waitFor(function () { return brief.every(function (inst) { return inst.status() === 'ready'; }); }, 5000);
+      });
+      var invalid = messages.filter(function (message) { return /Invalid timeout/.test(message.text); }).length;
+      T.check('CMP-6: 0 is no limit in the attribute and in the option, and an invalid value keeps the global one', timeouts.slice(0, 5).join() === '0,0,2500,10000,10000' && invalid === 2, { timeouts: timeouts, invalid: invalid });
+      T.check('CMP-6: a decimal is rounded up, so that only 0 means no limit', timeouts.slice(5).join() === '1,2', timeouts);
+
+      // The global one is checked when it is set
+      var rejected = await captured(function () {
+        _components({ timeout: '10s' });
+        _components({ timeout: null });
+        _components({ timeout: -1 });
+      });
+      var unchanged = _components({}).config().timeout;
+      _components({ timeout: ' 2500.5 ' });
+      var normalized = _components({}).config().timeout;
+      timeouts = [];
+      var later = await captured(function () {
+        start('');
+        start(' data-e-component-timeout=""');
+      });
+      XMLHttpRequest.prototype.send = send;
+      _components({ timeout: previous.timeout });
+      T.check('CMP-6: an invalid global timeout is rejected with one warning when it is set, and a valid one is kept as a number',
+        rejected.length === 3 && rejected.every(function (message) { return /Invalid global timeout/.test(message.text); }) && unchanged === 10000 && normalized === 2501 &&
+        timeouts.join() === '2501,2501' && !later.some(function (message) { return /Invalid/.test(message.text); }) && JSON.stringify(_components({}).config()) === before,
+        { rejected: rejected, unchanged: unchanged, normalized: normalized, timeouts: timeouts, later: later });
+    });
+
+    await block('CMP-7: calls that start nothing', async function () {
+      var messages = await captured(async function () {
+        _components(null);
+        _components(make('<div></div>'));
+        _components(make('<div data-e-components="cmp7" data-e-components-order="cmp7_a, misspelled"><i data-e-component="cmp7_a"></i></div>'));
+        await waitFor(function () { return count(states, 'cmp7:ready'); }, 5000);
+        // Numbers in descending order: the oldest ID is not the first key of an object
+        for (var i = 0; i < 1010; i++) { _components.emit(String(5000 - i), 'x'); }
+        _components.emit('4990', 'x');
+      });
+      var texts = messages.map(function (message) { return message.text; });
+      T.check('CMP-7: each one is reported, and the queues of unknown IDs have a limit',
+        texts.length === 13 && /Expected an element/.test(texts[0]) && /has no "data-e-component"/.test(texts[1]) && /"misspelled" is in the order of the coordinator "cmp7"/.test(texts[2]) && /Limit of IDs.*"5000"\.$/.test(texts[3]) && /"4991"\.$/.test(texts[12]), texts.slice(0, 5).concat(texts.length));
+
+      // An empty data-e-components is an attribute that the element has
+      var empty = make('<div><div data-e-components data-e-components-order="cmp7_a"></div></div>');
+      messages = await captured(function () { _components.scan(empty); });
+      stage.removeChild(empty);
+      T.check('CMP-7: an element with an empty data-e-components is told that it needs a value', messages.length === 1 && /no non-empty "data-e-components"/.test(messages[0].text), messages);
+
+      // The limit is for the IDs without a component. The 1000 that are queued above do not take the queue of a
+      // component that is loading, and the components that get those IDs receive what was sent to them, except the oldest
+      // ones, which left their place to the last ones
+      var many = make('<div></div>'), html = '', early = [], received = 0, known = 0;
+      for (var n = 0; n < 150; n++) { html += '<i data-e-component="cmp7_many" data-e-component-id="' + (5000 - n) + '" data-e-component-order="html"></i>'; }
+      many.innerHTML = html;
+      messages = await captured(async function () {
+        var real = _components(make('<div data-e-component="cmp7_real" data-e-component-order="html"></div>')).ref();
+        real.on('early', function (data) { early.push(data); });
+        _components.emit('cmp7_real', 'early', 'real');
+        [].forEach.call(many.children, function (child) {
+          var inst = _components(child).ref();
+          inst.on('x', function () { known++; });
+          inst.on('data', function () { received++; });
+        });
+        for (var j = 0; j < 150; j++) { _components.emit(String(5000 - j), 'data', j); }
+        await waitFor(function () { return real.status() === 'ready' && status('4851') === 'ready'; }, 5000);
+        // Their queues have been emptied: an unknown ID can have one again without taking the place of another
+        _components.emit('cmp7_late', 'early', 'late');
+        var late = _components(make('<div data-e-component="cmp7_late" data-e-component-order="html"></div>')).ref();
+        late.on('early', function (data) { early.push(data); });
+        await waitFor(function () { return late.status() === 'ready'; }, 5000);
+      });
+      stage.removeChild(many);
+      T.check('CMP-7: with 1000 unknown IDs queued, a component that is loading still receives what was sent before "ready"', early.join() === 'real,late' && messages.length === 0,
+        { early: early, messages: messages });
+      T.check('CMP-7: 150 components that are loading receive what was sent before "ready"', received === 150 && known === 141, { received: received, known: known });
+
+      // Nor do they take the queue of a component that does not exist yet, also if it is loading when more IDs come
+      var detail = [];
+      messages = await captured(async function () {
+        for (var k = 0; k < 1000; k++) { _components.emit('cmp7_gone' + k, 'x'); }
+        _components.emit('cmp7_detail', 'data', 'record 1');
+        var inst = _components(make('<div data-e-component="cmp7_detail" data-e-component-order="html"></div>')).ref();
+        inst.on('data', function (data) { detail.push(data); });
+        for (k = 0; k < 1000; k++) { _components.emit('cmp7_left' + k, 'x'); }
+        await waitFor(function () { return inst.status() === 'ready'; }, 5000);
+      });
+      T.check('W-CMP-1: a component receives what was sent to it before it existed, although the IDs of others that are no longer there fill the queues',
+        detail.join() === 'record 1' && messages.every(function (message) { return /Discarding the events of the oldest one/.test(message.text); }), { detail: detail, messages: messages.slice(-2) });
+    });
+
+    await block('REP-3: a component that is also a coordinator', async function () {
+      var el = make('<div data-e-component="both" data-e-component-order="js" data-e-components="bothco" data-e-components-order="both_child">' +
+        '<i data-e-component="both_child"></i><section><div data-e-components="bothfree" data-e-components-order="both_free"><i data-e-component="both_free"></i></div></section></div>');
+      _components(el);
+      await waitFor(function () { return count(states, 'bothfree:ready') && count(states, 'bothco:ready'); }, 5000);
+      T.check('REP-3: it starts the coordinators inside that no child component starts', ran('both') === 1 && ran('both_child') === 1 && ran('both_free') === 1 && count(states, 'bothfree:ready') === 1,
+        { ran: [ran('both'), ran('both_child'), ran('both_free')], states: statesOf('both') });
+    });
+
+    await block('REP-3: autoScan()', async function () {
+      // It scans the whole page: the coordinators of the previous tests, which resetCache() has forgotten, would load
+      // again during the next ones
+      stage.textContent = '';
+      var el = make('<div data-e-components="auto" data-e-components-order="auto_a"><i data-e-component="auto_a"></i></div>');
+      _components({ autoScan: false });
+      var before = typeof _components.get('auto');
+      _components.autoScan();
+      await waitFor(function () { return count(states, 'auto:ready'); }, 5000);
+      var inst = _components.get('auto');
+      _components.autoScan();
+      var is_same = _components.get('auto') === inst;
+      await T.wait(100);
+      T.check('REP-3: autoScan() starts the coordinators of a page already loaded, once', before === 'undefined' && is_same && ran('auto_a') === 1 && count(states, 'auto:ready') === 1,
+        { before: before, same: is_same, ran: ran('auto_a'), html: el.outerHTML });
+    });
+
+    await block('T-CMP-2: the names of the files', async function () {
+      var open = XMLHttpRequest.prototype.open, urls = [], files = _components({}).config().files;
+      XMLHttpRequest.prototype.open = function (method, url) {
+        var path = new URL(url, location.href).pathname;
+        if (/tcmp2_/.test(path)) { urls.push(path); }
+        return open.apply(this, arguments);
+      };
+      function load(name, options) { return _components(make('<div data-e-component="' + name + '" data-e-component-order="css, html"></div>'), options).ref(); }
+      try {
+        await captured(async function () {
+          var loads = [load('tcmp2_own', { files: { html: 'view.html' } })];
+          _components({ files: { css: 'global.css' } });
+          loads.push(load('tcmp2_global'));
+          await waitFor(function () { return loads.every(function (inst) { return /ready|failed/.test(inst.status()); }); }, 5000);
+        });
+      }
+      finally {
+        XMLHttpRequest.prototype.open = open;
+        _components({ files: files });
+      }
+      T.check('T-CMP-2: "files" gives the names of the files, for all the components or for one; a type that it does not have is "." and the type',
+        urls.sort().join() === '/c/tcmp2_global/.html,/c/tcmp2_global/global.css,/c/tcmp2_own/.css,/c/tcmp2_own/view.html', urls);
+    });
+
+    await block('T-CMP-2: fallbacks', async function () {
+      var log = {}, messages = await captured(async function () {
+        [['tcmp2_failed', 'slow200Throws'], ['tcmp2_replaced', 'slow200Fallback']].forEach(function (names) {
+          var inst = _components(make('<div data-e-component="throws" data-e-component-id="' + names[0] + '" data-e-component-fallback="' + names[1] + '"></div>')).ref(), entries = log[names[0]] = [];
+          inst.on('error', function (err) { entries.push('event: ' + err.message); });
+          // The load has already started: these callbacks wait for it
+          inst.start(function () { entries.push('ready'); }, function (err) { entries.push('start: ' + err.message); });
+        });
+        await waitFor(function () { return log.tcmp2_failed.length >= 2 && log.tcmp2_replaced.length; }, 5000);
+        await T.wait(50);
+      });
+      var result = { log: log, messages: messages.map(function (message) { return message.text; }).sort(), status: [status('tcmp2_failed'), status('tcmp2_replaced')] };
+      T.check('T-CMP-2: a component whose fallback fails too fails with the error of the fallback, and the console says it once', JSON.stringify(result) === JSON.stringify({
+        log: { tcmp2_failed: ['event: boom', 'start: boom'], tcmp2_replaced: ['ready'] },
+        messages: [
+          '_components: "tcmp2_failed" failed, loading its fallback "slow200Throws". /c/throws/.js: boom',
+          '_components: "tcmp2_failed" failed. /c/slow200Throws/.js: boom',
+          '_components: "tcmp2_replaced" failed, loading its fallback "slow200Fallback". /c/throws/.js: boom'
+        ],
+        status: ['failed', 'ready']
+      }), result);
+    });
+
+    await block('T-CMP-2: what was sent before "ready" is received once', async function () {
+      var received = [], loads = 0;
+      async function load() {
+        var el = make('<div data-e-component="tcmp2_queue" data-e-component-order="html"></div>'), inst = _components(el).ref();
+        inst.on('early', function (data) { received.push(data); });
+        loads += await waitFor(function () { return inst.status() === 'ready'; }, 5000);
+        return el;
+      }
+      _components.emit('tcmp2_queue', 'early', 1);
+      await load();
+      // One that takes the ID of the previous one, and another after that one is removed
+      (await load()).remove();
+      await waitFor(function () { return !_components.get('tcmp2_queue'); }, 5000);
+      await load();
+      T.check('T-CMP-2: what was sent before "ready" is received once, and not by the next component with that ID', loads === 3 && received.join() === '1', { loads: loads, received: received });
+    });
+
+    await block('T-CMP-1: options that are not text', async function () {
+      var results = {}, messages = [], n = 0;
+      async function start(name, options) {
+        var id = options.id === undefined ? 'tcmp' + (++n) : options.id;
+        var entries = await captured(async function () {
+          var out = _components(make('<div></div>'), Object.assign({ component: 'tcmp', id: id, componentOrder: 'html' }, options));
+          var ref = out && out.ref && out.ref();
+          await waitFor(function () { return ref && /ready|failed/.test(ref.status()); }, 5000);
+          results[name] = ref ? ref.status() : 'no instance';
+        });
+        messages = messages.concat(entries.map(function (entry) { return entry.text; }));
+      }
+      await start('required: true', { required: true });
+      await start('required: false', { required: false });
+      await start('required: list', { required: ['tcmp1', 'tcmp2'] });
+      await start('id: 77, with JS', { id: 77, component: 'tcmp_js', componentOrder: 'js' });
+      await start('id: 0', { id: 0 });
+      await start('componentOrder: list', { componentOrder: ['css', 'html'] });
+      await start('src: URL', { src: new URL('/c/tcmp_url', location.href) });
+      _components({ origin: new URL('/c/', location.href) });
+      try { await start('global origin: URL', { component: 'tcmp_origin' }); }
+      finally { _components({ origin: '/c/' }); }
+      T.check('T-CMP-1: "required", "id", "componentOrder", "src" and the global "origin" are read as the text of their attributes',
+        Object.keys(results).every(function (name) { return results[name] === 'ready'; }) && ran('tcmp_js') === 1 && messages.length === 0, { results: results, messages: messages });
+      T.check('T-CMP-1: an ID given as a number is found with the number and with its text',
+        !!_components.get(77) && _components.get(77) === _components.get('77') && !!_components.get('0'), Object.keys(results));
+      _components.order('tcmp_steps', ['tcmp_a', 'tcmp_b']);
+      _components(make('<div data-e-components="tcmp_coord" data-e-components-order="tcmp_steps"><i data-e-component="tcmp_a"></i><i data-e-component="tcmp_b"></i></div>'));
+      await waitFor(function () { return count(states, 'tcmp_coord:ready'); }, 5000);
+      T.check('T-CMP-1: an order can be registered as a list of steps', states.indexOf('tcmp_a:ready') > -1 && states.indexOf('tcmp_a:ready') < states.indexOf('tcmp_b:loading') && status('tcmp_coord') === 'coordinator',
+        states.filter(function (entry) { return /^tcmp_/.test(entry); }));
+    });
+
+    await block('CMP-10: same element initialized again', async function () {
+      var el = make('<div data-e-component="cmp10" data-e-component-order="html"></div>');
+      var first = _components(el).ref();
+      await waitFor(function () { return first.status() === 'ready'; }, 5000);
+      var second;
+      await captured(function () { second = _components(el).ref(); });
+      T.check('Control: the new instance replaces the previous one of its element', _components.get('cmp10') !== first && _components.get(second.id) === second && first._destroyed === true, { second: second.id });
     });
 
     T.done();

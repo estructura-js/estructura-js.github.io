@@ -1,5 +1,6 @@
 /* examples/pos-services-and-products/pos-services-and-products.app.css — layout and components of the app.
-   Colors, radii, and motion are the tokens of the docs design system (through the shared base). */
+   Colors, radii, and motion are the tokens of the docs design system, and the controls and the page frame come from
+   the base shared by the example apps (shared/examples.base.css): the page links both before. */
 .app-shell {
     display: flex;
     flex-flow: row;
@@ -165,11 +166,6 @@
     overflow: hidden;
 }
 
-.app-table-header {
-    flex: 0 0 auto;
-    overflow: hidden;
-}
-
 .app-table-scroll {
     flex: 1 1 auto;
     min-height: 0;
@@ -179,7 +175,7 @@
 
 .app-data-table {
     width: 100%;
-    min-width: 48rem;
+    min-width: 54rem; /* The eight headings fit whole in both languages ("Columna 8") */
     border-collapse: collapse;
     table-layout: fixed;
 }
@@ -199,8 +195,10 @@
     padding-left: var(--space);
 }
 
-/* Column headings: the small uppercase label of the documentation */
+/* Column headings: the small uppercase label of the documentation. They stay in view while the rows scroll */
 .app-data-table th {
+    position: sticky;
+    top: 0;
     padding-left: var(--space);
     background: var(--docs-chip);
     color: var(--docs-muted);
@@ -254,11 +252,6 @@
     flex: 0 0 18rem;
 }
 
-.app-selection-detail h3,
-.app-summary h3 {
-    margin-bottom: var(--half-space);
-}
-
 /* Panel header: a quiet row with a chevron that points up while its content is open */
 .app-accordion-toggle {
     position: relative;
@@ -295,7 +288,7 @@
     transition: transform var(--docs-transition);
 }
 
-.app-accordion-toggle:has(+ .app-accordion-content[data-hidden="no"])::after {
+.app-accordion-toggle[aria-expanded="true"]::after {
     transform: translateY(0.1rem) rotate(-135deg);
 }
 
@@ -388,12 +381,8 @@
     margin: 0;
 }
 
-.app-view[data-hidden] {
+.app-view[data-hidden]:not([data-hidden="no"]) {
     display: none;
-}
-
-.app-view[data-hidden="no"] {
-    display: flex;
 }
 
 .app-config-view[data-hidden="no"] {
@@ -406,20 +395,19 @@
     margin: 0;
 }
 
-.app-config-view[data-hidden] {
+.app-config-view[data-hidden]:not([data-hidden="no"]) {
     display: none;
-}
-
-.app-config-view[data-hidden="no"] {
-    display: flex;
-}
-
-.app-config-view h3 {
-    margin-bottom: var(--half-space);
 }
 
 .app-config-view > p {
     color: var(--docs-muted);
+}
+
+/* The notice of the example, above the table */
+.app-content-body > .demo-note {
+    flex: none;
+    max-width: none;
+    margin: var(--space);
 }
 
 .app-divider {

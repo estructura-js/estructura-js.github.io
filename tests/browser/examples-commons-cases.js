@@ -1,7 +1,8 @@
 // The handlers shared by the example apps (examples/shared/estructura.handlers.commons.js), called one by one. The file
-// is loaded with stand-ins for the extensions it uses: _handlers keeps the handlers object that the file registers,
-// and _routing and _http record their calls. The sessions go to the sessionStorage of this page, with a clock set
-// by the test. This page is /test/examples-commons.html, so the folder of the page is "/test/".
+// is loaded with the core, the DOM extension and stand-ins for the others that it uses: _handlers keeps the handlers
+// object that the file registers, and _routing and _http record their calls. The sessions go to the sessionStorage of
+// this page, with a clock set by the test. This page is /test/examples-commons.html, so the folder of the page is
+// "/test/".
 (async function () {
   var commons, routingCalls = [], request = null, respond = null;
 
@@ -17,6 +18,14 @@
   window._http = function (options) {
     request = options;
     if (respond) { respond(options); }
+  };
+  // The listeners of window by their registered name, as "online.checkConnection"
+  var listeners = {};
+  window._events = function () {
+    return {
+      on: function (name, fn) { (listeners[name] = listeners[name] || []).push(fn); },
+      off: function (name) { delete listeners[name]; }
+    };
   };
 
   function load(src) {
@@ -66,6 +75,8 @@
 
   try {
     sessionStorage.clear();
+    await load('/estructura.umd.js');
+    await load('/extensions/dom/estructura.dom.js');
     await load('/examples/shared/estructura.handlers.commons.js');
     if (!commons) { throw new Error('the file did not register its handlers'); }
     // signedInCheck shows the route of the session: the "signedIn" route of the auth example, already mounted
@@ -119,7 +130,7 @@
     sessionStorage.clear();
     at(saved, function () { commons.signedInSession(signInData('Username')); });
     at(saved + HOUR, signOut);
-    T.check('H-12.1c: signing out an hour after signing in removes the session (data.del)', sessionStorage.length === 0, sessionStorage.length);
+    T.check('H-12.1c: signing out an hour after signing in removes the session', sessionStorage.length === 0, sessionStorage.length);
 
     sessionStorage.clear();
     var halfPast = Date.UTC(2026, 0, 15, 10, 30, 0);
@@ -157,6 +168,83 @@
     T.check('Control: a user name with Latin-1 characters is saved and read back', !!read.session && read.session.user === latin, read);
     sessionStorage.clear();
 
+    // A session whose content was changed by hand
+    commons.signedInSession(signInData('Username'));
+    var key = sessionStorage.key(0), altered = JSON.parse(atob(sessionStorage.getItem(key)));
+    altered.user = 'Another';
+    sessionStorage.setItem(key, btoa(JSON.stringify(altered)));
+    read = readSession();
+    T.check('EXA-3: a session whose content has changed is rejected and removed', !read.session && read.error === 'Session altered.' && sessionStorage.length === 0, { read: read, stored: sessionStorage.length });
+    sessionStorage.setItem(key, 'not a session');
+    signOut();
+    T.check('EXA-3: sign out removes the session, whatever its content is', sessionStorage.length === 0, sessionStorage.length);
+
+    // T-EXA-1: the store is full. Its error, a DOMException, does not allow another name to be written in it
+    var setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function () { throw new DOMException('The store is full.', 'QuotaExceededError'); };
+    message = undefined;
+    try { commons.signedInSession(signInData('Username')); }
+    catch (e) { message = e.message; }
+    finally { Storage.prototype.setItem = setItem; }
+    T.check('T-EXA-1: an error of the store keeps its message', message === 'The store is full.', message);
+    var unreadable = ['%%%', btoa('{'), btoa('null'), btoa('{}'), btoa('{"checksum":1}'), btoa('{"timestamp":' + new Date().getTime() + '}')].map(function (content) {
+      sessionStorage.setItem(btoa('handlers.commons.session'), content);
+      return [readSession().error, sessionStorage.length];
+    });
+    T.check('T-EXA-1: a session that cannot be read is rejected and removed', unreadable.every(function (result) { return result.join() === 'Session altered.,0'; }), unreadable);
+
+    // notification: the text that it shows for each kind of data, the state of its element and the one that it passes on
+    var notice = document.createElement('p');
+    function notify(event) {
+      var ctx = { initialElement: notice, liveElement: notice }, passed;
+      ['success', 'error'].forEach(function (state) { Object.defineProperty(ctx, state, { set: function (value) { passed = state + ' ' + value; } }); });
+      commons.notification.call(ctx, event);
+      return [notice.textContent, Object.keys(notice.dataset).sort().join(' '), passed].join('|');
+    }
+    var notices = [
+      { loading: 'Wait.', message: 'm' }, { loading: true, message: 'm' }, { loading: true }, { error: 'Wrong.', message: 'm' }, { error: true, message: 'm' }, { error: true },
+      { success: 'Done.', message: 'm' }, { message: 'm' }, {}, 'text', new Error('failed')
+    ].map(notify);
+    T.check('T-EXA-6: notification shows the text of the data, its message or a default one, and marks its element', notices.join() === [
+      'Wait.|hidden loading|success Wait.', 'm|hidden loading|success m', 'Loading…|hidden loading|success Loading…',
+      'Wrong.|error hidden|error Wrong.', 'm|error hidden|error m', 'Error.|error hidden|error Error.',
+      'Done.|hidden success|success Done.', 'm|hidden success|success m', 'Success.|hidden success|success Success.',
+      'text|error hidden success|error text', 'failed|error hidden success|error failed'
+    ].join(), notices);
+
+    // textFromObject: only the texts
+    var field = document.createElement('p');
+    field.dataset.eHandlerField = 'name';
+    field.textContent = 'before';
+    var texts = [{ other: 'x' }, { name: 3 }, { name: 'Eva' }, { name: '' }].map(function (data) {
+      commons.textFromObject.call({ initialElement: field, liveElement: field }, data);
+      return field.textContent;
+    });
+    T.check('T-EXA-6: textFromObject writes the field if it is a text', texts.join() === 'before,before,Eva,', texts);
+
+    // checkConnection, as each sign in runs it
+    var connection = { connect: function () {} };
+    commons.checkConnection.call(connection);
+    commons.checkConnection.call(connection);
+    var registered = Object.keys(listeners).map(function (name) { return name + ' ' + listeners[name].length; }).sort();
+    signOut();
+    T.check('EXA-2: a second sign in does not add listeners, and sign out removes them',
+      registered.join() === 'offline.checkConnection 1,online.checkConnection 1' && Object.keys(listeners).length === 0, { registered: registered, left: Object.keys(listeners) });
+
+    // listFromObjectsArray: what it delivers for each object
+    function list(fields, objects) {
+      var delivered = [], ctx = { initialElement: { dataset: { eListFromObjectsArrayFields: fields } } };
+      Object.defineProperty(ctx, 'success', { set: function (value) { delivered.push(value); } });
+      commons.listFromObjectsArray.call(ctx, objects);
+      return delivered;
+    }
+    var delivered = list('n, id, active', [{ n: 0, id: '', active: false, other: 1 }, null, { other: 1 }]);
+    T.check('EXA-4: listFromObjectsArray delivers the fields with an empty or false value', JSON.stringify(delivered) === '[{"n":0,"id":"","active":false}]', delivered);
+    message = undefined;
+    try { list(undefined, [{ n: 1 }]); }
+    catch (e) { message = e.message; }
+    T.check('EXA-4: without a list of fields it says so', message === 'listFromObjectsArray: Fields list must have comma separated values.', message);
+
     // forms, as the sign-in form runs it, with the given response text
     var form = document.createElement('form');
     form.innerHTML = '<input name="user" value="user"><input name="password" value="secret">';
@@ -173,6 +261,12 @@
       return { url: request && request.url, delivered: ctx.delivered, thrown: error };
     };
 
+    var absolute = document.createElement('i');
+    absolute.dataset.eHandlerData = 'auth/signin?next=https://example.com';
+    respond = null;
+    commons.forms.call({ liveElement: form, initialElement: absolute, connect: function () {} }, { preventDefault: function () {} });
+    T.check('EXA-7: a relative address with a URL in its query is still relative', request.url === '/test/auth/signin?next=https://example.com', request.url);
+
     var sent = submit('{"signin-form": {"success": "Access granted."}}');
     T.check('H-12.1d: forms requests its route from the folder of the page ("/test/auth/signin", without the file name)', sent.url === '/test/auth/signin', sent.url);
     T.check('Control: forms delivers the object of its ID as success', JSON.stringify(sent.delivered) === '[["success",{"success":"Access granted."}]]', sent);
@@ -181,6 +275,11 @@
     sent = submit('null');
     T.check('H-12.1d: a "null" JSON response is delivered as an error instead of throwing a TypeError',
       !sent.thrown && JSON.stringify(sent.delivered) === '[["error","forms: Response format not supported, Object required."]]', sent);
+    var failed = { liveElement: form, initialElement: absolute, connect: function (state, data) { failed.delivered = [state, data]; } }, networkError = new Error('offline');
+    respond = function (options) { options.onError(networkError); };
+    commons.forms.call(failed, { preventDefault: function () {} });
+    respond = null;
+    T.check('REP-3: forms delivers a request that fails as an error', failed.delivered[0] === 'error' && failed.delivered[1] === networkError, failed.delivered);
     document.body.removeChild(form);
 
     T.done();

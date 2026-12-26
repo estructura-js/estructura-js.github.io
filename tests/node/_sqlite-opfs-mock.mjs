@@ -17,22 +17,43 @@ const IMPORT_LINE = "import sqlite3InitModule from './_dependencies/_sqlite/inde
 //   'truncate'     truncate() throws
 //   'flush'        flush() throws
 //   'removeEntry'  removeEntry() rejects
+//   'space'        a file cannot grow: write() and truncate() throw QuotaExceededError, as in Chrome
+//   'space-firefox'  the same as in Firefox: write() writes a part, and truncate() throws an error without message
 export function createOpfs() {
   const log = [];
   const fail = new Set();
   const files = new Map(); // name -> { data: Uint8Array, locked: boolean }
 
+  // For the steps 'space' and 'space-firefox': "size" is the one that the file would have
+  function noSpace(file, size) {
+    if (size > file.data.length && fail.has('space')) {
+      throw new DOMException('No space available for this operation.', 'QuotaExceededError');
+    }
+    return size > file.data.length && fail.has('space-firefox');
+  }
+
   function accessHandle(file) {
     let open = true;
     return {
+      getSize() {
+        log.push('getSize');
+        return file.data.length;
+      },
+      read(buffer, options) {
+        log.push('read');
+        const at = options && options.at ? options.at : 0;
+        const bytes = file.data.subarray(at, at + buffer.byteLength);
+        new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength).set(bytes);
+        return bytes.length;
+      },
       write(buffer, options) {
         log.push('write');
         if (fail.has('write')) {
           throw new DOMException('The storage quota has been exceeded.', 'QuotaExceededError');
         }
         const bytes = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-        const count = fail.has('short-write') ? Math.floor(bytes.length / 2) : bytes.length;
         const at = options && options.at ? options.at : 0;
+        const count = noSpace(file, at + bytes.length) || fail.has('short-write') ? Math.floor(bytes.length / 2) : bytes.length;
         const data = new Uint8Array(Math.max(file.data.length, at + count));
         data.set(file.data);
         data.set(bytes.subarray(0, count), at);
@@ -43,6 +64,9 @@ export function createOpfs() {
         log.push('truncate');
         if (fail.has('truncate')) {
           throw new DOMException('Truncate failed.', 'InvalidStateError');
+        }
+        if (noSpace(file, size)) {
+          throw new DOMException('', 'NS_ERROR_FILE_NO_DEVICE_SPACE');
         }
         const data = new Uint8Array(size);
         data.set(file.data.subarray(0, size));

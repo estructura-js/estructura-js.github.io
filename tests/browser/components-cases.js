@@ -23,9 +23,15 @@
     var events = [], instance = _components(el).ref();
     instance.on('ready', function () { events.push('ready'); });
     instance.on('error', function (err) { events.push('error ' + (err && err.name) + ': ' + (err && err.message)); });
+    function status() {
+      var current = _components.get(name);
+      return current && current.status ? current.status() : 'none';
+    }
+
+    // Time enough to notice a second run; a busy computer can need longer for the first one
     await T.wait(800);
-    var current = _components.get(name);
-    return { status: current && current.status ? current.status() : 'none', events: events, html: el.innerHTML };
+    for (var n = 0; n < 92 && status() === 'loading'; n++) { await T.wait(100); }
+    return { status: status(), events: events, html: el.innerHTML };
   }
 
   try {

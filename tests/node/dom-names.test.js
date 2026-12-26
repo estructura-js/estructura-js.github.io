@@ -38,13 +38,15 @@ test('H-04.4: reading a style when getComputedStyle returns null (old Gecko, hid
   }
 });
 
-test('Control: a style is read from getComputedStyle when the inline one is empty', () => {
+test('Control: a style is read from getComputedStyle only when the inline one is empty', () => {
   const previous = global.window;
   global.window = { getComputedStyle: () => ({ color: 'rgb(1, 2, 3)' }) };
   try {
     quiet(() => {
       const el = element('DIV', { style: { color: '' }, dataset: {} });
       assert.deepEqual(_dom(el).style('color'), ['rgb(1, 2, 3)']);
+      el.style.color = 'red';
+      assert.deepEqual(_dom(el).style('color'), ['red']);
     });
   }
   finally {

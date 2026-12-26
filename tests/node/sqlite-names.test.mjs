@@ -2,6 +2,7 @@
 // Object.prototype also has ("constructor", "__proto__"...)
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import sqlite3InitModule from '../../extensions/sqlite.frontend/_dependencies/_sqlite/node.mjs';
 import { loadWorker } from './_sqlite-worker.mjs';
 
 const { send } = await loadWorker();
@@ -116,4 +117,125 @@ test('H-11.4a: names that Object.prototype also has work like any other name', a
   const saved = await send({ save: 'isPrototypeOf' });
   assert.equal(saved.error, undefined);
   assert.equal(saved.save.name, 'isPrototypeOf');
+});
+
+// A small database, as the bytes that .open() receives
+const databaseBytes = async () => {
+  const sqlite3 = await sqlite3InitModule();
+  const source = new sqlite3.oo1.DB(':memory:');
+  source.exec("CREATE TABLE loaded(v TEXT); INSERT INTO loaded VALUES ('x')");
+  const data = sqlite3.capi.sqlite3_js_db_export(source);
+  source.close();
+  return data;
+};
+
+test('SQL-1: .open() without a valid name is an error, and _default_db is not replaced', async () => {
+  await send({ db: '_default_db' });
+  await send({ table: 'kept' });
+  await send({ column: 'v' });
+  await send({ row: { v: 'important' } });
+  const data = await databaseBytes();
+  // R-SQL-9: '数据.db' would be stored as '.db', like any other file whose name has no valid character before its dot
+  for (const name of [undefined, null, 7, '', '¿¡ñ!?', '---', '数据.db', ' .sqlite3', '数据.backup.db']) {
+    const response = await send({ open: { name, data } });
+    assert.equal(response.error, 'Invalid DB name.', String(name));
+    assert.equal(response.open.error, 'Invalid DB name.', String(name));
+    assert.equal(response.open.name, undefined, String(name));
+  }
+  const kept = await send({ db: '_default_db' });
+  assert.equal(kept.db.name, '_default_db');
+  assert.equal(await rowCount('kept'), 1);
+});
+
+test('Control: .open() keeps the valid characters of the name, and the loaded database is the active one', async () => {
+  const data = await databaseBytes();
+  for (const [name, stored] of [['loaded.db', 'loaded.db'], ['my-data.db', 'mydata.db'], ['.hidden.db', '.hidden.db'], ['año2026', 'ao2026']]) {
+    const response = await send({ open: { name, data } });
+    assert.equal(response.error, undefined, name);
+    assert.equal(response.open.name, stored, name);
+    assert.equal(await rowCount('loaded'), 1, name);
+  }
+});
+
+test('SQL-5: .save() does not create the active table in the database it exports', async () => {
+  const tables = async () => Number((await send({ sql: "SELECT count(*) AS c FROM sqlite_master WHERE name = 'dropped'" })).sql.result[0].c);
+  await send({ db: 'export.db' });
+  await send({ table: 'dropped' });
+  await send({ sql: 'DROP TABLE dropped' });
+  assert.equal(await tables(), 0);
+  const saved = await send({ save: 'export.db' });
+  assert.equal(saved.error, undefined);
+  assert.equal(saved.table, undefined);
+  assert.ok(saved.save.data.size > 0);
+  assert.equal(await tables(), 0);
+});
+
+test('SQL-6: a table that cannot be selected does not replace the active one, nor block .save() and .db()', async () => {
+  await send({ db: 'reserved.db' });
+  await send({ table: 'users' });
+  await send({ column: 'v' });
+  await send({ row: { v: 'a' } });
+
+  const failed = await send({ table: 'sqlite_logs' });
+  assert.match(String(failed.error), /reserved/);
+  assert.equal(failed.table.error, failed.error);
+  assert.equal(failed.table.name, undefined);
+
+  // Without "id" and "seen" (another client of the Worker), every request counts as sent after the error
+  const read = await send({ get: { v: true } });
+  assert.equal(read.table.name, 'users');
+  assert.deepEqual(plain(read.get.v), [{ v: 'a' }]);
+  assert.equal((await send({ save: 'reserved.db' })).error, undefined);
+  const other = await send({ db: 'reserved2.db' });
+  assert.equal(other.error, undefined);
+  assert.equal(other.table.name, 'users');
+});
+
+test('R-SQL-1: what the page sent before it knew that .table() had failed does not run on the previous table', async () => {
+  const usersIn = async (id, seen) => Number((await send({ id, seen, sql: "SELECT count(*) AS c FROM sqlite_master WHERE name = 'users'" })).sql.result[0].c);
+  await send({ db: 'queued.db' });
+  await send({ table: 'users' });
+  await send({ column: 'v' });
+  await send({ row: { v: 'a' } });
+
+  // As the page does: "id" grows with each request, and "seen" is the id of the last response it had received.
+  // These were all written one after another, without waiting: S('sqlite_logs').table(); S(...).column(); ...
+  const failed = await send({ id: 10, seen: 9, table: 'sqlite_logs' });
+  assert.match(String(failed.error), /reserved/);
+  const blind = [
+    await send({ id: 11, seen: 9, column: 'msg' }),
+    await send({ id: 12, seen: 9, row: { v: 'x' } }),
+    await send({ id: 13, seen: 9, get: { v: true } }),
+    await send({ id: 14, seen: 9, set: { v: 'changed' } }),
+    await send({ id: 15, seen: 9, del: { v: true } })
+  ];
+  for (const response of blind) {
+    assert.match(String(response.error), /^Table "sqlite_logs" could not be selected \(.*reserved.*\); this request was sent before that error was received and was not executed\.$/);
+    assert.equal(response.table.error, response.error);
+    assert.equal(response.table.name, undefined);
+  }
+
+  // What does not use the table still works: raw SQL, .save(), and .db(), which does not create the previous table
+  assert.equal((await send({ id: 16, seen: 9, sql: 'SELECT 1' })).error, undefined);
+  assert.equal((await send({ id: 17, seen: 9, save: 'queued.db' })).error, undefined);
+  const other = await send({ id: 18, seen: 9, db: 'queued2.db' });
+  assert.equal(other.error, undefined);
+  assert.equal(other.db.name, 'queued2.db');
+  assert.equal(other.table, undefined);
+  assert.equal(await usersIn(19, 9), 0);
+  assert.match(String((await send({ id: 20, seen: 9, row: { v: 'y' } })).error), /could not be selected/);
+
+  // Sent after the error was received: the previous table is the active one, untouched
+  const back = await send({ id: 21, seen: 20, db: 'queued.db' });
+  assert.equal(back.table.name, 'users');
+  const rows = plain((await send({ id: 22, seen: 21, get: { '*': true } })).get['*']);
+  assert.deepEqual(rows.map((row) => Object.keys(row).join()), ['_auto_id,v']);
+  assert.equal(rows[0].v, 'a');
+
+  // A later .table() is a new selection, also for what is sent right after it
+  assert.match(String((await send({ id: 23, seen: 22, table: 'sqlite_logs' })).error), /reserved/);
+  assert.equal((await send({ id: 24, seen: 22, table: 'logs' })).table.name, 'logs');
+  const column = await send({ id: 25, seen: 22, column: 'msg' });
+  assert.equal(column.error, undefined);
+  assert.equal(column.table.name, 'logs');
 });

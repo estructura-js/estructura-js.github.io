@@ -20,11 +20,11 @@
 	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
 	<meta name="robots" content="index, follow, max-image-preview:large">
 	<meta name="format-detection" content="telephone=no">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' https://cdn.jsdelivr.net; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/ https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
 
 	<meta property="og:title" content="Estructura">
 	<meta property="og:description" content="Estructura is a lightweight, dependency-free JavaScript framework that lets you assign functions to be automatically attached to custom or extended data types, based on one or more arguments.">
-	<meta property="og:image" content="https://estructura.okzgn.com/estructura.icon.png">
+	<meta property="og:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 	<meta property="og:url" content="https://estructura.okzgn.com/">
 	<meta property="og:site_name" content="Estructura">
 	<meta property="og:type" content="website">
@@ -271,7 +271,8 @@ const _e = require('estructura-js');</code><button aria-live="polite" class="cop
 				    <pre class="entirely collapsed" id="cdn_estructura"><code>&lt;!-- CDN: Estructura --&gt;
 &lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copy</button></pre></li>
 				</ul>
-				<p>With a build tool or ES modules, assign the core to the global object before any extension is evaluated: <code>globalThis._e = _e;</code> in a module of its own, imported first. The load order still applies (HTTP before Components, Events before Handlers). The extensions keep their state in named instances of the core (<code>http</code>, <code>dom</code>, <code>events</code>, <code>handlers</code>, <code>components</code>, <code>reactive</code>, <code>routing</code>, <code>sqlite_frontend</code>): do not use those names for your own instances. On them, <code>.config()</code> only changes <code>errors</code> (in HTTP, nothing).</p>
+				<p>With a build tool or ES modules, assign the core to the global object before any extension is evaluated: <code>globalThis._e = _e;</code> in a module of its own, imported first. The load order still applies (HTTP before Components, Events before Handlers). The extensions keep their state in named instances of the core (<code>http</code>, <code>dom</code>, <code>events</code>, <code>handlers</code>, <code>components</code>, <code>reactive</code>, <code>routing</code>, <code>sqlite_frontend</code>): do not use those names for your own instances. On them, <code>.config()</code> only changes <code>errors</code> (in HTTP, nothing). Loading an extension again has no effect: the second load is ignored with a warning. Load the core only once: if several bundles include it, keep the first one with <code>globalThis._e = globalThis._e || _e;</code>.</p>
+				<p><strong>A version that does not change:</strong> these addresses always serve the latest version. To decide when to update, use one with the version: <code>https://cdn.jsdelivr.net/npm/estructura-js@1.24.0/dist/estructura.umd.min.js</code> for the core and <code>https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@a32abda/extensions/http/estructura.http.min.js</code>, for example, for an extension (<code>a32abda</code> is the commit that published v1.24.0). With <code>.js</code> instead of <code>.min.js</code>, the file is served without minifying.</p>
 			</div>
 		</section>
 	</main>

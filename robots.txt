@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://estructura.okzgn.com/sitemap.xml

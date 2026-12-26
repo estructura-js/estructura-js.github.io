@@ -37,13 +37,13 @@
 	 * The internal state object for a single sandboxed instance of Estructura.
 	 * @typedef {object} EstructuraInstance
 	 * @property {string} name - The name of the instance for logging.
-	 * @property {object} messages - The messages delivered since the last flush, so that identical ones are not repeated (see deliver_message).
+	 * @property {object} messages - The time at which each message was written, so that an identical one is not repeated within a second (see deliver_message).
 	 * @property {object} fns - The registry for function dispatching.
 	 * @property {object} subtypes - The registry for subtype definitions.
 	 * @property {{collision: string, args: string, handlers: string, errors: string}} options - The instance options (see `config`).
 	 * @property {number} epoch - Changes on every change of options; a plan record of another epoch is rebuilt.
 	 * @property {object} plan - The plan record of the root: a tree parallel to `fns` with the method names of every visited node.
-		 */
+	 */
 
 	/**
 	 * The main public interface of an Estructura instance.
@@ -75,19 +75,24 @@
 	verify_own_property_fn = Object.prototype.hasOwnProperty,
 	// Type names by `typeof`, for the values that are not equal to null. A number is 'Number' or 'NaN'.
 	primitive_types_map = { 'function': 'Function', 'string': 'String', 'bigint': 'BigInt', 'symbol': 'Symbol', 'object': 'Object', 'boolean': 'Boolean' },
-	// Check for setInterval once at startup for performance.
-	setinterval_is_on = typeof setInterval === typeof_fn_value,
+	// Check for setTimeout once at startup for performance.
+	settimeout_is_on = typeof setTimeout === typeof_fn_value,
+	// The timer that frees the memory of the delivered messages (there is one only while there are some), the time at
+	// which it was set and how many have been set (see deliver_message and flush_messages).
+	flush_timer = null,
+	flush_timer_time = 0,
+	flush_timer_count = 0,
 	predefined_subtypes = {
 		'object-constructors': function(){ return { 'Object': function(input){ return get_primitive_type_fn.call(input).slice(8, -1); } } },
 		'browser-dom': function(){
 			if(!predefined_subtypes['browser-dom'].cache){
 				predefined_subtypes['browser-dom'].cache = {
-					'HTMLDocument': 'Document', 'HTMLCollection': 'Nodes', 'HTMLAllCollection': 'Nodes', 'NodeList': 'Nodes', 'HTMLHtmlElement': 'Node', 'HTMLHeadElement': 'Node', 'HTMLTitleElement': 'Node', 'HTMLBaseElement': 'Node', 'HTMLLinkElement': 'Node', 'HTMLMetaElement': 'Node', 'HTMLStyleElement': 'Node', 'HTMLScriptElement': 'Node', 'HTMLModElement': 'Node', 'HTMLBodyElement': 'Node', 'HTMLHeadingElement': 'Node', 'HTMLDivElement': 'Node', 'HTMLElement': 'Node', 'HTMLParagraphElement': 'Node', 'HTMLAnchorElement': 'Node', 'HTMLSpanElement': 'Node', 'HTMLBRElement': 'Node', 'HTMLHRElement': 'Node', 'HTMLPreElement': 'Node', 'HTMLQuoteElement': 'Node', 'HTMLOListElement': 'Node', 'HTMLUListElement': 'Node', 'HTMLLIElement': 'Node', 'HTMLDListElement': 'Node', 'HTMLMenuElement': 'Node', 'HTMLImageElement': 'Node', 'HTMLIFrameElement': 'Node', 'HTMLEmbedElement': 'Node', 'HTMLObjectElement': 'Node', 'HTMLParamElement': 'Node', 'HTMLVideoElement': 'Node', 'HTMLAudioElement': 'Node', 'HTMLSourceElement': 'Node', 'HTMLTrackElement': 'Node', 'HTMLCanvasElement': 'Node', 'HTMLMapElement': 'Node', 'HTMLAreaElement': 'Node', 'HTMLPictureElement': 'Node', 'HTMLTableElement': 'Node', 'HTMLTableCaptionElement': 'Node', 'HTMLTableColElement': 'Node', 'HTMLTableSectionElement': 'Node', 'HTMLTableRowElement': 'Node', 'HTMLTableCellElement': 'Node', 'HTMLFormElement': 'Node', 'HTMLLabelElement': 'Node', 'HTMLInputElement': 'Node', 'HTMLButtonElement': 'Node', 'HTMLSelectElement': 'Node', 'HTMLDataListElement': 'Node', 'HTMLOptGroupElement': 'Node', 'HTMLOptionElement': 'Node', 'HTMLTextAreaElement': 'Node', 'HTMLOutputElement': 'Node', 'HTMLProgressElement': 'Node', 'HTMLMeterElement': 'Node', 'HTMLFieldSetElement': 'Node', 'HTMLLegendElement': 'Node', 'HTMLKeygenElement': 'Node', 'HTMLDetailsElement': 'Node', 'HTMLDialogElement': 'Node', 'HTMLSummaryElement': 'Node', 'HTMLSlotElement': 'Node', 'HTMLTemplateElement': 'Node', 'HTMLMarqueeElement': 'Node', 'HTMLFrameSetElement': 'Node', 'HTMLFrameElement': 'Node', 'HTMLDirectoryElement': 'Node', 'HTMLFontElement': 'Node', 'SVGSVGElement': 'Node', 'SVGElement': 'Node', 'MathMLMathElement': 'Node', 'MathMLElement': 'Node', 'HTMLUnknownElement': 'Node', 'Text': 'Node', 'Comment': 'Node', 'DocumentFragment': 'Node', 'Attr': 'Node',
+					'HTMLDocument': 'Document', 'XMLDocument': 'Document', 'HTMLCollection': 'Nodes', 'HTMLAllCollection': 'Nodes', 'HTMLFormControlsCollection': 'Nodes', 'HTMLOptionsCollection': 'Nodes', 'NodeList': 'Nodes', 'RadioNodeList': 'Nodes', 'HTMLHtmlElement': 'Node', 'HTMLHeadElement': 'Node', 'HTMLTitleElement': 'Node', 'HTMLBaseElement': 'Node', 'HTMLLinkElement': 'Node', 'HTMLMetaElement': 'Node', 'HTMLStyleElement': 'Node', 'HTMLScriptElement': 'Node', 'HTMLModElement': 'Node', 'HTMLBodyElement': 'Node', 'HTMLHeadingElement': 'Node', 'HTMLDivElement': 'Node', 'HTMLElement': 'Node', 'HTMLParagraphElement': 'Node', 'HTMLAnchorElement': 'Node', 'HTMLSpanElement': 'Node', 'HTMLBRElement': 'Node', 'HTMLHRElement': 'Node', 'HTMLPreElement': 'Node', 'HTMLQuoteElement': 'Node', 'HTMLOListElement': 'Node', 'HTMLUListElement': 'Node', 'HTMLLIElement': 'Node', 'HTMLDListElement': 'Node', 'HTMLMenuElement': 'Node', 'HTMLImageElement': 'Node', 'HTMLIFrameElement': 'Node', 'HTMLEmbedElement': 'Node', 'HTMLObjectElement': 'Node', 'HTMLParamElement': 'Node', 'HTMLVideoElement': 'Node', 'HTMLAudioElement': 'Node', 'HTMLSourceElement': 'Node', 'HTMLTrackElement': 'Node', 'HTMLCanvasElement': 'Node', 'HTMLMapElement': 'Node', 'HTMLAreaElement': 'Node', 'HTMLPictureElement': 'Node', 'HTMLTableElement': 'Node', 'HTMLTableCaptionElement': 'Node', 'HTMLTableColElement': 'Node', 'HTMLTableSectionElement': 'Node', 'HTMLTableRowElement': 'Node', 'HTMLTableCellElement': 'Node', 'HTMLFormElement': 'Node', 'HTMLLabelElement': 'Node', 'HTMLInputElement': 'Node', 'HTMLButtonElement': 'Node', 'HTMLSelectElement': 'Node', 'HTMLDataListElement': 'Node', 'HTMLOptGroupElement': 'Node', 'HTMLOptionElement': 'Node', 'HTMLTextAreaElement': 'Node', 'HTMLOutputElement': 'Node', 'HTMLProgressElement': 'Node', 'HTMLMeterElement': 'Node', 'HTMLFieldSetElement': 'Node', 'HTMLLegendElement': 'Node', 'HTMLKeygenElement': 'Node', 'HTMLDetailsElement': 'Node', 'HTMLDialogElement': 'Node', 'HTMLSummaryElement': 'Node', 'HTMLSlotElement': 'Node', 'HTMLTemplateElement': 'Node', 'HTMLMarqueeElement': 'Node', 'HTMLFrameSetElement': 'Node', 'HTMLFrameElement': 'Node', 'HTMLDirectoryElement': 'Node', 'HTMLFontElement': 'Node', 'SVGSVGElement': 'Node', 'SVGElement': 'Node', 'MathMLMathElement': 'Node', 'MathMLElement': 'Node', 'HTMLUnknownElement': 'Node', 'Text': 'Node', 'Comment': 'Node', 'CDATASection': 'Node', 'DocumentFragment': 'Node', 'ShadowRoot': 'Node', 'Attr': 'Node',
 					// For any input identified as a 'Node', create a more specific hierarchical subtype.
 					// e.g., A <div> element becomes 'Node.DIV'. A node without a `tagName` string (e.g., a text node) gets none.
 					'Node': function(input, subtype){ var tag_name = input.tagName; return (typeof tag_name === typeof_str_value && tag_name ? subtype + '.' + tag_name : null); },
 					'Window': 'Browser', 'Navigator': 'Browser', 'Screen': 'Browser', 'Location': 'Browser', 'History': 'Browser',
-				  	// Solution for some browser incompatibilities that return 'Function' instead of 'Object' for DOM nodes and collections.
+					// Solution for some browser incompatibilities that return 'Function' instead of 'Object' for DOM nodes and collections.
 					'Function': function(input){ return typeof input.nodeType === "number" || typeof input.item === "function" ? 'Object' : null; }
 				};
 			}
@@ -107,8 +112,8 @@
 
 	/**
 	 * Centralized message handler. Prepends the instance name to messages.
-	 * Messages are delivered at once; where `setInterval` exists, identical ones are
-	 * not repeated until the next flush, to prevent console flooding (see deliver_message).
+	 * Messages are delivered at once; where `setTimeout` exists, an identical one is
+	 * not repeated within a second, to prevent console flooding (see deliver_message).
 	 * @private
 	 * @this {{name: string, messages?: object}} The context object, usually an Estructura instance.
 	 * @param {'info'|'warn'|'error'} message_type The type of message to display.
@@ -119,20 +124,58 @@
 	}
 
 	/**
-	 * Delivers a complete message to the console at once, so a process that ends before the next flush loses nothing.
-	 * Where `setInterval` exists, an identical message is dropped until that flush (every second), to prevent flooding.
+	 * Delivers a complete message to the console at once, so a process that ends at any moment loses nothing.
+	 * Where `setTimeout` exists, an identical message written less than a second ago is dropped, to prevent flooding.
+	 * The time of each message decides it, not a timer: the timer only frees their memory (see flush_messages), so one
+	 * that never fires silences nothing.
 	 * @private
 	 * @this {{name: string, messages?: object}}
 	 */
 	function deliver_message(message_type, message){
 		if(typeof console !== typeof_undef_value && console[message_type]){
-			if(this.messages && setinterval_is_on){
-				if(verify_own_property_fn.call(this.messages, message)){ return; }
-				this.messages[message] = message_type;
+			if(this.messages && settimeout_is_on){
+				var now = new Date().getTime(), elapsed = (verify_own_property_fn.call(this.messages, message) ? now - this.messages[message] : -1);
+				// A negative time is a clock that was set back: the message is written.
+				if(elapsed >= 0 && elapsed < 1000){ return; }
+				this.messages[message] = now;
+				// Without a timer, one is set. One that is a second late never fired (cleared by other code, or simulated by a
+				// test that discarded it) or the page was asleep: the memory is freed here and another one is set.
+				elapsed = now - flush_timer_time;
+				if(flush_timer === null || elapsed < 0 || elapsed >= 2000){ flush_messages(); }
 			}
 			console[message_type](message);
 		}
 		else if(message_type === 'error'){ throw new Error(message); }
+	}
+
+	/**
+	 * Forgets the messages written a second ago or more, to free their memory, and sets a timer to forget the others
+	 * later. No message depends on it: a repeated one is written again by its own time (see deliver_message).
+	 * @private
+	 * @param {boolean} [by_timer] True when the timer calls it.
+	 */
+	function flush_messages(by_timer){
+		var now = new Date().getTime(), count = ++flush_timer_count, is_any_left = false, elapsed;
+		flush_timer = null;
+		// A timer that fires long before its second is simulated by a test, which can run each new one at once: setting
+		// another here would never end. The next message frees the memory and sets it.
+		if(by_timer && now - flush_timer_time < 500){ return; }
+		for(var instance_name in messages){
+			if(!verify_own_property_fn.call(messages, instance_name)){ continue; }
+			for(var message_content in messages[instance_name]){
+				if(!verify_own_property_fn.call(messages[instance_name], message_content)){ continue; }
+				elapsed = now - messages[instance_name][message_content];
+				if(elapsed >= 0 && elapsed < 1000){ is_any_left = true; }
+				else { delete messages[instance_name][message_content]; }
+			}
+		}
+		if(is_any_left){
+			flush_timer_time = now;
+			// A timer that another one has replaced does nothing when it fires.
+			flush_timer = setTimeout(function(){ if(count === flush_timer_count){ flush_messages(true); } }, 1000);
+			// In Node.js the timer does not keep the process alive.
+			if(flush_timer && flush_timer.unref){ flush_timer.unref(); }
+		}
 	}
 
 	/**
@@ -183,7 +226,34 @@
 	 */
 	function handle_user_error(error, origin){
 		if(this.options.errors === 'throw'){ throw error; }
-		message.call(this, 'error', origin + ' error: ' + String(error));
+		message.call(this, 'error', origin + ' error: ' + text_of_error(error));
+	}
+
+	/**
+	 * The text of a thrown value, for a message. It never throws: some values have no text (e.g., an object without
+	 * prototype) and some fail on any use (a revoked Proxy).
+	 * @private
+	 * @param {*} error The value thrown by the user's function.
+	 * @returns {string}
+	 */
+	function text_of_error(error){
+		try { return String(error); }
+		catch(no_text){
+			try { return get_primitive_type_fn.call(error); }
+			catch(no_type){ return '[unknown error]'; }
+		}
+	}
+
+	/**
+	 * Checks the argument of a registrar: a value that is not an object (or a function, or a string, where they are
+	 * accepted) registers nothing, so it is reported.
+	 * @private
+	 * @this EstructuraInstance
+	 */
+	function is_correct_definition(definition, also_accepted_type, method_name, accepted_text){
+		if(definition && (typeof definition === typeof_obj_value || typeof definition === also_accepted_type)){ return true; }
+		message.call(this, 'warn', '"' + method_name + '" expects ' + accepted_text + '. The given value (' + raw_type(definition)[0] + ') was ignored.');
+		return false;
 	}
 
 	/**
@@ -802,8 +872,14 @@
 		var public_interface = function(){ return main_dispatcher.apply(instance, arguments); };
 		public_interface.type = function(input){ return type.call(instance, input); };
 		// The registrars return the public interface so the calls can be chained.
-		public_interface.fn = function(new_fns){ fn.call(instance, new_fns); return public_interface; };
-		public_interface.subtype = function(new_subtypes){ subtype.call(instance, new_subtypes); return public_interface; };
+		public_interface.fn = function(new_fns){
+			if(is_correct_definition.call(instance, new_fns, typeof_fn_value, 'fn', 'an Object or a Function')){ fn.call(instance, new_fns); }
+			return public_interface;
+		};
+		public_interface.subtype = function(new_subtypes){
+			if(is_correct_definition.call(instance, new_subtypes, typeof_str_value, 'subtype', 'an Object, or a String with the name of a predefined set')){ subtype.call(instance, new_subtypes); }
+			return public_interface;
+		};
 		// Without arguments returns a copy of the current options, otherwise validates and applies the given ones.
 		public_interface.config = function(new_options){
 			if(arguments.length === 0){ var options_copy = {}; simple_object_extend(options_copy, instance.options); return options_copy; }
@@ -824,31 +900,18 @@
 	 * @returns {EstructuraPublicInterface|undefined} The requested instance.
 	 */
 	function get_instance(name, options){
-		if(typeof name !== typeof_str_value){ return; }
+		if(typeof name !== typeof_str_value){
+			// Both messages keep their time with those of the default instance, so they are not repeated within a second either.
+			message.call({ name: '', messages: messages[''] }, 'warn', 'The name of an instance must be a String (' + raw_type(name)[0] + ' given). No instance was returned.');
+			return;
+		}
 		if(is_reserved_name(name)){
-			 message.call({ name: name }, 'error', 'Name "' + name + '" is a reserved word. Using default instance instead.');
-			 return get_instance('');
+			message.call({ name: name, messages: messages[''] }, 'error', 'Name "' + name + '" is a reserved word. Using default instance instead.');
+			return get_instance('');
 		}
 		if(!verify_own_property_fn.call(instances, name)){ instances[name] = create_instance(name, options); }
 		else if(options !== undefined){ message.call({ name: name, messages: messages[name] }, 'warn', 'The instance already exists, so the options passed to "instance" were ignored. Use "config" to change them.'); }
 		return instances[name];
-	}
-
-	// Every second, forget the messages delivered since the last flush (see deliver_message): a repeated one is written again.
-	if(setinterval_is_on){
-		var interval = setInterval(function(){
-			for(var instance_name in messages){
-				if(!verify_own_property_fn.call(messages, instance_name)){ continue; }
-				for(var message_content in messages[instance_name]){
-					if(verify_own_property_fn.call(messages[instance_name], message_content)){
-						delete messages[instance_name][message_content];
-					}
-				}
-			}
-    }, 1000);
-		if(interval.unref){
-			interval.unref();
-		}
 	}
 
 	/** @type {EstructuraPublicInterface} */

@@ -11,12 +11,12 @@
   /* Abstract: interface strings by page language (<html lang>); unknown languages fall back to English */
   Docs.i18n = {
     en: {
-      copy: 'Copy', copied: 'Copied', backToTop: 'Back to top', sectionLink: 'Link to this section',
+      copy: 'Copy', copied: 'Copied', copyFailed: 'Not copied: the code is selected', backToTop: 'Back to top', sectionLink: 'Link to this section',
       skipToContent: 'Skip to content', onThisPage: 'On this page', previous: 'Previous', next: 'Next',
       otherExtensions: 'Other extensions'
     },
     es: {
-      copy: 'Copiar', copied: 'Copiado', backToTop: 'Volver arriba', sectionLink: 'Enlace a esta sección',
+      copy: 'Copiar', copied: 'Copiado', copyFailed: 'No se copió: el código queda seleccionado', backToTop: 'Volver arriba', sectionLink: 'Enlace a esta sección',
       skipToContent: 'Saltar al contenido', onThisPage: 'En esta página', previous: 'Anterior', next: 'Siguiente',
       otherExtensions: 'Otras extensiones'
     }
@@ -61,45 +61,67 @@
     }
   };
 
-  /* Abstract: copy snippet (preserves API: pre > code + button.copy; button text from Docs.i18n) */
+  /* Abstract: copy snippet (preserves API: pre > code + button.copy; button text from Docs.i18n). Only the button
+     copies. If the browser does not allow it, the button says so and the text is left selected, ready to be copied
+     by hand (the message names no key: it is not the same one in every system, and a touch screen has none). */
   Docs.Copy = {
     SELECTOR: 'pre, .site-install',
     DURATION: 1600,
     init: function (root) {
       domAll(this.SELECTOR, root).forEach(function (pre) {
-        if (pre.__docsCopyBound) return;
-        pre.__docsCopyBound = true;
-        pre.addEventListener('click', function (ev) {
-          try {
-            if (window.getSelection && String(window.getSelection())) return;
-          } catch (e) {}
-          ev.preventDefault();
-          var code = pre.querySelector('code');
-          var btn = pre.querySelector('button.copy');
-          if (!code) return;
-          var text = code.textContent;
-          function done() {
-            if (!btn) return;
-            btn.textContent = Docs.t('copied');
-            btn.classList.add('is-copied');
-            if (btn.__docsCopyTimer) clearTimeout(btn.__docsCopyTimer);
-            btn.__docsCopyTimer = setTimeout(function () {
-              btn.textContent = Docs.t('copy');
-              btn.classList.remove('is-copied');
-            }, Docs.Copy.DURATION);
-          }
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(done, done);
-          } else {
-            var ta = document.createElement('textarea');
-            ta.value = text;
-            document.body.appendChild(ta);
-            try { ta.select(); document.execCommand('copy'); } catch (e) {}
-            document.body.removeChild(ta);
-            done();
-          }
+        var code = pre.querySelector('code');
+        var btn = pre.querySelector('button.copy');
+        if (!code || !btn || btn.__docsCopyBound) return;
+        btn.__docsCopyBound = true;
+        btn.addEventListener('click', function () {
+          Docs.Copy.write(code.textContent, function (copied) {
+            if (!copied) Docs.Copy.select(code);
+            Docs.Copy.notify(btn, copied);
+          });
         });
       });
+    },
+    /* Copies the text and calls fn with true, or with false if it could not */
+    write: function (text, fn) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { fn(true); }, function () { fn(Docs.Copy.command(text)); });
+        return;
+      }
+      fn(this.command(text));
+    },
+    /* Without the Clipboard API, or without permission to use it */
+    command: function (text) {
+      var ta = document.createElement('textarea'), copied = false, focused = document.activeElement;
+      ta.value = text;
+      /* Fixed, so that selecting it does not scroll the page */
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      try { ta.select(); copied = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      /* Selecting the textarea took the focus from the button: without this, the next Tab starts from the top */
+      if (focused && typeof focused.focus === 'function') {
+        try { focused.focus({ preventScroll: true }); } catch (e) {}
+      }
+      return copied;
+    },
+    select: function (code) {
+      try {
+        var range = document.createRange(), selection = window.getSelection();
+        range.selectNodeContents(code);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      } catch (e) {}
+    },
+    notify: function (btn, copied) {
+      btn.textContent = Docs.t(copied ? 'copied' : 'copyFailed');
+      btn.classList.toggle('is-copied', copied);
+      if (btn.__docsCopyTimer) clearTimeout(btn.__docsCopyTimer);
+      btn.__docsCopyTimer = setTimeout(function () {
+        btn.textContent = Docs.t('copy');
+        btn.classList.remove('is-copied');
+      }, this.DURATION * (copied ? 1 : 2));
     }
   };
 
@@ -381,19 +403,6 @@
     }
   };
 
-  /* Legacy demo kept for compatibility: _e print */
-  Docs.Demo = {
-    init: function () {
-      try {
-        if (global._e) {
-          global._e.subtype({ String: { Print: function (a) { return a === 'print'; } } });
-          global._e.fn({ Print: { String: function (print, string) { console.info(string); } } });
-          global._e('print', 'Estructura, JavaScript Framework.');
-        }
-      } catch (e) {}
-    }
-  };
-
   function slugify(text) {
     var s = String(text || '').toLowerCase();
     if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -634,7 +643,6 @@
   }
 
   Docs.init = function (root) {
-    start('Demo', function () { Docs.Demo.init(); });
     start('Highlight', function () { Docs.Highlight.init(); });
     start('Tabs', function () { Docs.Tabs.init(root); });
     start('Toggle', function () { Docs.Toggle.init(root); });

@@ -123,13 +123,42 @@
     T.check('Control: at start the signed-in section is unmounted (data-e-handler-ignore) and the sign-in form is shown',
       !signedIn(page) && !!doc.querySelector('[data-e-handler-id="signin-form"]'), doc.body.innerHTML.slice(0, 300));
 
-    var signupBox = doc.getElementById('signup');
-    doc.querySelector('[data-e-handler-id="signup-header"]').click();
-    T.check('Control: a click on "Sign up" opens its box (accordion)', signupBox.getAttribute('data-hidden') === 'no', signupBox.outerHTML.slice(0, 120));
+    T.check('EXA-1: the page says that what is typed is not sent', /not sent/.test(doc.querySelector('main .demo-note').textContent), doc.querySelector('main').textContent.slice(0, 200));
+    var widths = ['main .demo-note', 'main section', 'main form input'].map(function (selector) {
+      return Math.max.apply(null, Array.prototype.map.call(doc.querySelectorAll(selector), function (el) { return Math.round(el.getBoundingClientRect().width); }));
+    });
+    T.check('W-EXA-1: that text is as wide as the forms, whose fields fill them', widths[0] === widths[1] && widths[1] - widths[2] < 60, widths);
 
+    var signupBox = doc.getElementById('signup'), signupHeader = doc.querySelector('[data-e-handler-id="signup-header"]'), signinHeader = doc.querySelector('[data-e-handler-id="signin-header"]');
+    var expanded = [signupHeader.getAttribute('aria-expanded'), signinHeader.getAttribute('aria-expanded')];
+    signupHeader.click();
+    expanded.push(signupHeader.getAttribute('aria-expanded'), signinHeader.getAttribute('aria-expanded'));
+
+    // Low windows, with a row (wide) and with a column (narrow)
+    var frame = win.frameElement, size = [frame.style.width, frame.style.height];
+    var cut = [[1200, 500], [1200, 600], [375, 500], [375, 600]].map(function (low) {
+      frame.style.width = low[0] + 'px';
+      frame.style.height = low[1] + 'px';
+      doc.querySelector('main').scrollTop = 0;
+      return Math.round(doc.querySelector('main').getBoundingClientRect().top - doc.querySelector('main .demo-note').getBoundingClientRect().top);
+    });
+    frame.style.width = size[0];
+    frame.style.height = size[1];
+    T.check('X-EXA-1: with both forms open, that text is not cut in a low window', cut.every(function (hidden) { return hidden <= 0; }), cut);
+
+    T.check('Control: a click on "Sign up" opens its box (accordion)', signupBox.getAttribute('data-hidden') === 'no', signupBox.outerHTML.slice(0, 120));
+    T.check('EXA-5: the headers of the forms are buttons that say if their form is open',
+      signupHeader.nodeName === 'BUTTON' && signupHeader.type === 'button' && expanded.join() === 'false,true,true,false', expanded);
+
+    var warnings = [], consoleWarn = win.console.warn;
+    win.console.warn = function () { warnings.push(text(arguments)); return consoleWarn.apply(this, arguments); };
     signIn(page);
     var shown = await until(function () { return signedIn(page) && tickets(page) >= 20; });
     T.check('Control: sign in mounts the signed-in section with its 20 tickets', shown && tickets(page) === 20, { signedIn: signedIn(page), tickets: tickets(page) });
+    await until(function () { return win.location.pathname === AUTH + 'account'; });
+    T.check('T-EXA-3: sign in mounts the section once, with no warning in the console', warnings.length === 0, warnings);
+    var unnamed = Array.prototype.filter.call(doc.querySelectorAll('main input'), function (field) { return !field.labels.length && !field.getAttribute('aria-label'); });
+    T.check('T-EXA-4: every field says what it is for, also the one of the tickets', unnamed.length === 0, unnamed.map(function (field) { return field.outerHTML; }));
     var username = doc.querySelector('[data-e-handler-id="signedIn-username"]');
     T.check('Control: sign in shows the user name (textFromObject)', !!username && username.textContent === 'Username', username && username.textContent);
     T.check('Control: sign in goes to the /account route of the example', win.location.pathname === AUTH + 'account', win.location.pathname);
@@ -154,6 +183,26 @@
     await T.wait(300);
     T.check('Control: one click on "Create ticket" adds exactly one ticket and clears the input',
       tickets(page) === 21 && doc.querySelector('[name="ticket-value"]').value === '', { tickets: tickets(page), input: doc.querySelector('[name="ticket-value"]').value });
+
+    // "Update ticket" with the ID of the last ticket, and with one that does not exist
+    var last = list.lastElementChild, id = last.querySelector('.id').textContent, end = last.querySelector('.end').textContent;
+    var input = doc.querySelector('[name="ticket-value"]'), notice = doc.querySelector('[data-e-handler-id="signedIn-message"]');
+    last.querySelector('.end').textContent = '';
+    input.value = id;
+    doc.querySelector('[data-e-handler-id="update-ticket-btn"]').click();
+    await T.wait(100);
+    var updated = list.firstElementChild === last && last.querySelector('.end').textContent !== '' && input.value === '' && tickets(page) === 21;
+    input.value = 'none';
+    doc.querySelector('[data-e-handler-id="update-ticket-btn"]').click();
+    await until(function () { return notice.hasAttribute('data-error'); }, 3000);
+    T.check('EXA-5: "Update ticket" ends the ticket with that ID, or says that there is none', updated && /none$/.test(notice.textContent), { updated: updated, end: end, notice: notice.textContent });
+    doc.querySelector('[data-e-handler-id="report-btn"]').click();
+    await T.wait(100);
+    var report = doc.querySelector('[data-e-handler-id="report-view"]').textContent;
+    T.check('EXA-5: "Report" shows the number of tickets and their cost', /^Tickets: 21 . Total cost: [\d.]+$/.test(report), report);
+    var idle = Array.prototype.filter.call(doc.querySelectorAll('button:not([type="submit"])'), function (button) { return !button.hasAttribute('data-e-handler'); });
+    T.check('EXA-5: every button has a handler', idle.length === 0, idle.map(function (button) { return button.outerHTML; }));
+    input.value = '';
 
     doc.querySelector('[data-e-handler-id="signout-btn"]').click();
     var out = await until(function () { return !signedIn(page); });
@@ -204,7 +253,7 @@
   // Point of sale example: delegated clicks on the section links and the accordion handler of the shared file
   await scenario('POS example', async function () {
     var pos = await open('/examples/pos-services-and-products/');
-    var income = pos.doc.querySelector('[data-e-handler-id="section-ingresos"]');
+    var income = pos.doc.querySelector('[data-e-handler-id="section-income"]');
     var title = pos.doc.getElementById('app-content-title');
     income.click();
     T.check('Control: POS: a click on a section link selects it', income.getAttribute('aria-current') === 'page' && title.textContent === income.textContent.trim(), title.textContent);
@@ -217,7 +266,36 @@
     toggle.click();
     states.push(content.getAttribute('data-hidden'));
     T.check('Control: POS: the accordion hides and shows its content', states[0] !== states[1] && states[2] === states[0], states);
+    T.check('EXA-6: POS: the page says that it is a layout demo', /placeholders/.test(pos.doc.querySelector('.demo-note').textContent), pos.doc.querySelector('.demo-note').textContent);
+    var links = Array.from(pos.doc.querySelectorAll('.app-navigation a')), table = pos.doc.querySelector('[data-pvsp-table]');
+    T.check('EXA-6: POS: the links have a destination and the table of the records has its headers',
+      links.length === 8 && links.every(function (link) { return pos.doc.getElementById(link.hash.slice(1)); }) && table.querySelectorAll('thead th[scope="col"]').length === 8,
+      { links: links.map(function (link) { return link.hash; }), headers: table.querySelectorAll('th').length });
+    toggle.click();
+    var closed = toggle.getAttribute('aria-expanded');
+    toggle.click();
+    T.check('EXA-6: POS: the state of a panel is in "aria-expanded"', closed === 'false' && toggle.getAttribute('aria-expanded') === 'true', closed);
+    // R-EXA-2, R-EXA-3: the note is also there in "Settings", whose fields do nothing, and in the Spanish page
+    var visibleNote = function (page) {
+      var settings = page.doc.querySelector('[data-e-handler-id="section-settings"]'), note = page.doc.querySelector('.demo-note');
+      settings.click();
+      return settings.getAttribute('aria-current') === 'page' && note.getClientRects().length > 0 && /settings|configuración/.test(note.textContent) || note.outerHTML;
+    };
+    var posEs = await open('/es/examples/pos-services-and-products/');
+    var cutHeadings = [];
+    [pos, posEs].forEach(function (page) {
+      page.doc.querySelector('[data-e-handler-id="section-invoicing"]').click();
+      page.frame.style.width = '390px';
+      [].forEach.call(page.doc.querySelectorAll('.app-data-table th'), function (heading) {
+        if (!heading.clientWidth || heading.scrollWidth > heading.clientWidth) { cutHeadings.push(heading.textContent + ' ' + heading.scrollWidth + '/' + heading.clientWidth); }
+      });
+      page.frame.style.width = '1100px';
+    });
+    T.check('T-EXA-2: POS: the headings of the table are whole on a phone, in both languages', cutHeadings.length === 0, cutHeadings);
+    var notes = [visibleNote(pos), visibleNote(posEs)];
+    T.check('R-EXA-2: POS: in "Settings" the page still says that it is a layout demo, in both languages', notes[0] === true && notes[1] === true, notes);
     await T.wait(1200);
+
     T.check('Control: POS: no uncaught error or console.error', pos.errors.length === 0, pos.errors);
   });
 

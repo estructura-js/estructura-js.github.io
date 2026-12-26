@@ -1,9 +1,10 @@
+// Handlers shared by the example apps
 (function () {
-  console.log('Estructura Handlers Commons ready.');
+  'use strict';
 
   var
     _generic_token = '********',
-    _sessStore = window[atob('c2Vzc2lvblN0b3JhZ2U=')],
+    _sessStore = window.sessionStorage,
     // The session is kept under a fixed key and lasts 3 hours from the moment it is saved (data.timestamp)
     _sessName = btoa('handlers.commons.session'),
     _sessTtl = 3 * 60 * 60 * 1000,
@@ -16,129 +17,122 @@
       user: true
     };
 
-	function delay(id, callback, time){
-      clearTimeout(delay[id]);
-   	  delay[id] = setTimeout(callback, time || 5000);
+  function delay(id, callback, time) {
+    clearTimeout(delay[id]);
+    delay[id] = setTimeout(callback, time || 5000);
   }
 
-  function delayInt(id, callback, time){
-      clearInterval(delayInt[id]);
-      delayInt[id] = setInterval(callback, time || 5000);
-	}
+  function delayInt(id, callback, time) {
+    clearInterval(delayInt[id]);
+    delayInt[id] = setInterval(callback, time || 5000);
+  }
 
-	function concatUri(str, str2){
-      var _lastSlash = str2.charAt(0) === '/';
-      var _firstSlash = str.charAt(str.length - 1) === '/';
+  // Joins the two parts with one slash between them
+  function concatUri(str, str2) {
+    var _endsWithSlash = str.charAt(str.length - 1) === '/';
+    var _startsWithSlash = str2.charAt(0) === '/';
 
-      if(!_lastSlash && !_firstSlash){
-        str2 = '/' + str2;
-      }
+    if (!_endsWithSlash && !_startsWithSlash) {
+      str2 = '/' + str2;
+    }
 
-      if(_lastSlash && _firstSlash){
-        str2 = str2.slice(1);
-      }
+    if (_endsWithSlash && _startsWithSlash) {
+      str2 = str2.slice(1);
+    }
 
-      return str + str2;
-	}
+    return str + str2;
+  }
 
   // Folder of the page, where the routes and the requests of the forms start: "/app/index.html" gives "/app/", as
   // "/app/" does (GitHub Pages and local servers also serve a page by its file name)
-  function basePath(){
+  function basePath() {
     return window.location.pathname.replace(/[^\/]*\.html?$/i, '');
   }
 
-	function hashCode(str, seed) {
-      var hash = typeof seed === 'number' ? seed : 5381;
-      for (var i = 0; i < str.length; i++) {
-        hash = (hash << 5) + hash + str.charCodeAt(i);
-      }
-      return hash >>> 0;
+  function hashCode(str, seed) {
+    var hash = typeof seed === 'number' ? seed : 5381;
+    for (var i = 0; i < str.length; i++) {
+      hash = (hash << 5) + hash + str.charCodeAt(i);
+    }
+    return hash >>> 0;
   }
 
   // Base64 of the JSON text. btoa() only takes characters up to U+00FF: the others are written as \uXXXX escapes,
   // which JSON.parse() reads back as the same characters after atob()
-  function b64json(data){
+  function b64json(data) {
     return btoa(JSON.stringify(data).replace(/[^\x00-\xff]/g, function (character) {
       return '\\u' + ('000' + character.charCodeAt(0).toString(16)).slice(-4);
     }));
   }
 
-  function saveSess(data){
-    try {
-      if(!data || typeof data !== 'object'){
-        throw new Error('Unsupported session data.');
-      }
-
-      data.timestamp = new Date().getTime();
-
-      var sessContent = b64json(data);
-
-      data.checksum = hashCode(sessContent);
-      sessContent = b64json(data);
-
-      _sessStore.setItem(_sessName, sessContent);
+  function saveSess(data) {
+    if (!data || typeof data !== 'object') {
+      throw new Error('Unsupported session data.');
     }
-    catch(e){
-      e.name = 'saveSess';
-      throw e;
-    }
+
+    data.timestamp = new Date().getTime();
+    data.checksum = hashCode(b64json(data));
+
+    _sessStore.setItem(_sessName, b64json(data));
   }
 
-  // The saved session if it has the required fields (the keys of an object or the items of an array) and is less than
-  // 3 hours old; an expired session is removed from the store, as data.del() does
-  function lastSess(data, required){
-    try {
-      data = _sessStore.getItem(_sessName);
+  function removeSess() {
+    _sessStore.removeItem(_sessName);
+  }
 
-      if (!data) {
-        throw new Error('Session not found or expired.');
-      }
+  // The saved session if it has the required fields (the keys of an object or the items of an array), its content is
+  // the one that was saved and it is less than 3 hours old. Otherwise it throws an error; a session that has expired
+  // or whose content has changed is also removed from the store.
+  function lastSess(required) {
+    var content = _sessStore.getItem(_sessName), data;
 
-      data = atob(data);
-      data = JSON.parse(data);
-
-      if (!data.checksum || !data.timestamp) {
-        throw new Error('Unsupported session data.');
-      }
-
-      if (required) {
-        var fields = Array.isArray(required) ? required : Object.keys(required);
-        for (var i = 0; i < fields.length; i++) {
-          if (typeof data[fields[i]] === 'undefined') {
-            throw new Error('"' + fields[i] + '" required.');
-          }
-        }
-      }
-
-      var checksum = Number(data.checksum);
-      delete data.checksum;
-
-      if (hashCode(b64json(data)) == checksum) {
-        var age = new Date().getTime() - data.timestamp;
-        if (!(age >= 0 && age < _sessTtl)) {
-          _sessStore.removeItem(_sessName);
-          throw new Error('Session expired.');
-        }
-
-        console.log('lastSess checksum checked:', checksum);
-        data.name = _sessName;
-        data.del = function(){
-          _sessStore.removeItem(_sessName);
-        };
-        return data;
-      }
-    }
-    catch(e){
-      e.name = 'lastSess';
-      throw e;
+    if (!content) {
+      throw new Error('Session not found or expired.');
     }
 
-    return false;
+    try { data = JSON.parse(atob(content)); }
+    catch (e) { data = null; }
+
+    if (!data || !data.checksum || !data.timestamp) {
+      removeSess();
+      throw new Error('Session altered.');
+    }
+
+    if (required) {
+      var fields = Array.isArray(required) ? required : Object.keys(required);
+      for (var i = 0; i < fields.length; i++) {
+        if (typeof data[fields[i]] === 'undefined') {
+          throw new Error('"' + fields[i] + '" required.');
+        }
+      }
+    }
+
+    var checksum = Number(data.checksum);
+    delete data.checksum;
+
+    if (hashCode(b64json(data)) !== checksum) {
+      removeSess();
+      throw new Error('Session altered.');
+    }
+
+    var age = new Date().getTime() - data.timestamp;
+    if (!(age >= 0 && age < _sessTtl)) {
+      removeSess();
+      throw new Error('Session expired.');
+    }
+
+    return data;
+  }
+
+  // The interval and the listeners of checkConnection, which last until sign out
+  function stopConnectionCheck() {
+    clearInterval(delayInt['checkConnection']);
+    _events(window).off('online.checkConnection');
+    _events(window).off('offline.checkConnection');
   }
 
   var _e_handlers = {
-    hideAccordions: function (event) {
-      var id = this.initialElement.dataset.eHandlerId;
+    hideAccordions: function () {
       for (var _id in _e_handlers.accordion) {
         if (_e_handlers.accordion.hasOwnProperty(_id)) {
           _e_handlers.accordion.call(_e_handlers.accordion[_id], {}, false);
@@ -146,45 +140,32 @@
       }
     },
 
+    // A button that shows and hides the panel of "data-e-handler-data". Its state is in "aria-expanded", for the styles
+    // and for the screen readers; the panel has "data-hidden", with "no" while it is visible.
     accordion: function (event, customAction) {
       var
-        element = _dom(this.liveElement),
         target = _dom('>' + this.initialElement.dataset.eHandlerData),
-        elementAttr = 'data-selected',
         targetAttr = 'data-hidden',
         targetAttrVal = target.data(targetAttr),
         targetAction = typeof customAction === 'undefined' ? !targetAttrVal[0] : customAction;
 
-      if (targetAction) {
-        element.data(elementAttr, '');
-        target.data(targetAttr, 'no');
-        return;
-      }
-
-      element.data(elementAttr, 'no');
-      target.data(targetAttr, '');
+      this.liveElement.setAttribute('aria-expanded', targetAction ? 'true' : 'false');
+      target.data(targetAttr, targetAction ? 'no' : '');
     },
 
+    // SIMULATED: the server of the examples only has static files, so this asks for a file with a fixed response and
+    // what is written in the form is not sent: any user and password are accepted. In an application, the request
+    // sends the form, and the server checks it: _http({ method: 'POST', url: …, data: new FormData(this.liveElement), … })
     forms: function (event) {
       event.preventDefault();
 
       var
-        form = new FormData(this.liveElement),
         formId = this.initialElement.dataset.eHandlerId,
         formDataTarget = this.initialElement.dataset.eHandlerData,
         formConnect = this.connect;
 
-      if (!/\s*(http\:\/\/|https\:\/\/)/.test(formDataTarget)) {
+      if (!/^\s*https?:\/\//i.test(formDataTarget)) {
         formDataTarget = concatUri(basePath(), formDataTarget);
-      }
-
-      try {
-        form.set('password', _generic_token);
-
-        console.info('forms:', this.initialElement.dataset.eHandlerData, form);
-      }
-      catch (e) {
-        console.warn('forms:', e.message);
       }
 
       _http({
@@ -230,10 +211,8 @@
       });
     },
 
-    formsResponse: function (event) {
-      var formsResponseId = this.initialElement.dataset.eHandlerId;
-      console.log('formsResponse:', formsResponseId);
-    },
+    // Only passes the response on: its "success" and "error" handlers are in the attributes of the form
+    formsResponse: function () {},
 
     notification: function (event) {
       if (!this.initialElement || !this.liveElement) {
@@ -265,12 +244,12 @@
 
         if (event.loading) {
           element.data('data-loading', '');
-          _content = event.loading || event.message || (_es ? 'Cargando…' : 'Loading…')
+          _content = typeof event.loading === 'string' ? event.loading : event.message || (_es ? 'Cargando…' : 'Loading…');
           this.success = _content;
         }
         else if (event.error) {
           element.data('data-error', '');
-          _content = event.error || event.message || 'Error.';
+          _content = typeof event.error === 'string' ? event.error : event.message || 'Error.';
           this.error = _content;
         }
         else {
@@ -323,7 +302,6 @@
           base: basePath()
         };
 
-        console.log('routesStart base:', this.config.base);
         _routing.base(this.config.base);
 
         var _currentRoute = this.liveElement.querySelector('[' + _currentRouteStr + ']');
@@ -351,7 +329,6 @@
       }
 
       var
-        _base = _routing.base(),
         _routesStartId = this.initialElement.dataset.eHandlerId,
         _routesStart = _e_handlers.routesStart[_routesStartId];
 
@@ -380,9 +357,6 @@
             var _routePath = _route.initialElement.dataset.eHandlerRoute;
 
             if (_routePath && ctx.path === _routePath) {
-              console.log('routes selected route:', _routePath);
-              //console.log('routes route:', concatUri(_base, _routePath));
-
               if (!_found) { _found = _route; }
               if (_found.liveElement.parentNode !== _routesStart.config.scope && _found.liveElement.parentNode.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) {
                 throw new Error('routes: "' + _routePath + '" route of "' + route + '" cannot be found on "' + _routesStartId + '" scope.');
@@ -402,7 +376,8 @@
         }
 
         _dom(_found.liveElement).data('data-e-hidden-route', 'no');
-        _found.mount();
+        // After a sign-in, "signedInCheck" has already mounted it
+        if (!_found.mounted) { _found.mount(); }
       });
     },
 
@@ -426,13 +401,8 @@
 
     signedInCheck: function (event) {
       try {
-        console.log('signedInCheck checking...');
-
-        var session = lastSess('3 hours session', _required_sess_fields);
+        var session = lastSess(_required_sess_fields);
         session.token = _generic_token;
-
-        console.log('signedInCheck session found:', session);
-        console.log('signedInCheck origin id:', this.liveElement.dataset.eHandlerId);
 
         if (!_e_handlers.routesStart || !_e_handlers.routes) {
           throw new Error('signedInCheck: "routesStart" and "routes" handlers required.');
@@ -445,7 +415,6 @@
 
         var _mounted;
         if (!_route.mounted) {
-          console.info('signedInCheck: ' + session.handler + ': Not mounted:', _route);
           _mounted = _route.mount();
 
           if (_mounted) {
@@ -465,9 +434,7 @@
       }
     },
 
-    temporalShow: function (data) {
-      console.log('temporalShow:', data);
-
+    temporalShow: function () {
       var
         _ref = _dom(this.liveElement),
         _original_text = this.initialElement.textContent;
@@ -478,15 +445,10 @@
       });
     },
 
-    signout: function (event) {
-      console.log('signout...');
-      try {
-        var session = lastSess();
-        session.del();
-      }
-      catch (e) {
-        console.warn('signout:', e.message);
-      }
+    signout: function () {
+      removeSess();
+      stopConnectionCheck();
+
       var _route = this.initialElement.dataset.eSignoutRoute || '/';
       _routing.redirect(_route);
     },
@@ -500,18 +462,17 @@
 
         if (_grlConnState !== _prevConnState) {
           if (_grlConnState) {
-            console.info('checkConnection:', true);
             _this.connect({ success: _es ? 'En línea.' : 'Online.' });
             return;
           }
-          console.info('checkConnection:', false);
           _this.connect({ error: _es ? 'Sin conexión.' : 'Offline.' });
         }
       }
 
+      stopConnectionCheck();
       delayInt('checkConnection', connCheckFn, 2500);
-      _events(window).on('online', connCheckFn);
-      _events(window).on('offline', connCheckFn);
+      _events(window).on('online.checkConnection', connCheckFn);
+      _events(window).on('offline.checkConnection', connCheckFn);
     },
 
     textFromObject: function (data) {
@@ -519,29 +480,21 @@
         throw new Error('textFromObject: Entry data/event must be an Object.');
       }
 
-      console.log('textFromObject:', data);
+      var _field = this.initialElement.dataset.eHandlerField;
 
-      var
-        _ref = _dom(this.liveElement),
-        _field = this.initialElement.dataset.eHandlerField,
-        _text = (typeof data === 'string' ? data : (_field && typeof data[_field] === 'string' ? data[_field] : false));
-
-      if (_text) {
-        _ref.set('textContent', _text);
+      if (_field && typeof data[_field] === 'string') {
+        _dom(this.liveElement).set('textContent', data[_field]);
       }
     },
 
     listFromObjectsArray: function (event) {
-      if (!_e.type(event)['Array']) {
+      if (!Array.isArray(event)) {
         throw new Error('listFromObjectsArray: Entry data/event must be an Array.');
       }
 
-      console.log('listFromObjectsArray:', event);
-
-      var _fields = this.initialElement.dataset.eListFromObjectsArrayFields;
-      if (_fields) {
-        _fields = _fields.replace(/\s+/g, '').split(',');
-      }
+      var _fields = (this.initialElement.dataset.eListFromObjectsArrayFields || '').split(',').map(function (field) {
+        return field.trim();
+      }).filter(Boolean);
 
       if (!_fields.length) {
         throw new Error('listFromObjectsArray: Fields list must have comma separated values.');
@@ -550,10 +503,11 @@
       for (var i = 0; i < event.length; i++) {
         if (!event[i] || typeof event[i] !== 'object') { continue; }
 
-        var j = _fields.length, _collected = {}, _state = false;
-        while (j--) {
+        // Every field that the object has, also with an empty or false value
+        var _collected = {}, _state = false;
+        for (var j = 0; j < _fields.length; j++) {
           var _field = _fields[j];
-          if (event[i][_field]) {
+          if (typeof event[i][_field] !== 'undefined') {
             _collected[_field] = event[i][_field];
             _state = true;
           }
@@ -569,5 +523,5 @@
     'route': 'routes'
   };
 
-	_handlers(_e_handlers).public('commons');
+    _handlers(_e_handlers).public('commons');
 })();

@@ -9,7 +9,7 @@ const { setup } = require('./_fake-dom.js');
 const click = (dom, node) => dom.dispatch(node, 'click', { bubbles: true });
 const idOf = (ctx) => ctx.liveElement.getAttribute('data-e-handler-id');
 
-test('H-07.3a: an event walks the DOM once per scope, whatever the number of elements', () => {
+test('H-07.3a: an event walks the DOM once, whatever the number of elements and scopes', () => {
   const dom = setup();
   let runs = 0;
   const handlers = { a() { runs++; } };
@@ -32,11 +32,11 @@ test('H-07.3a: an event walks the DOM once per scope, whatever the number of ele
   assert.equal(runs, 1);
   assert.equal(dom.stats.parentReads, 0, 'a click on a handler stops there');
 
-  // A second scope over part of the same elements adds one walk, not one per element
+  // A second scope over part of the same elements adds no walk
   dom._handlers(handlers).start('#scope');
   dom.stats.parentReads = 0;
   click(dom, plain);
-  assert.equal(dom.stats.parentReads, 2 * dom.depth(plain));
+  assert.equal(dom.stats.parentReads, dom.depth(plain));
   click(dom, first);
   assert.equal(runs, 2, 'still one run per click');
   assert.equal(dom.html.listenerCount(), 1, 'one native listener for click');
@@ -206,6 +206,21 @@ test('Control: nested elements and data-e-handler-propagation', () => {
   assert.deepEqual(ran, ['inner', 'mid', 'outer']);
 });
 
+test('Control: an event runs only the handlers of the elements that have it in data-e-handler-event', () => {
+  const dom = setup();
+  const ran = [];
+  const handlers = { a(event) { ran.push(idOf(this) + ' ' + event.type); } };
+  const outer = dom.el('div', { 'data-e-handler': 'a', 'data-e-handler-id': 'outer', 'data-e-handler-event': 'click' });
+  // Without that event, an element does not stop it either
+  const none = dom.el('div', { 'data-e-handler': 'a', 'data-e-handler-id': 'none' }, outer);
+  const field = dom.el('div', { 'data-e-handler': 'a', 'data-e-handler-id': 'field', 'data-e-handler-event': 'input' }, none);
+  dom._handlers(handlers).start();
+  click(dom, field);
+  dom.dispatch(field, 'input', { bubbles: true });
+  assert.deepEqual(ran, ['outer click', 'field input']);
+  assert.deepEqual(dom.errors, []);
+});
+
 test('Control: "click", a second .start() on the same scope and mouseenter', () => {
   const dom = setup();
   let clicks = 0, enters = 0, starts = 0;
@@ -221,4 +236,153 @@ test('Control: "click", a second .start() on the same scope and mouseenter', () 
   dom.dispatch(child, 'mouseenter');
   dom.dispatch(box, 'mouseenter');
   assert.equal(enters, 1);
+});
+
+test('U-HND-2: the elements that get an event are decided when it arrives, before any handler runs', () => {
+  // What the handler of a button inside a dialog, with data-e-handler-propagation, does with the elements around it
+  const cases = {
+    'ends the dialog': [({ end }) => { end(); }, ['close'], ['close', 'page 1']],
+    'ends and removes the dialog': [({ end, remove }) => { end(); remove(); }, ['close'], null],
+    'replaces the dialog by one with the same ID': [({ end, remove, add, start }) => { end(); remove(); add('2'); start(); }, ['close', 'dialog 2'], ['close', 'dialog 3']]
+  };
+  for (const name of Object.keys(cases)) {
+    for (const options of [{}, { hide: ['WeakMap', 'Map'], noIsConnected: true }]) {
+      const dom = setup(options);
+      const [action, first, second] = cases[name];
+      let ran = [], dialog, button;
+      const note = (what) => function () { ran.push(what + ' ' + this.liveElement.getAttribute('data-v')); };
+      const element = (what, parent, attrs) => dom.el('div', Object.assign({ 'data-e-handler': what, 'data-e-handler-id': what, 'data-e-handler-event': 'click' }, attrs), parent);
+      const page = element('page', undefined, { 'data-v': '1' });
+      const add = (value) => {
+        dialog = element('dialog', page, { 'data-v': value });
+        button = element('close', dialog, { 'data-e-handler-propagation': '' });
+      };
+      let value = 1;
+      const steps = { end: () => dom._handlers(handlers).end(dialog), remove: () => page.removeChild(dialog), add: () => add(String(++value)), start: () => dom._handlers(handlers).start(dialog) };
+      const handlers = { page: note('page'), dialog: note('dialog'), close() { ran.push('close'); action(steps); } };
+      add('1');
+      dom._handlers(handlers).start();
+      click(dom, button);
+      assert.deepEqual(ran, first, name);
+      if (second) {
+        ran = [];
+        if (!handlers.close.close) { dom._handlers(handlers).start(button); }
+        click(dom, button);
+        assert.deepEqual(ran, second, name + ': the next click');
+      }
+      assert.deepEqual(dom.errors, [], name);
+    }
+  }
+});
+
+test('V-HND-2: an element that a previous handler of the event has ended runs none of its handlers, unless another has its place', () => {
+  for (const middleware of [false, true]) {
+    for (const is_replaced of [false, true]) {
+      const dom = setup();
+      const ran = [];
+      const note = (name) => function (event, data, next) {
+        ran.push(name + ' ' + this.liveElement.getAttribute('data-v'));
+        if (next) { next(data); }
+      };
+      // Its list also runs "status" with the context of an element that goes on
+      const dialogWith = (value) => dom.el('div', Object.assign({ 'data-e-handler': 'status.bar dialog', 'data-e-handler-id': 'dialog', 'data-e-handler-event': 'click', 'data-v': value },
+        middleware ? { 'data-e-handler-middleware': '' } : {}));
+      const handlers = {
+        status: note('status'),
+        dialog: note('dialog'),
+        close() {
+          ran.push('close');
+          dom._handlers(handlers).end(dialog);
+          if (is_replaced) {
+            dom.body.removeChild(dialog);
+            dom._handlers(handlers).start(dialogWith('2'));
+          }
+        }
+      };
+      dom.el('p', { 'data-e-handler': 'status', 'data-e-handler-id': 'bar', 'data-v': 'bar' });
+      const dialog = dialogWith('1');
+      const button = dom.el('button', { 'data-e-handler': 'close', 'data-e-handler-id': 'close', 'data-e-handler-event': 'click', 'data-e-handler-propagation': '' }, dialog);
+      dom._handlers(handlers).start();
+      click(dom, button);
+      assert.deepEqual(ran, is_replaced ? ['close', 'status bar', 'dialog 2'] : ['close'], (middleware ? 'middleware' : 'sequential') + (is_replaced ? ', replaced' : ''));
+      assert.deepEqual(dom.errors, []);
+    }
+  }
+});
+
+test('U-HND-2: an element started by a handler gets the next event, not the one that started it', () => {
+  const dom = setup();
+  const ran = [];
+  const handlers = { open() { ran.push('open'); dom._handlers(handlers).start(menu); }, close() { ran.push('close'); } };
+  const menu = dom.el('div', { 'data-e-handler': 'close', 'data-e-handler-id': 'menu', 'data-e-handler-event': 'click' });
+  const bar = dom.el('div', { id: 'bar' }, menu);
+  const button = dom.el('button', { 'data-e-handler': 'open', 'data-e-handler-id': 'open', 'data-e-handler-event': 'click', 'data-e-handler-propagation': '' }, bar);
+  dom._handlers(handlers).start('#bar');
+  click(dom, button);
+  assert.deepEqual(ran, ['open']);
+  click(dom, button);
+  assert.deepEqual(ran, ['open', 'open', 'close']);
+});
+
+test('U-HND-4: an element whose events are paused does not stop the ones of the elements around it', () => {
+  const dom = setup();
+  const ran = [];
+  const handlers = { a() { ran.push(idOf(this)); } };
+  const outer = dom.el('div', { 'data-e-handler': 'a', 'data-e-handler-id': 'outer', 'data-e-handler-event': 'click' });
+  const inner = dom.el('button', { 'data-e-handler': 'a', 'data-e-handler-id': 'inner', 'data-e-handler-event': 'click' }, outer);
+  dom._handlers(handlers).start(inner);
+  dom._events(dom.html).off('click', { pause: true });
+  dom._handlers(handlers).start();
+  click(dom, inner);
+  assert.deepEqual(ran.splice(0), ['outer']);
+  dom._events(dom.html).on('click', { resume: true });
+  click(dom, inner);
+  assert.deepEqual(ran, ['inner']);
+});
+
+test('U-HND-4: .start() leaves paused what the page paused with Events, and what it starts responds', () => {
+  const dom = setup();
+  let ran = [];
+  const handlers = { a() { ran.push(idOf(this)); }, b() { ran.push(idOf(this)); } };
+  const outer = dom.el('div', { 'data-e-handler': 'a', 'data-e-handler-id': 'outer', 'data-e-handler-event': 'click' });
+  const notice = dom.el('div', { id: 'notice' }, outer);
+  const inner = dom.el('button', { 'data-e-handler': 'b', 'data-e-handler-id': 'inner', 'data-e-handler-event': 'click', 'data-e-handler-propagation': '' }, notice);
+  const after = (node) => { ran = []; click(dom, node); return ran.join(); };
+  const html = () => dom._events(dom.html);
+
+  dom._handlers({ a: handlers.a, b() {} }).start(outer);
+  dom._handlers(handlers).end(notice);
+  assert.equal(after(outer), 'outer');
+
+  html().off('click', { pause: true });
+  assert.equal(after(inner), '');
+  dom._handlers(handlers).start('#notice');
+  assert.equal(after(inner), 'inner', 'only what was started after the pause');
+  assert.equal(after(outer), '');
+  dom._handlers(handlers).start(outer);
+  assert.equal(after(outer), '', 'a repeated .start() does not lift the pause');
+  dom._events.pause();
+  dom._handlers(handlers).start(outer);
+  assert.equal(after(inner), '');
+  dom._events.resume();
+  assert.equal(after(inner), 'inner', 'nor does one during _events.pause()');
+
+  html().on('click', { resume: true });
+  assert.equal(after(inner), 'inner,outer', 'from the inside out, whatever the order of the listeners');
+  assert.equal(after(outer), 'outer');
+  dom._handlers(handlers).start();
+  assert.equal(after(inner), 'inner,outer', 'and once');
+
+  html().off('click');
+  assert.equal(after(inner), '');
+  dom._handlers(handlers).start('#notice');
+  assert.equal(after(inner), 'inner,outer', 'the ones that the page removed are back');
+
+  html().off('click', { pause: true });
+  dom._handlers(handlers).end(notice);
+  html().on('click', { resume: true });
+  assert.equal(after(inner), 'outer');
+  dom._handlers(handlers).end();
+  assert.equal(dom.html.listenerCount(), 0);
+  assert.deepEqual(dom.errors, []);
 });

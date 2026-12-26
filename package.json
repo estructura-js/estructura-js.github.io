@@ -1,0 +1,25 @@
+{
+  "name": "estructura-js-website",
+  "version": "1.24.0",
+  "private": true,
+  "description": "Site, examples and CDN files of Estructura and its extensions",
+  "license": "SEE LICENSE IN README.md",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/estructura-js/estructura-js.github.io.git"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "test": "node tests/run.js",
+    "test:node": "node tests/run.js node",
+    "test:browser": "node tests/run.js browser",
+    "dev": "wrangler dev",
+    "predeploy": "npm test",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

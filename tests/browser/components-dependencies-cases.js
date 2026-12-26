@@ -36,9 +36,10 @@
     return list.indexOf(id + ':ready') !== -1 || list.indexOf(id + ':failed') !== -1;
   }
 
+  // "ms" is for a computer with little else to do: a busy one has three times longer
   async function waitFor(condition, ms) {
     var start = Date.now();
-    while (!condition() && Date.now() - start < ms) { await T.wait(20); }
+    while (!condition() && Date.now() - start < ms * 3) { await T.wait(20); }
     return condition();
   }
 

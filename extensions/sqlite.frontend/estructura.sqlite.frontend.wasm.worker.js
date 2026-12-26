@@ -1,5 +1,6 @@
 /*
-Estructura / SQLite Frontend extension
+Estructura / SQLite Frontend extension v1.24.0
+Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
 This program is free software: you can redistribute it and/or modify
@@ -40,13 +41,20 @@ let currentTable = cleanName('', 'table');
 let startError = '';
 let sqlite;
 
+// A .db(), an .open() or a .table() that failed: { id, error }. The requests that the page sent before it received
+// that error (see sentBefore) were written for the database or the table that could not be selected: they fail as well,
+// instead of running on the previous one, or of waiting again for a locked database (seconds each).
+const failedDbs = Object.create(null); // by name: databases that could not be opened, or loaded with .open()
+let failedOpen = null; // the last .open(), if it failed
+let failedTable = null; // the last .table(), if it failed (also "name")
+
 sqlite3InitModule()
 .then(function (sqlite3) {
   sqlite = sqlite3;
   postMessage({ sqlite: true });
 })
 .catch(function (error) {
-  startError = error.message;
+  startError = (error && error.message) || String(error);
   postMessage({ error: startError });
 });
 
@@ -60,7 +68,7 @@ self.onmessage = function (e) {
     .catch(function (error) { console.error('SQLite worker:', error); });
 };
 
-function processMessage(e){
+function processMessage(e) {
   const data = e.data;
   const id = data.id;
 
@@ -77,6 +85,8 @@ function processMessage(e){
     return postMessage(response);
   }
 
+  const selectedTable = data.table ? cleanName(data.table, 'table') : '';
+  let tableSelected = false;
   let db;
 
   response_execution: {
@@ -84,6 +94,7 @@ function processMessage(e){
       try {
         if (data.db) {
           currentDb = cleanName(data.db, 'db');
+          failedOpen = null;
         }
 
         data.db = currentDb;
@@ -92,28 +103,29 @@ function processMessage(e){
         if (data.db && !data.open && !data.close) {
           response.db = Object.create(null);
           try {
-            if (!dbs[data.db]){
-              try {
-                db = new sqlite.oo1.OpfsDb(data.db);
-                response.opfs = true;
-              }
-              catch (e) {
-                db = new sqlite.oo1.DB(data.db);
-                response.opfs = false;
-              }
+            // .save() with the name of an open database does not need the active one, which could be locked
+            const saveDbName = data.save ? cleanName(data.save, 'db', '') : '';
+            const usedDbName = dbs[saveDbName] ? saveDbName : data.db;
 
-              dbs[data.db] = { db: db, tables: Object.create(null) };
-            }
-            else {
-              db = dbs[data.db].db;
-              try {
-                response.opfs = db instanceof sqlite.oo1.OpfsDb;
-              }
-              catch (e) {
-                response.opfs = false;
-              }
+            const failure = [dbs[saveDbName] ? null : failedOpen, failedDbs[usedDbName]].find(failed => sentBefore(data, failed));
+            if (failure) {
+              throw new Error(failure.error);
             }
 
+            if (!dbs[usedDbName]) {
+              // Nothing is registered when it fails, so a request sent after that error tries to open it again
+              try {
+                dbs[usedDbName] = { db: openDb(usedDbName), tables: Object.create(null) };
+              }
+              catch (e) {
+                failedDbs[usedDbName] = { id: id, error: e.message };
+                throw e;
+              }
+              delete failedDbs[usedDbName];
+            }
+
+            db = dbs[usedDbName].db;
+            response.opfs = !!sqlite.oo1.OpfsDb && db instanceof sqlite.oo1.OpfsDb;
             response.db.name = data.db;
           }
           catch (e) {
@@ -156,30 +168,42 @@ function processMessage(e){
 
         if (data.open) {
           response.open = Object.create(null);
+          let openDbName = '';
+
+          const openFailed = function (e) {
+            failedOpen = {
+              id: id,
+              error: 'The DB of .open() could not be loaded (' + e.message + '); this request was sent before that error was received and was not executed.'
+            };
+            if (openDbName) {
+              failedDbs[openDbName] = failedOpen;
+            }
+            response.open.error = e.message;
+          };
+
           try {
             response.open.db = data.open.name;
 
-            const openDbName = cleanName(response.open.db, 'db');
+            // The page could not send the data, and sent the error in their place (see _sqlite_send in its script)
+            if (data.sendError) {
+              throw new Error(data.sendError);
+            }
+
+            // Without the default name: a missing name, or one with no valid characters, must not replace _default_db.
+            // Neither a name that keeps none before its first dot: '数据.db' and '文件.db' would both be '.db', and
+            // each .open() would replace the database of the other.
+            const cleanDbName = cleanName(response.open.db, 'db', '');
+            const openDbStem = cleanDbName ? response.open.db.split('.')[0] : '';
+            if (!cleanDbName || (openDbStem && !cleanName(openDbStem, 'db', ''))) {
+              throw new Error('Invalid DB name.');
+            }
+            openDbName = cleanDbName;
 
             // Validated first: invalid data must not close an open database nor change the active one
             let binaryData = data.open.data;
-            if (!binaryData || typeof binaryData !== 'object' || typeof binaryData.byteLength !== 'number') {
+            if (!binaryData || typeof binaryData !== 'object' || typeof binaryData.byteLength !== 'number' || !binaryData.byteLength) {
               throw new Error('DB data not found.')
             }
-
-            // An open database with the same name is closed only once the new data is ready to replace it
-            // (after deserializing it), so a failed .open() leaves it untouched.
-            const closeExistingDb = function () {
-              if (dbs[openDbName]) {
-                try {
-                  dbs[openDbName].db.close();
-                  delete dbs[openDbName];
-                }
-                catch (e) {
-                  response.open.close = e.message;
-                }
-              }
-            };
 
             if (binaryData instanceof ArrayBuffer) {
               binaryData = new Uint8Array(binaryData);
@@ -188,89 +212,48 @@ function processMessage(e){
               binaryData = new Uint8Array(binaryData.buffer, binaryData.byteOffset, binaryData.byteLength);
             }
 
-            try {
-              if (!sqlite.oo1.OpfsDb) {
-                throw new Error('OPFS not supported right now.');
-              }
+            response.opfs = !!sqlite.oo1.OpfsDb;
+            const dbContent = checkedDb(binaryData);
 
-              db = new sqlite.oo1.DB();
-              response.opfs = true;
-            }
-            catch (e) {
-              db = new sqlite.oo1.DB(openDbName);
-              response.opfs = false;
-            }
-
-            let dbData;
-            try {
-              dbData = sqlite.wasm.allocFromTypedArray(binaryData);
-            }
-            catch (e) {
-              db.close();
-              throw e;
-            }
-
-            const dbDeserialize = sqlite.capi.sqlite3_deserialize(
-              db.pointer,
-              'main',
-              dbData,
-              data.open.data.byteLength,
-              data.open.data.byteLength,
-              sqlite.capi.SQLITE_DESERIALIZE_FREEONCLOSE | sqlite.capi.SQLITE_DESERIALIZE_RESIZEABLE
-            );
-
-            if (dbDeserialize !== 0) {
-              db.close();
-              throw new Error('DB deserialize error.');
-            }
-
-            // sqlite3_deserialize() does not validate the bytes: read the schema to reject data that is not a database
-            try {
-              db.selectValue('SELECT count(*) FROM sqlite_master');
-            }
-            catch (e) {
-              db.close();
-              throw new Error('Invalid SQLite database: ' + e.message);
-            }
-
-            // OPFS: the existing file must be released before it is overwritten
-            closeExistingDb();
-
-            if (response.opfs) {
+            // An open database with the same name is closed only once the new data is ready to replace it,
+            // so a failed .open() leaves it untouched. Its file must be released before it is overwritten.
+            if (dbs[openDbName]) {
               try {
-                const dbContent = sqlite.capi.sqlite3_js_db_export(db.pointer);
-                db.close();
-
-                return writeToOpfs(openDbName, dbContent)
-                .then(() => {
-                  db = new sqlite.oo1.OpfsDb(openDbName);
-
-                  dbs[openDbName] = { db: db, tables: Object.create(null) };
-                  currentDb = openDbName;
-                  response.open.name = openDbName;
-                  response.done = Date.now();
-                  postMessage(response);
-                })
-                .catch((e) => {
-                  response.open.error = e.message;
-                  response.error = e.message;
-                  response.done = Date.now();
-                  postMessage(response);
-                });
+                dbs[openDbName].db.close();
+                delete dbs[openDbName];
               }
               catch (e) {
-                try { db.close(); }
-                catch (e2) {}
-                throw e;
+                response.open.close = e.message;
               }
             }
 
-            dbs[openDbName] = { db: db, tables: Object.create(null) };
-            currentDb = openDbName;
-            response.open.name = openDbName;
+            const openLoadedDb = function () {
+              dbs[openDbName] = { db: openDb(openDbName), tables: Object.create(null) };
+              currentDb = openDbName;
+              failedOpen = null;
+              delete failedDbs[openDbName];
+              response.open.name = openDbName;
+            };
+
+            if (response.opfs) {
+              return writeToOpfs(openDbName, dbContent, prepareReplacement)
+              .then(openLoadedDb)
+              .catch((e) => {
+                openFailed(e);
+                response.error = e.message;
+              })
+              .then(() => {
+                response.done = Date.now();
+                postMessage(response);
+              });
+            }
+
+            // The file system in memory where .db() creates its databases when there is no OPFS
+            sqlite.capi.sqlite3_js_posix_create_file(openDbName, dbContent);
+            openLoadedDb();
           }
           catch (e) {
-            response.open.error = e.message;
+            openFailed(e);
             throw e;
           }
           break sqlite_execution;
@@ -278,10 +261,34 @@ function processMessage(e){
 
         if (data.sql) {
           response.sql = Object.create(null);
+          const inTransaction = function () { return !sqlite.capi.sqlite3_get_autocommit(db.pointer); };
+          // exec() adds each statement to "saveSql" before running it. The last one that finds no transaction open is the
+          // one that opens the transaction of this SQL, if it is not of an earlier request.
+          let opener = '';
+          const statements = [];
+          statements.push = function (statement) {
+            if (!inTransaction()) { opener = statement; }
+            // A second SAVEPOINT with the same name: ROLLBACK TO it would not undo what the first one did (see withUndone)
+            else if (statement === opener) { opener = 'BEGIN'; }
+          };
           try {
-            response.sql.result = db.exec({ sql: data.sql, returnValue: 'resultRows', rowMode: 'object' });
+            const sql = withUndone(data.sql, dbs[data.db], inTransaction());
+            response.sql.result = db.exec({ sql: sql, returnValue: 'resultRows', rowMode: 'object', saveSql: statements });
           }
           catch (e) {
+            // SQL that opens a transaction (BEGIN) and fails before closing it: left open, it would include all that comes
+            // next, which would be lost when the page is closed, and it would lock the database for the other tabs. SQLite
+            // has already undone it in some errors (without space, "INSERT OR ROLLBACK"), which are never SQLITE_ERROR:
+            // that one (with any extended code), without a transaction open, is of a statement after the COMMIT, which was
+            // not compiled.
+            const isSavepoint = firstKeyword(opener) === 'SAVEPOINT';
+            if ((isSavepoint || firstKeyword(opener) === 'BEGIN') && (inTransaction() || (e.resultCode & 0xff) !== sqlite.capi.SQLITE_ERROR)) {
+              try {
+                if (inTransaction()) { db.exec('ROLLBACK'); }
+                dbs[data.db].undone = { changes: db.changes(true), opener: isSavepoint ? opener : 'BEGIN' };
+              }
+              catch (e2) {}
+            }
             response.sql.error = e.message;
             throw e;
           }
@@ -293,11 +300,33 @@ function processMessage(e){
           break sqlite_execution;
         }
 
-        if (data.table) {
-          currentTable = cleanName(data.table, 'table');
+        // Before the active table is created below: exporting a database does not change it
+        if (data.save) {
+          response.save = Object.create(null);
+          try {
+            // "db" is the database with that name or, if none is open, the active one
+            response.save.data = sqlite.capi.sqlite3_js_db_export(db);
+            response.save.data = new Blob([response.save.data], { type: 'application/x-sqlite3' })
+            response.save.name = cleanName(data.save, 'db', data.db);
+          }
+          catch (e) {
+            response.save.error = e.message;
+            throw e;
+          }
+          break sqlite_execution;
         }
 
-        data.table = currentTable;
+        if (!selectedTable && sentBefore(data, failedTable)) {
+          if (usesTable(data)) {
+            response.table = Object.create(null);
+            response.table.error = 'Table "' + failedTable.name + '" could not be selected (' + failedTable.error + '); this request was sent before that error was received and was not executed.';
+            throw new Error(response.table.error);
+          }
+          // .db() alone: the database is selected, but the previous table is not created in it
+          break sqlite_execution;
+        }
+
+        data.table = selectedTable || currentTable;
 
         if (data.table) {
           response.table = Object.create(null);
@@ -314,6 +343,12 @@ function processMessage(e){
           }
         }
 
+        if (selectedTable) {
+          currentTable = selectedTable;
+          failedTable = null;
+          tableSelected = true;
+        }
+
         if (typeof data.column !== 'undefined') {
           data.column = data.column && typeof data.column === 'object' ? data.column : { name: data.column };
           data.column.name = cleanName(data.column.name, 'columnName');
@@ -321,7 +356,7 @@ function processMessage(e){
           try {
             // Inside the try: an unsupported type is reported in res.column.error
             data.column.type = cleanName(data.column.type, 'columnType');
-            if (!dbs[data.db].tables[data.table].columns[data.column.name]){
+            if (!dbs[data.db].tables[data.table].columns[data.column.name]) {
               try {
                 db.exec('ALTER TABLE "' + data.table + '" ADD COLUMN "' + data.column.name + '" ' + data.column.type);
               }
@@ -336,6 +371,7 @@ function processMessage(e){
             response.column.type = data.column.type;
           }
           catch (e) {
+            dbs[data.db].tables = Object.create(null); // see sqlQuery
             response.column.error = e.message;
             throw e;
           }
@@ -366,10 +402,7 @@ function processMessage(e){
               const placeholders = cleanKeys.map(() => '?').join(', ');
               const sql = 'INSERT INTO "' + data.table + '" (' + columns + ') VALUES (' + placeholders + ')';
 
-              db.exec({
-                sql: sql,
-                bind: values
-              });
+              sqlQueryRun(dbs[data.db])(sql, values);
 
               response.row.id = db.selectValue('SELECT last_insert_rowid()');
             }
@@ -386,10 +419,10 @@ function processMessage(e){
 
           sqlQueryBuilder(data.get, response.get, {
             query: function (columns) { return ['SELECT', columns, 'FROM', '"' + data.table + '"']; },
-            byAutoId: sqlQuerySelect(db, 'selectObjects'),
-            byCount: sqlQuerySelect(db, 'selectValue'),
-            byLimit: sqlQuerySelect(db, 'selectObjects'),
-            byTruthyEnding: sqlQuerySelect(db, 'selectObjects')
+            byAutoId: sqlQueryRows(dbs[data.db]),
+            byCount: sqlQueryValue(dbs[data.db]),
+            byLimit: sqlQueryRows(dbs[data.db]),
+            byTruthyEnding: sqlQueryRows(dbs[data.db])
           });
         }
 
@@ -403,10 +436,10 @@ function processMessage(e){
               sqlValues.push(columnValue);
               return column + ' = ?';
             },
-            byAutoId: sqlQueryRun(db),
-            byLimit: sqlQueryRun(db),
-            byTruthyEnding: sqlQueryRun(db),
-            byGlobalUpdate: sqlQueryRun(db)
+            byAutoId: sqlQueryRun(dbs[data.db]),
+            byLimit: sqlQueryRun(dbs[data.db]),
+            byTruthyEnding: sqlQueryRun(dbs[data.db]),
+            byGlobalUpdate: sqlQueryRun(dbs[data.db])
           });
         }
 
@@ -416,35 +449,18 @@ function processMessage(e){
 
           sqlQueryBuilder(data.del, response.del, {
             query: function (columns) { return ['DELETE', 'FROM', '"' + data.table + '"']; },
-            byAutoId: sqlQueryRun(db),
-            byLimit: sqlQueryRun(db),
-            byTruthyEnding: sqlQueryRun(db),
-            byGlobalUpdate: sqlQueryRun(db)
+            byAutoId: sqlQueryRun(dbs[data.db]),
+            byLimit: sqlQueryRun(dbs[data.db]),
+            byTruthyEnding: sqlQueryRun(dbs[data.db]),
+            byGlobalUpdate: sqlQueryRun(dbs[data.db])
           });
-        }
-
-        if (data.save) {
-          response.save = Object.create(null);
-          try {
-            const saveDbName = cleanName(data.save, 'db');
-            const targetDb = dbs[saveDbName] ? dbs[saveDbName].db : db;
-
-            if (!targetDb) {
-              throw new Error('DB "' + saveDbName + '" not found.');
-            }
-
-            response.save.data = sqlite.capi.sqlite3_js_db_export(targetDb);
-            response.save.data = new Blob([response.save.data], { type: 'application/x-sqlite3' })
-            response.save.name = saveDbName;
-          }
-          catch (e) {
-            response.save.error = e.message;
-            throw e;
-          }
-          break sqlite_execution;
         }
       }
       catch (e)  {
+        // A .table() that fails, for its name (reserved by SQLite) or for its database, does not replace the active one
+        if (selectedTable && !tableSelected) {
+          failedTable = { id: id, name: selectedTable, error: e.message };
+        }
         response.error = e.message;
       }
     }
@@ -454,7 +470,137 @@ function processMessage(e){
   }
 };
 
-function writeToOpfs(filename, dbContent) {
+// The transaction of an SQL that failed is already undone (see .sql() above, which sets "undone"), but the page can undo
+// it as well when it receives the error, as with any other SQLite: with ROLLBACK or, if SAVEPOINT opened it, with
+// ROLLBACK TO. SQLite would reject it, because no transaction is open, and that error would hide the first one: the
+// transaction is opened again before it, empty. Not if the page has opened another one, or if something was written in the
+// meantime: it is stored, and the page has to know that it is not undone.
+function withUndone(sql, opened, inTransaction) {
+  const undone = opened.undone;
+  const isCurrent = !!undone && !inTransaction && undone.changes === opened.db.changes(true);
+  const isUndo = isCurrent && firstKeyword(sql) === 'ROLLBACK';
+  if (!isCurrent || isUndo) {
+    opened.undone = null;
+  }
+  return isUndo ? undone.opener + ';\n' + sql : sql;
+}
+
+// The first word of an SQL, in upper case, after the spaces, the ";" and the comments. They are taken out one by one: a
+// single regular expression for all of them would try every combination of the comments of a long header.
+function firstKeyword(sql) {
+  let ignored;
+  while ((ignored = /^(?:[\s;]+|--[^\n]*|\/\*[^]*?(?:\*\/|$))/.exec(sql))) {
+    sql = sql.slice(ignored[0].length);
+  }
+  return /^\w*/.exec(sql)[0].toUpperCase();
+}
+
+// Opens a database in OPFS, or in memory only when OPFS is not available. With OPFS, a database that cannot be opened
+// (e.g. locked by another tab) is an error: an empty one in memory with its name would hide the stored data and lose
+// what is written to it.
+function openDb(name) {
+  if (!sqlite.oo1.OpfsDb) {
+    const db = new sqlite.oo1.DB(name);
+    // Its journal would be another file in memory, created and deleted in every write
+    db.exec('PRAGMA journal_mode = MEMORY');
+    return db;
+  }
+  try {
+    return new sqlite.oo1.OpfsDb(name);
+  }
+  catch (e) {
+    throw new Error('DB "' + name + '" could not be opened in OPFS (it may be locked by another tab): ' + e.message);
+  }
+}
+
+// Checks the bytes of a database by opening them in memory, and returns its content, ready to be written to a file
+function checkedDb(binaryData) {
+  const size = binaryData.byteLength;
+  const db = new sqlite.oo1.DB();
+  try {
+    const dbData = sqlite.wasm.allocFromTypedArray(binaryData);
+
+    // A database in WAL mode cannot be opened here nor in OPFS: its header is changed to the default mode, as
+    // importDb() of sqlite-wasm does (in this copy: the data of the page could be in shared memory)
+    if (binaryData[18] === 2 && binaryData[19] === 2) {
+      sqlite.wasm.poke8(dbData + 18, 1);
+      sqlite.wasm.poke8(dbData + 19, 1);
+    }
+
+    const dbDeserialize = sqlite.capi.sqlite3_deserialize(
+      db.pointer,
+      'main',
+      dbData,
+      size,
+      size,
+      sqlite.capi.SQLITE_DESERIALIZE_FREEONCLOSE | sqlite.capi.SQLITE_DESERIALIZE_RESIZEABLE
+    );
+
+    if (dbDeserialize !== 0) {
+      throw new Error('DB deserialize error.');
+    }
+
+    // sqlite3_deserialize() does not validate the bytes: read the schema to reject data that is not a database
+    let pageSize;
+    try {
+      db.selectValue('SELECT count(*) FROM sqlite_master');
+      pageSize = db.selectValue('PRAGMA page_size');
+    }
+    catch (e) {
+      throw new Error('Invalid SQLite database: ' + e.message);
+    }
+
+    // SQLite does not notice that a part of the last page is missing
+    if (size % pageSize) {
+      throw new Error('Invalid SQLite database: incomplete file (' + size + ' bytes).');
+    }
+
+    return sqlite.capi.sqlite3_js_db_export(db.pointer);
+  }
+  finally {
+    db.close();
+  }
+}
+
+// For writeToOpfs(): a database is going to replace the one of a file, already locked by its access handle.
+// - The space that it needs is taken first: if there is not enough, the file keeps the previous database.
+// - The tabs that have it open compare its change counter (24) and its schema version (40) to know if what they keep in
+//   memory is still valid: the new content gets greater numbers than the previous one, as SQLite does in each change.
+//   Its counter is also in 92, when the header is up to date.
+// - A tab that was closed in the middle of a transaction leaves its journal. SQLite would restore those pages over the
+//   new content when it opens it, so it is removed.
+function prepareReplacement(directory, fileName, accessHandle, dbContent) {
+  const previousSize = accessHandle.getSize();
+  if (previousSize && previousSize < dbContent.byteLength) {
+    accessHandle.truncate(dbContent.byteLength);
+  }
+
+  const previous = new DataView(new ArrayBuffer(100));
+  if (accessHandle.read(previous, { at: 0 }) === previous.byteLength) {
+    const header = new DataView(dbContent.buffer, dbContent.byteOffset, previous.byteLength);
+    const upToDate = header.getUint32(24) === header.getUint32(92);
+    [24, 40].forEach(offset => header.setUint32(offset, Math.max(header.getUint32(offset), previous.getUint32(offset)) + 1));
+    if (upToDate) {
+      header.setUint32(92, header.getUint32(24));
+    }
+  }
+  return directory.removeEntry(fileName + '-journal').catch(function () {});
+}
+
+// Locks a file. If another tab is using it, tries again during some seconds, as SQLite does when it opens a database.
+function lockFile(fileHandle, attempts) {
+  return fileHandle.createSyncAccessHandle()
+    .catch(function (e) {
+      if (e.name !== 'NoModificationAllowedError' || attempts <= 1) {
+        throw e;
+      }
+      return new Promise(function (resolve) { setTimeout(resolve, 250); })
+        .then(function () { return lockFile(fileHandle, attempts - 1); });
+    });
+}
+
+// "prepare" is called when the file is locked, before writing to it
+function writeToOpfs(filename, dbContent, prepare) {
   const cleanName = filename.replace(/^\//, '');
   let rootDir;
   let writing = false;
@@ -468,7 +614,7 @@ function writeToOpfs(filename, dbContent) {
       return rootDir.getFileHandle(cleanName, { create: true });
     })
     .then(function (fileHandle) {
-      return fileHandle.createSyncAccessHandle()
+      return lockFile(fileHandle, 20)
         .catch(function (e) {
           if (e.name === 'NoModificationAllowedError') {
             throw new Error('"' + cleanName + '" already open.');
@@ -477,35 +623,54 @@ function writeToOpfs(filename, dbContent) {
         });
     })
     .then(function (accessHandle) {
-      writing = true;
-      // The access handle locks the file: it is closed even if a step fails (e.g. QuotaExceededError),
-      // or the file would stay locked ("already open") until the Worker ends.
-      try {
-        const written = accessHandle.write(dbContent, { at: 0 });
-        if (written !== dbContent.byteLength) {
-          throw new Error('OPFS write incomplete (' + written + '/' + dbContent.byteLength + ' bytes).');
-        }
-        accessHandle.truncate(dbContent.byteLength);
-        accessHandle.flush();
-      }
-      finally {
-        try { accessHandle.close(); }
-        catch (e) {}
-      }
+      return Promise.resolve()
+        .then(function () {
+          return prepare ? prepare(rootDir, cleanName, accessHandle, dbContent) : undefined;
+        })
+        .then(function () {
+          writing = true;
+          const written = accessHandle.write(dbContent, { at: 0 });
+          if (written !== dbContent.byteLength) {
+            throw new Error('OPFS write incomplete (' + written + '/' + dbContent.byteLength + ' bytes).');
+          }
+          accessHandle.truncate(dbContent.byteLength);
+          accessHandle.flush();
+        })
+        .finally(function () {
+          // The access handle locks the file: it is closed even if a step fails (e.g. QuotaExceededError),
+          // or the file would stay locked ("already open") until the Worker ends.
+          try { accessHandle.close(); }
+          catch (e) {}
+        });
     })
     .catch(function (e) {
+      // Firefox leaves the message of some errors empty (when there is no space, for example), and the page would take
+      // a response with an empty error for a correct one
+      const error = e.message ? e : new Error(e.name || String(e));
       if (!writing) {
-        throw e;
+        throw error;
       }
       // A partly written file would later open (.db()) as a truncated database, so it is removed
       // (best effort, once its handle is closed). The error reported is still the one of the write.
       return Promise.resolve()
         .then(function () { return rootDir.removeEntry(cleanName); })
-        .then(function () { throw e; }, function () { throw e; });
+        .then(function () { throw error; }, function () { throw error; });
     });
 }
 
-function cleanName(str, type, _default){
+// True if the page sent this request before it received the response of the failed one ("failure", if any). "seen" is
+// the id of the last response that the page had received when it sent the request (ids grow with each request). Without
+// those numbers (another client of this Worker) nothing is known, and the request runs as usual.
+function sentBefore(data, failure) {
+  return !!failure && typeof data.seen === 'number' && typeof failure.id === 'number' && data.seen < failure.id;
+}
+
+// The requests that operate on the active table
+function usesTable(data) {
+  return ['column', 'row', 'get', 'set', 'del'].some(method => typeof data[method] !== 'undefined');
+}
+
+function cleanName(str, type, _default) {
   str = typeof str === 'string' ? str : '';
   switch (type) {
     case 'db': return str.replace(/[^a-zA-Z0-9_\.]/g, '') || (typeof _default !== 'undefined' ? _default : '_default_db');
@@ -531,48 +696,101 @@ function cleanLimit (value) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
-// sqlite-wasm rejects an empty bind array for statements without parameters
-// (e.g. COUNT without WHERE, or WHERE as a string), so no bind is passed in that case.
-function bindValues (values) {
-  return values && values.length ? values : undefined;
+// Runs a query with its values as parameters: "read" receives the statement and returns the result. "opened" is the
+// entry of the database in "dbs".
+function sqlQuery (opened, query, values, read) {
+  let statement;
+  try {
+    statement = opened.db.prepare(query);
+    // sqlite-wasm rejects an empty array for statements without parameters (e.g. COUNT without WHERE, or WHERE as a string)
+    if (values.length) {
+      // SQLite would store it as NULL: a wrong conversion, such as Number('12,5'), would empty the column without notice
+      if (values.some(Number.isNaN)) {
+        throw new Error('Unsupported value (NaN); use null for NULL.');
+      }
+      statement.bind(values);
+      // sqlite-wasm passes any number without decimals as a 64-bit integer: from 2^63 on (1e19, Number.MAX_VALUE...),
+      // SQLite would receive a different one. Those are passed as REAL, which is what they are.
+      values.forEach(function (value, index) {
+        if (typeof value === 'number' && (value >= 0x8000000000000000 || value < -0x8000000000000000)) {
+          sqlite.capi.sqlite3_bind_double(statement.pointer, index + 1, value);
+        }
+      });
+    }
+    return read(statement);
+  }
+  catch (e) {
+    // Another tab may have deleted the table or the column: the next request checks again if they exist
+    opened.tables = Object.create(null);
+    throw e;
+  }
+  finally {
+    if (statement) { statement.finalize(); }
+  }
 }
 
-function sqlQuerySelect (db, method) {
+function sqlQueryRows (opened) {
   return function (query, values) {
-    return db[method](query, bindValues(values));
+    return sqlQuery(opened, query, values, function (statement) {
+      const rows = [];
+      let columns;
+      while (statement.step()) {
+        columns = columns || statement.getColumnNames();
+        const row = Object.create(null);
+        columns.forEach(function (column, index) { row[column] = statement.get(index); });
+        rows.push(row);
+      }
+      return rows;
+    });
   };
 }
 
-function sqlQueryRun (db) {
+function sqlQueryValue (opened) {
   return function (query, values) {
-    db.exec({ sql: query, bind: bindValues(values) });
-    return db.changes();
+    return sqlQuery(opened, query, values, statement => statement.step() ? statement.get(0) : undefined);
   };
 }
 
-function sqlQueryBuilder(data, response, callbacks){
+function sqlQueryRun (opened) {
+  return function (query, values) {
+    return sqlQuery(opened, query, values, function (statement) {
+      statement.step();
+      return opened.db.changes();
+    });
+  };
+}
+
+// Error of a { set, query } object in .set(), or '' if it is valid. A misplaced or misspelled key ("where" outside
+// "query", "qurey"...) would leave the UPDATE without its filter, and without "set" it would write NULL: both would
+// change every row of the table.
+function setFormError (value) {
+  const unknown = Object.keys(value).filter(key => key !== 'set' && key !== 'query');
+  if (unknown.length) {
+    return 'Unknown key (' + unknown.join(', ') + ') in the { set, query } object; UPDATE was not executed.';
+  }
+  return typeof value.set === 'undefined' ? 'Missing "set" in the { set, query } object; UPDATE was not executed.' : '';
+}
+
+function sqlQueryBuilder(data, response, callbacks) {
   var keys = Object.keys(data);
   if (keys.length) {
     try {
       const _sqlMainQuery = callbacks.query('');
-      const sqlMainQuery = _sqlMainQuery[0].trim();
+      const sqlMainQuery = Array.isArray(_sqlMainQuery) ? String(_sqlMainQuery[0]).trim() : '';
 
-      if (!Array.isArray(_sqlMainQuery) || typeof sqlMainQuery !== 'string' || _supported_queries.indexOf(sqlMainQuery) === -1) {
+      if (_supported_queries.indexOf(sqlMainQuery) === -1) {
         throw new Error('Unsupported query (' + (sqlMainQuery || '[empty]') + ')');
       }
 
       for (var h = 0; h < keys.length; h++) {
         var columns = keys[h];
-        if (!columns || typeof columns !== 'string') {
-          continue;
-        }
-
         var columnsValue = data[columns];
         response[columns] = Object.create(null);
 
         const sqlValues = [];
         const allColumns = '*';
-        const allColumnsDetected = columns.trim() === allColumns;
+        const columnNames = columns.trim().split(_columns_separator);
+        const allColumnsDetected = columnNames.indexOf(allColumns) !== -1;
         const allColumnsUnsupported = allColumnsDetected && allColumnsSupportedQueries.indexOf(sqlMainQuery) === -1;
 
         if (allColumnsUnsupported) {
@@ -584,25 +802,46 @@ function sqlQueryBuilder(data, response, callbacks){
         var untransformedColumns = '';
         var cleanColumns = [allColumns];
 
-        if (!allColumnsDetected){
-          cleanColumns = columns.trim();
-          cleanColumns = cleanColumns.split(_columns_separator);
-          cleanColumns = cleanColumns
-            .map(column => cleanName(column, 'columnName', false))
+        if (!allColumnsDetected || columnNames.length > 1) {
+          cleanColumns = columnNames
+            .map(column => column === allColumns ? column : cleanName(column, 'columnName', false))
             .filter(Boolean)
-            .map(column => '"' + column + '"');
+            .map(column => column === allColumns ? column : '"' + column + '"');
+
+          if (!cleanColumns.length) {
+            response[columns].error = 'Columns (' + columns + ') results in an empty string.';
+            continue;
+          }
 
           untransformedColumns = cleanColumns.join(', ');
           const columnsTransformDetected = columnsTransformSupportedQueries.indexOf(sqlMainQuery) !== -1;
 
           if (columnsTransformDetected) {
+            // One of the columns would not be written, without notice
+            if (cleanColumns.length < columnNames.filter(Boolean).length) {
+              response[columns].error = 'Invalid column name in (' + columns + '); UPDATE was not executed.';
+              continue;
+            }
+
             // Only a plain object is the { set, query } form. Any other value (a Date, an array, a Uint8Array...) is the
             // value itself: read as that form it had no "set", and the UPDATE wrote NULL in every row.
             let specificColumnsValue = Object.prototype.toString.call(columnsValue) === '[object Object]';
+            const formError = specificColumnsValue ? setFormError(columnsValue) : '';
+            if (formError) {
+              response[columns].error = formError;
+              continue;
+            }
+
             columnsValue = {
               set: specificColumnsValue ? columnsValue.set : columnsValue,
               query: specificColumnsValue ? columnsValue.query : undefined
             };
+
+            // SQLite would store it as NULL: a variable that was never assigned would empty the column in every row
+            if (typeof columnsValue.set === 'undefined') {
+              response[columns].error = 'Undefined value (' + untransformedColumns + '); use null to write NULL. UPDATE was not executed.';
+              continue;
+            }
 
             cleanColumns = cleanColumns.map(function (column) {
               let transformValue = callbacks.columnTransform(column, columnsValue.set, sqlValues);
@@ -620,11 +859,6 @@ function sqlQueryBuilder(data, response, callbacks){
               // Keeping the { query } wrapper would hide "where" and run the UPDATE over every row.
               columnsValue = columnsValue.query;
             }
-          }
-
-          if(!cleanColumns.length || !cleanColumns.join('').trim().length){
-            response[columns].error = 'Columns (' + columns + ') results in an empty string.';
-            continue;
           }
         }
 
@@ -655,7 +889,7 @@ function sqlQueryBuilder(data, response, callbacks){
               // Intentional fallthrough
 
             case 'number':
-              if (isNaN(columnsValue) || columnsValue < 1 || columnsValue > _auto_id_limit){
+              if (isNaN(columnsValue) || columnsValue < 1 || columnsValue > _auto_id_limit) {
                 response[columns].error = 'Wrong ID (' + columnsValue + ').';
                 continue;
               }
@@ -684,10 +918,20 @@ function sqlQueryBuilder(data, response, callbacks){
                 }
 
                 if (countSupported) {
-                  sqlQuery[1] = 'COUNT(' + (columnsValue.distinct === true ? 'DISTINCT ' : '') + sqlQuery[1] + ')';
+                  const distinct = columnsValue.distinct === true;
+                  if (cleanColumns.length > 1) {
+                    response[columns].error = 'COUNT accepts only one column or "*" (' + columns + ').';
+                    break;
+                  }
+                  if (distinct && allColumnsDetected) {
+                    response[columns].error = 'COUNT with "distinct" requires a column instead of "*".';
+                    break;
+                  }
+                  sqlQuery[1] = 'COUNT(' + (distinct ? 'DISTINCT ' : '') + sqlQuery[1] + ')';
                 }
 
                 let where = columnsValue.where;
+                let whereIgnored = '';
                 const whereSupported = where && whereSupportedQueries.indexOf(sqlMainQuery) !== -1;
                 const whereUnsupported = where && whereSupportedQueries.indexOf(sqlMainQuery) === -1;
 
@@ -710,7 +954,7 @@ function sqlQueryBuilder(data, response, callbacks){
                     break;
                     case 'object':
                       const whereKeys = Object.keys(where);
-                      if (!whereKeys.length){
+                      if (!whereKeys.length) {
                         where = false;
                       }
                       else {
@@ -719,6 +963,7 @@ function sqlQueryBuilder(data, response, callbacks){
                         for (var i = 0, ic = 0; i < whereKeys.length; i++) {
                           let whereKey = cleanName(whereKeys[i], 'columnName', '').trim();
                           let whereKeyValue = where[whereKeys[i]];
+                          const whereConditions = ic;
                           if (whereKey && privateLogicalAgrupations.indexOf(whereKey.toUpperCase()) === -1) {
                             switch (typeof whereKeyValue) {
                               case 'number':
@@ -735,6 +980,8 @@ function sqlQueryBuilder(data, response, callbacks){
                                 sqlValues.push(whereKeyValue);
                               break;
                               case 'undefined':
+                                // Read as NULL, a variable that was never assigned would select (or delete) other rows
+                                throw new Error('Undefined value (' + whereKey + ') in a "where" object; use null for "IS NULL".');
                               case 'object':
                                 if (!whereKeyValue) {
                                   sqlQuery.push(ic ? 'AND' : 'WHERE');
@@ -766,10 +1013,15 @@ function sqlQueryBuilder(data, response, callbacks){
                                     throw new Error('Unsupported operator (' + currentKey.toUpperCase() + ') in a "where" object; write that condition with "where" as a string.');
                                   }
                                   if (!currentKey || privateComparingExpressions.indexOf(currentKey.toUpperCase()) === -1) {
+                                    whereIgnored = whereIgnored || whereKeys[i] + ' ' + currentKeys[j];
                                     continue;
                                   }
                                   // Case-insensitive operators: 'in' works like 'IN'
                                   currentKey = currentKey.toUpperCase();
+                                  // Also inside the list of IN or the limits of BETWEEN
+                                  if (typeof currentKeyValue === 'undefined' || (Array.isArray(currentKeyValue) && currentKeyValue.includes(undefined))) {
+                                    throw new Error('Undefined value (' + whereKey + ' ' + currentKey + ') in a "where" object; use null for NULL.');
+                                  }
 
                                   if (!jc) {
                                     sqlQuery.push(ic ? 'AND' : 'WHERE');
@@ -786,7 +1038,7 @@ function sqlQueryBuilder(data, response, callbacks){
                                     case 'IS':
                                     case 'IS NOT':
                                       sqlQuery.push(currentKey);
-                                      if (typeof currentKeyValue === 'undefined' || currentKeyValue === null) {
+                                      if (currentKeyValue === null) {
                                         sqlQuery.push('NULL');
                                       }
                                       else {
@@ -798,14 +1050,16 @@ function sqlQueryBuilder(data, response, callbacks){
                                     case 'NOT IN':
                                       sqlQuery.push(currentKey);
                                       sqlQuery.push('(');
-                                      if (Array.isArray(currentKeyValue)){
+                                      if (Array.isArray(currentKeyValue)) {
                                         for (var k = 0; k < currentKeyValue.length; k++) {
                                           if (k) { sqlQuery.push(','); }
                                           sqlQuery.push('?');
                                           sqlValues.push(currentKeyValue[k]);
                                         }
                                       }
-                                      else if(typeof currentKeyValue !== 'undefined' && currentKeyValue !== null) {
+                                      else {
+                                        // A single value, also null: as in SQL, "IN (NULL)" and "NOT IN (NULL)" select
+                                        // no row. Read as an empty list, 'NOT IN': null selected (or deleted) every row.
                                         sqlQuery.push('?');
                                         sqlValues.push(currentKeyValue);
                                       }
@@ -833,6 +1087,9 @@ function sqlQueryBuilder(data, response, callbacks){
                               break;
                             }
                           }
+                          if (ic === whereConditions) {
+                            whereIgnored = whereIgnored || whereKeys[i] || "''";
+                          }
                         }
                       }
                     break;
@@ -850,8 +1107,9 @@ function sqlQueryBuilder(data, response, callbacks){
                   break;
                 }
 
-                if (countSupported) {
-                  response[columns].result = callbacks.byCount(sqlQuery.join(' '), sqlValues);
+                // Without one of its conditions, the query would affect more rows than the ones requested
+                if (whereDestructiveQuery && whereIgnored) {
+                  response[columns].error = 'Condition ignored in "where" (' + whereIgnored + '); ' + sqlMainQuery + ' was not executed.';
                   break;
                 }
 
@@ -864,13 +1122,20 @@ function sqlQueryBuilder(data, response, callbacks){
                   break;
                 }
 
+                const limitValue = limitSupported ? cleanLimit(columnsValue.limit) : 0;
+                if (limitValue === null) {
+                  response[columns].error = 'Wrong LIMIT (' + columnsValue.limit + ').';
+                  break;
+                }
+
+                if (countSupported) {
+                  response[columns].result = callbacks.byCount(sqlQuery.join(' '), sqlValues);
+                  break;
+                }
+
                 if (limitSupported) {
-                  const limitValue = cleanLimit(columnsValue.limit);
-                  if (limitValue === null) {
-                    response[columns].error = 'Wrong LIMIT (' + columnsValue.limit + ').';
-                    break;
-                  }
-                  sqlQuery.push('LIMIT');
+                  // In its own line: "where" as a string can end with a comment (--)
+                  sqlQuery.push('\nLIMIT');
                   sqlQuery.push('?');
                   sqlValues.push(limitValue);
 

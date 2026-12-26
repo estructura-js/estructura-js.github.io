@@ -27,6 +27,23 @@ test('H-11.4d: a limit that is not an integer from 0 up is an error on the key',
   assert.equal(count(response.get['*']), 2);
 });
 
+test('T-SQL-19: a wrong limit is an error with count too', async () => {
+  const counted = async (limit) => (await send({ get: { n: { count: true, limit } } })).get.n;
+  for (const limit of ['abc', -1, null]) {
+    const response = await counted(limit);
+    assert.equal(response.error, 'Wrong LIMIT (' + limit + ').');
+    assert.equal(response.result, undefined);
+  }
+  // A valid one has no effect: the count is one row
+  assert.equal((await counted(2)).result, 5);
+});
+
+test('U-SQL-7: a "where" that ends with a comment does not take the limit into it', async () => {
+  const response = (await send({ get: { n: { where: 'n > 1 -- all but the first', limit: 2 } } })).get.n;
+  assert.equal(response.error, undefined);
+  assert.deepEqual(response.result.map((row) => row.n), [2, 3]);
+});
+
 test('Control: valid limits and the queries without limit are unchanged', async () => {
   assert.equal(count(await get(0)), 0);
   assert.equal(count(await get(2)), 2);

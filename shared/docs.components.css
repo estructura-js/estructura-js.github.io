@@ -8,17 +8,9 @@
 .docs-main section > :is(div, p) { padding: 0; }
 .docs-main section > * + * { margin-top: var(--docs-space-3); }
 
-/* Reusable card (outside the documentation flow) */
-.card {
-  background: var(--docs-card);
-  border: 1px solid var(--docs-line);
-  border-radius: var(--docs-radius-m);
-  padding: var(--docs-space-4);
-}
-
 /* ---------- Headings ---------- */
 /* Page title (extensions): small label above + large name */
-.title, .page-title {
+.title {
   display: flex; flex-direction: column; gap: var(--docs-space-2);
   font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3rem);
   font-weight: 800;
@@ -38,7 +30,7 @@
 /* Generated labels follow the page language (<html lang>) */
 .title:lang(es)::before { content: 'Extensión'; }
 
-main h2:not(.title), .section-title {
+main h2:not(.title) {
   color: var(--docs-ink);
   font-size: 1.55rem;
   font-weight: 700;
@@ -252,7 +244,7 @@ main li > code:first-child {
 }
 /* Blocks: top bar with the language and the Copy button (created by docs.js) */
 pre {
-  display: flex; flex-direction: column; cursor: pointer;
+  display: flex; flex-direction: column;
   background: var(--docs-code-bg); color: var(--docs-code-ink);
   border-radius: var(--docs-radius-m);
   box-shadow: inset 0 0 0 1px var(--docs-code-edge), var(--docs-shadow-s);
@@ -262,7 +254,7 @@ pre {
 .docs-main section pre { margin-block: var(--docs-space-3); }
 pre code {
   background: transparent; color: inherit; border: 0; box-shadow: none;
-  cursor: copy; white-space: pre; overflow-x: auto;
+  white-space: pre; overflow-x: auto;
   scrollbar-width: thin; scrollbar-color: var(--docs-code-scroll) transparent;
   width: 100%; min-width: 0; max-width: 100%;
   font-size: 0.875rem; line-height: 1.7;
@@ -407,7 +399,6 @@ button.copy.is-copied::after {
 .docs-button-primary:hover, .docs-button-primary:focus-visible { color: var(--docs-card); border-color: var(--docs-ink); background: var(--docs-ink); box-shadow: var(--docs-shadow-l); }
 .docs-button-primary:hover::after { transform: translateX(var(--docs-nudge)); }
 .docs-button-primary:active { box-shadow: var(--docs-shadow-s); }
-.docs-button-small { min-height: 2.25rem; padding: 0.3rem 0.85rem; font-size: var(--docs-font-s); }
 
 /* ---------- Brand and home page ---------- */
 #logo { width: min(18rem, 66vw); height: auto; }
@@ -485,8 +476,6 @@ button.copy.is-copied::after {
   border: 1px solid var(--docs-line); border-radius: var(--docs-radius-pill);
   background: var(--docs-chip); color: var(--docs-muted);
   font-family: var(--docs-mono); font-size: 0.85rem;
-  /* The whole line copies on click (docs.js) */
-  cursor: copy;
   transition: border-color var(--docs-transition), background-color var(--docs-transition);
 }
 .site-install:hover { border-color: var(--docs-line-strong); }

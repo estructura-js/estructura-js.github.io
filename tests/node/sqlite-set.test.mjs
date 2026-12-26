@@ -59,3 +59,51 @@ test('Control: { set, query }, a direct value and { set } work as documented', a
   assert.equal((await post({ set: { v: null } })).set.v.result, 3);
   assert.deepEqual(await values(), [null, null, null]);
 });
+
+test('SQL-2: a misplaced or misspelled key in { set, query }, or no value, changes no row', async () => {
+  const one = { v: 'a' };
+  const cases = [
+    [{ set: 'X', where: one }, /Unknown key \(where\)/],
+    [{ set: 'X', qurey: { where: one } }, /Unknown key \(qurey\)/],
+    [{ value: 'X' }, /Unknown key \(value\)/],
+    [{}, /Missing "set"/],
+    [{ set: undefined }, /Missing "set"/],
+    // R-SQL-4: a variable that was never assigned, given as the value itself
+    [undefined, /Undefined value \("v"\); use null to write NULL/]
+  ];
+  for (const [value, message] of cases) {
+    await reset();
+    const response = (await post({ set: { v: value } })).set.v;
+    assert.match(String(response.error), message);
+    assert.equal(response.result, undefined, String(message));
+    assert.deepEqual(await values(), ['a', 'b', 'c'], String(message));
+  }
+});
+
+test('T-SQL-9, T-SQL-19: a key with an invalid column name changes no row, and says so', async () => {
+  // "ñ" has no valid character: only "v" was written, or the message was an error of SQLite ("incomplete input")
+  for (const key of ['v, ñ', '名前,v']) {
+    await reset();
+    const response = (await post({ set: { [key]: 'x' } })).set[key];
+    assert.equal(response.error, 'Invalid column name in (' + key + '); UPDATE was not executed.');
+    assert.equal(response.result, undefined);
+    assert.deepEqual(await values(), ['a', 'b', 'c']);
+  }
+  for (const key of ['', ' ', 'ñ', ',']) {
+    const text = 'Columns (' + key + ') results in an empty string.';
+    assert.equal((await post({ set: { [key]: 'x' } })).set[key].error, text);
+    assert.equal((await post({ get: { [key]: true } })).get[key].error, text);
+    assert.equal((await post({ del: { [key]: true } })).del[key].error, text);
+    assert.deepEqual(await values(), ['a', 'b', 'c']);
+  }
+  // A comma at the end is not a column
+  assert.equal((await post({ set: { 'v, ': 'x' } })).set['v, '].result, 3);
+});
+
+test('Control: { set, query } with its filter changes only the rows of the filter', async () => {
+  await reset();
+  assert.equal((await post({ set: { v: { set: 'X', query: { where: { v: 'a' } } } } })).set.v.result, 1);
+  assert.deepEqual(await values(), ['X', 'b', 'c']);
+  assert.equal((await post({ set: { v: { set: null, query: 2 } } })).set.v.result, 1);
+  assert.deepEqual(await values(), ['X', null, 'c']);
+});

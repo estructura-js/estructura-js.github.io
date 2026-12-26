@@ -4,6 +4,7 @@
 .git
 .gitignore
 .gitattributes
+.editorconfig
 .assetsignore
 .wrangler
 .dev.vars*
@@ -15,11 +16,14 @@ tests
 /*.md
 # Local tooling and editor folders.
 .claude
+.github
 .vscode
 .idea
 node_modules
 package.json
 package-lock.json
-# Parts of the SQLite package the browser never loads: the Node.js build and the TypeScript types.
+# Parts of the SQLite package the browser never loads: the Node.js build, the TypeScript types and the Worker of
+# the "promiser" API, which the extension does not use.
 extensions/sqlite.frontend/_dependencies/_sqlite/node.mjs
 extensions/sqlite.frontend/_dependencies/_sqlite/index.d.mts
+extensions/sqlite.frontend/_dependencies/_sqlite/sqlite3-worker1.mjs

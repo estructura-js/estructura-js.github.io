@@ -91,6 +91,13 @@ header.site-bar.is-hero .site-brand:not(:focus-visible) { opacity: 0; transform:
 @media screen and (max-width: 374px) {
   .site-links a { padding-inline: 0.3rem; }
 }
+/* 320 px, also an ordinary window with 400% zoom: a smaller logo and margins, so the bar is not cut */
+@media screen and (max-width: 359px) {
+  .site-bar-inner { gap: var(--docs-space-1); padding-inline: var(--docs-space-2); }
+  .site-bar-inner .site-brand-logo { width: 4.75rem; }
+  .site-links { margin-right: 0; }
+  .site-links a { padding-inline: 0.25rem; }
+}
 
 /* Reading progress: thin line under the bar (docs.js updates --docs-progress) */
 .docs-progress {

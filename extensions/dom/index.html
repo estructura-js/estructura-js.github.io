@@ -16,52 +16,28 @@
 	<meta name="author" content="OKZGN">
 	<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
 	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/ https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
+
+	<meta property="og:title" content="Estructura DOM">
+	<meta property="og:description" content="Manipulates the DOM. Runs queries, and gets and sets properties (including style and dataset) in a unified way, through CSS selectors, single nodes, or node lists.">
+	<meta property="og:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
+	<meta property="og:url" content="https://estructura.okzgn.com/extensions/dom/">
+	<meta property="og:site_name" content="Estructura">
+	<meta property="og:type" content="website">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:locale:alternate" content="es_ES">
+
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:title" content="Estructura DOM">
+	<meta name="twitter:description" content="Manipulates the DOM. Runs queries, and gets and sets properties (including style and dataset) in a unified way, through CSS selectors, single nodes, or node lists.">
+	<meta name="twitter:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 
 	<link href="../../shared/docs.css" rel="stylesheet" />
-	<script src="../../estructura.umd.js"></script>
-	<script src="estructura.dom.js"></script>
-	<script src="../events/estructura.events.js"></script>
-	<script src="../../shared/docs.js"></script>
-	<script>
-		document.addEventListener('DOMContentLoaded', function(){
-			console.log('Estructura DOM ready.');
-
-			console.log('Iterate some DOM elements:');
-			_dom('>a').each(function(a, b){
-				console.log(b, a.textContent, a);
-			});
-
-			var domElements = _dom('>a');
-			console.log('Getting & setting some style properties:');
-
-			domElements.set('style.textDecoration', 'underline');
-			domElements.style('text-decoration', 'none');
-			domElements.data('data-cookie', 'something');
-
-			console.log(domElements.get('style.text-decoration'));
-			console.log(domElements.data('cookie'));
-			console.log(domElements.style('color'));
-
-			var test_events = 'click, dblclick, contextmenu';
-			console.log('Estructura Events, DOM test events set:', test_events);
-			_events(document.body).on(test_events, function(event){
-				if(event.target){
-					var output_1 = _dom(event.target).style('color');
-					var output_2 = _dom(event.target).style('background-color');
-
-					var output = _dom(document.getElementById('test'));
-					var output_node = document.getElementById('test_node');
-
-					console.info('DOM test event:');
-					console.info(event.type, event.target.nodeName, 'color:', output_1[0]);
-					console.info(event.type, event.target.nodeName, 'background-color:', output_2[0]);
-					output.style('color', output_1[0]);
-					output.style('background-color', output_2[0]);
-					output_node.textContent = ' ' + event.type + ': ' + event.target.nodeName;
-				}
-			}, { capture: true });
-		});
-	</script>
+	<script src="../../estructura.umd.js" defer></script>
+	<script src="estructura.dom.js" defer></script>
+	<script src="../events/estructura.events.js" defer></script>
+	<script src="../../shared/docs.js" defer></script>
+	<script src="../../shared/demos/dom.js" defer></script>
 </head>
 
 <body>
@@ -130,7 +106,7 @@
 			<h2 id="docs">Documentation</h2>
 			<div class="padding">
 				<h3 id="basic_usage">1. Basic usage</h3>
-				<p>Select DOM elements with a CSS selector in a <code>String</code> that starts with <code>&gt;</code> (<code>DOMQuery</code>), a node (<code>Node</code>), or a list of nodes (<code>NodeList</code> or <code>HTMLCollection</code>). The <code>&gt;</code> prefix tells the library that the text is a CSS selector that it should use to search the document. The search is repeated on every method call, so it reflects the current state of the document.</p>
+				<p>Select DOM elements with a CSS selector in a <code>String</code> that starts with <code>&gt;</code> (<code>DOMQuery</code>), a node (<code>Node</code>), or a list of nodes (<code>NodeList</code> or <code>HTMLCollection</code>). The <code>&gt;</code> prefix tells the library that the text is a CSS selector that it should use to search the document. The search is repeated on every method call, so it reflects the current state of the document. A live list (<code>getElementsByClassName()</code>, <code>children</code>…) is copied when each method starts: all the elements it had at that moment are processed, even if the write itself or the callback changes the list.</p>
 				<ul>
 					<li>These are not valid targets: a <code>String</code> without <code>&gt;</code>, <code>null</code>, <code>document</code>, <code>window</code>, or an array. The result has no methods, and calling one throws a <code>TypeError</code>.</li>
 					<li>When a node is passed directly, any element is recognized (HTML, SVG such as <code>&lt;path&gt;</code>, custom elements…), as well as text and comment nodes.</li>
@@ -211,7 +187,7 @@ _dom('> a').set('href', 'javascript:alert(1)'); // Writes '' and logs a warning 
 				<p><strong>Computed style only when needed:</strong> when a style is read, the <i>inline</i> value is returned first, and <code>getComputedStyle</code> is called only when that value is empty.</p>
 				<p><strong>Path normalization:</strong> all spaces in the path are removed, as are dots at the start or end (<code>' style.color. '</code> is equivalent to <code>'style.color'</code>).</p>
 				<p><strong>Nonexistent paths:</strong> if an intermediate segment of the path does not exist or has a falsy value (such as <code>null</code>, <code>0</code>, or <code>''</code>), a read returns <code>undefined</code> for that element and a write does nothing.</p>
-				<p><strong>Errors:</strong> they do not reach the caller as exceptions. The Estructura core catches them and shows them in the console at once, and the method returns the methods object instead of an array. They occur with an empty property (including one that becomes empty once its name is cleaned up, such as <code>.data('data-')</code>) or one that is not a <code>String</code>, with an invalid CSS selector, with a <code>style</code>/<code>dataset</code> path that does not have exactly one more level (<code>'style.color'</code> is valid; <code>'style'</code> and <code>'style.a.b'</code> are not), and when the <code>.each()</code> callback throws an error, which also stops the iteration.</p>
+				<p><strong>Errors:</strong> they do not reach the caller as exceptions. The Estructura core catches them and shows them in the console at once, and the method returns the methods object instead of an array. They occur with an empty property (including one that becomes empty once its name is cleaned up, such as <code>.data('data-')</code>) or one that is not a <code>String</code> (when writing too: it is not converted to text), with an invalid CSS selector, with a <code>style</code>/<code>dataset</code> path that does not have exactly one more level (<code>'style.color'</code> is valid; <code>'style'</code> and <code>'style.a.b'</code> are not), when writing to a path that has <code>__proto__</code> in any segment, or <code>constructor</code> or <code>prototype</code> before the last one (it would change objects that all the others share), when the DOM itself rejects the read or the write (the message shows the property), and when the <code>.each()</code> callback throws an error, which also stops the iteration. The console shows the class and the message of the error, without its stack; with <code>_dom.config({ errors: 'throw' })</code> the error does reach the caller: the one from the <code>.each()</code> callback as it is, with its stack, and the one from a read or a write that the DOM rejects, with the original in its <code>cause</code> property.</p>
 				</div>
 			</div>
 		</section>

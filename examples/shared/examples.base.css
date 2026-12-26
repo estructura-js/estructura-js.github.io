@@ -1,7 +1,7 @@
 /* examples/shared/examples.base.css — base shared by the example apps.
    The apps use the tokens of the docs design system (palette, shape, motion, type), so the examples and the
-   documentation read as one site. Only the sizes of the app interface are defined here. */
-@import url('../../shared/docs.tokens.css');
+   documentation read as one site. Only the sizes of the app interface are defined here. Each page links
+   shared/docs.tokens.css, this sheet and those of the app, in that order. */
 
 :root {
     --space: var(--docs-space-3);
@@ -59,7 +59,7 @@ body {
 }
 
 /* Everything interactive changes state with the rhythm of the documentation */
-a, button, input, select, textarea, legend {
+a, button, input, select, textarea {
     transition-property: var(--docs-transition-props);
     transition-duration: var(--docs-dur-2);
     transition-timing-function: var(--docs-ease);
@@ -160,6 +160,16 @@ button[type="submit"]:active, button[data-primary]:active { box-shadow: none; }
 [data-e-hidden-route] { display: none; }
 [data-e-hidden-route="no"] { display: block; }
 
+/* What is simulated in the example */
+.demo-note {
+    max-width: 32rem;
+    padding: 0.6rem var(--space);
+    border: 1px solid var(--docs-line);
+    border-radius: var(--docs-radius-m);
+    background: var(--docs-note-bg);
+    font-size: var(--docs-font-s);
+}
+
 /* ---------- Page frame: top bar, content, and footer ---------- */
 body > header {
     flex: none;
@@ -174,7 +184,7 @@ h1 img {
     line-height: 0;
     margin-right: 0.6rem;
 }
-header, footer, h1, main, fieldset label, [data-flex-row] {
+header, footer, h1, main, fieldset label {
     display: flex;
     flex-flow: row;
 }
@@ -184,6 +194,9 @@ body, fieldset, fieldset > div, [data-flex-column] {
 }
 header > *, footer > *, [data-flex-childs-center] > *, h1 > *, main > * { align-self: center; }
 main, footer { justify-content: center; }
+/* What does not fit in a low window starts at the top, where it can be reached by scrolling */
+main > * { align-self: safe center; }
+main { justify-content: safe center; }
 footer {
     flex: none;
     height: 3rem;
@@ -212,8 +225,10 @@ main section {
 }
 
 /* Accordion: the header (legend) and its panel ([data-box]) form one card */
-fieldset legend {
+fieldset legend { width: 100%; }
+fieldset legend button {
     position: relative;
+    display: block;
     width: 100%;
     padding: 0.7rem 2.75rem 0.7rem var(--space);
     border: 1px solid var(--docs-line);
@@ -223,10 +238,11 @@ fieldset legend {
     font-size: 1.15rem;
     font-weight: 700;
     letter-spacing: -0.01em;
-    cursor: pointer;
+    box-shadow: none;
+    text-align: left;
 }
 /* Chevron drawn with borders, as in the documentation: it points up while the panel is open */
-fieldset legend::after {
+fieldset legend button::after {
     content: '';
     position: absolute;
     right: var(--space);
@@ -239,13 +255,18 @@ fieldset legend::after {
     transform: translateY(0.1rem) rotate(-135deg);
     transition: transform var(--docs-transition);
 }
-fieldset legend[data-selected="no"] {
+fieldset legend button:hover, fieldset legend button:focus-visible {
+    border-color: var(--docs-line);
+    background: var(--docs-card);
+    transform: none;
+}
+fieldset legend button[aria-expanded="false"] {
     border-radius: var(--docs-radius-l);
     color: var(--docs-muted);
 }
-fieldset legend[data-selected="no"]::after { transform: translateY(-0.1rem) rotate(45deg); }
-fieldset legend[data-selected="no"]:hover,
-fieldset legend[data-selected="no"]:focus-visible {
+fieldset legend button[aria-expanded="false"]::after { transform: translateY(-0.1rem) rotate(45deg); }
+fieldset legend button[aria-expanded="false"]:hover,
+fieldset legend button[aria-expanded="false"]:focus-visible {
     background: var(--docs-chip);
     color: var(--docs-ink);
 }
@@ -270,7 +291,7 @@ fieldset strong, fieldset div label {
 }
 fieldset div label:last-child { margin-bottom: 0; }
 fieldset label { cursor: pointer; }
-@media screen and (max-width: 640px), (max-width: 960px) {
+@media (max-width: 960px) {
     *, *::after, *::before { font-size: 0.9rem; }
     main {
         flex-flow: column;

@@ -1,24 +1,18 @@
+# Every file: public, and usable from other origins. "Access-Control-Allow-Origin" is needed by fetch() and by scripts
+# with "integrity" (crossorigin="anonymous"); "Cross-Origin-Resource-Policy", by the pages isolated with COEP.
+/*
+  X-Content-Type-Options: nosniff
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+
 # Cross-origin isolation (COOP + COEP) for the SQLite Frontend pages: their live demo needs SharedArrayBuffer
 # to keep the database in OPFS. The rules cover each page, its Worker script and the nested OPFS Worker.
-# A header set by two matching rules is joined with a comma, which would make it invalid: the rule for the
-# directory URL first removes (!) what the splat rule may already have added to it.
-
+# The splat also matches the directory URL. Do not add another rule with these headers for it: a header set by two
+# matching rules is sent twice, and then the browser discards it and the page is not isolated.
 /extensions/sqlite.frontend/*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
 
-/extensions/sqlite.frontend/
-  ! Cross-Origin-Opener-Policy
-  ! Cross-Origin-Embedder-Policy
-  Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Embedder-Policy: require-corp
-
 /es/extensions/sqlite.frontend/*
-  Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Embedder-Policy: require-corp
-
-/es/extensions/sqlite.frontend/
-  ! Cross-Origin-Opener-Policy
-  ! Cross-Origin-Embedder-Policy
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp

@@ -35,6 +35,16 @@ test('H-07.4b: .end() deletes the contexts of data-e-handler-start and data-e-ha
   assert.equal(handlers.last.w.liveElement, second);
   assert.deepEqual(booted, [first, second]);
   assert.deepEqual(late, [first, second]);
+
+  // Only the ones that are in no other list: not the ones of data-e-handler or of the -start lists
+  dom._handlers(handlers).end();
+  dom.el('div', {
+    'data-e-handler': 'main, ok', 'data-e-handler-id': 'v', 'data-e-handler-start': 'conn',
+    'data-e-main-success': 'ok, last', 'data-e-main-connect': 'conn', 'data-e-main-error': 'last'
+  });
+  dom._handlers(handlers).start();
+  dom._handlers(handlers).end();
+  assert.deepEqual(Object.keys(handlers).filter((name) => handlers[name].v), ['last']);
 });
 
 test('H-07.4c: the error of a middleware chain names the instance that failed', () => {
@@ -208,11 +218,26 @@ test('Control: contexts, sequential handlers, -start, -end-start, -success and c
   assert.deepEqual(dom.errors, []);
 });
 
+test('U-HND-3: initialElement has the values that the -start handler of an element around it has written', () => {
+  const dom = setup();
+  const handlers = { load() { field.value = 'Ana'; }, edit() {}, plain() {} };
+  const section = dom.el('section', { 'data-e-handler': 'load', 'data-e-handler-id': 'section', 'data-e-handler-start': '' });
+  const form = dom.el('form', { 'data-e-handler': 'edit', 'data-e-handler-id': 'form' }, section);
+  const field = dom.el('input', { name: 'name' }, form);
+  const inner = dom.el('p', { 'data-e-handler': 'plain', 'data-e-handler-id': 'p' }, form);
+  dom.el('b', { 'data-e-handler': 'plain', 'data-e-handler-id': 'b' }, inner);
+  dom._handlers(handlers).start();
+  assert.equal(handlers.load.section.initialElement.querySelector('[name]').value, undefined, 'the copy of the element itself is from before');
+  assert.equal(handlers.edit.form.initialElement.querySelector('[name]').value, 'Ana');
+  assert.equal(handlers.plain.b.initialElement.parentNode, handlers.plain.p.initialElement, 'without handlers in between, one copy for all');
+  assert.equal(handlers.plain.p.initialElement.parentNode, handlers.edit.form.initialElement);
+});
+
 test('Control: middleware chain on an event, and unmount() / mount()', () => {
   const dom = setup();
-  const steps = [];
+  const steps = [], returned = [];
   const handlers = {
-    step(event, data, next) { data.n = (data.n || 0) + 1; steps.push(data.n); return next(data); },
+    step(event, data, next) { data.n = (data.n || 0) + 1; steps.push(data.n); returned.push(next(data)); return returned[0]; },
     'triple-step': ['step', 'step', 'step'],
     panel() {}
   };
@@ -222,6 +247,8 @@ test('Control: middleware chain on an event, and unmount() / mount()', () => {
   dom._handlers(handlers).start();
   click(dom, button);
   assert.deepEqual(steps, [1, 2, 3]);
+  assert.equal(returned.length, 3);
+  assert.ok(returned.every((data) => data && data.n === 3), 'after the last handler, next(data) returns the data');
 
   assert.equal(dom.body.contains(hidden), false, 'data-e-handler-ignore unmounts the element');
   assert.equal(handlers.panel.h.mounted, false);
@@ -234,6 +261,18 @@ test('Control: middleware chain on an event, and unmount() / mount()', () => {
   assert.equal(dom.body.contains(panel), false);
   assert.equal(handlers.panel.p.mount(), panel);
   assert.equal(dom.body.contains(panel), true);
+
+  // While its place is out of the page, it cannot be mounted
+  const view = dom.el('div', {});
+  view.appendChild(panel);
+  handlers.panel.p.unmount();
+  dom.body.removeChild(view);
+  assert.equal(handlers.panel.p.mount(), undefined);
+  assert.equal(handlers.panel.p.mounted, false);
+  assert.equal(view.contains(panel), false);
+  dom.body.appendChild(view);
+  assert.equal(handlers.panel.p.mount(), panel);
+  assert.equal(panel.parentNode, view);
 });
 
 test('Control: .public() groups are imported by name', () => {

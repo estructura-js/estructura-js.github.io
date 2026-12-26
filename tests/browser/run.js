@@ -3,7 +3,7 @@
 // Browser regression tests. Serves the site and every tests/browser/*.html page, opens each page in a
 // headless Chromium-based browser (Chrome or Edge) and collects the checks that the page posts back.
 //   node tests/browser/run.js [filter]   filter: part of the page name ("examples": the example apps and demos)
-// The browser comes from CHROME_PATH or the usual install folders; without one the tests are skipped.
+// The browser comes from CHROME_PATH or the usual install folders; without one the run fails.
 // A second server on another port acts as a foreign origin (redirect and allowedOrigins tests).
 // A folder answers with its index.html, as the static host does (without the final slash, after a redirect).
 // EXT_ROOT=<folder> serves the extensions from another copy of the site (see tests/run.js).
@@ -22,6 +22,8 @@ const ROOT = path.resolve(HERE, '..', '..');
 const SITE_ROOT = process.env.SITE_ROOT ? path.resolve(process.env.SITE_ROOT) : ROOT;
 const EXT_ROOT = process.env.EXT_ROOT ? path.resolve(process.env.EXT_ROOT) : SITE_ROOT;
 const PAGE_TIMEOUT = 90000;
+// SQLite Frontend creates its Worker with an address relative to the page: its test page is served from this folder
+const ISOLATED = '/extensions/sqlite.frontend/';
 const DEBUG = !!process.env.BROWSER_TEST_DEBUG;
 const TYPES = {
   '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm',
@@ -112,6 +114,7 @@ function createServer(onResult, getForeignOrigin) {
     }
     if (pathname.includes('..')) { res.writeHead(400); res.end(); return; }
     let file = pathname.startsWith('/test/') ? path.join(HERE, pathname.slice(6))
+      : pathname === ISOLATED + 'sqlite.html' ? path.join(HERE, 'sqlite.html')
       : pathname.startsWith('/extensions/') ? path.join(EXT_ROOT, pathname)
       : path.join(SITE_ROOT, pathname);
     fs.stat(file, (statError, stat) => {
@@ -122,6 +125,12 @@ function createServer(onResult, getForeignOrigin) {
       fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404); res.end('not found'); return; }
         const headers = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' };
+        // The rules of "_headers" for the pages of SQLite Frontend, which need an isolated page to keep data in OPFS
+        if (pathname.startsWith(ISOLATED) || pathname.startsWith('/es' + ISOLATED)) {
+          headers['Cross-Origin-Opener-Policy'] = 'same-origin';
+          headers['Cross-Origin-Embedder-Policy'] = 'require-corp';
+        }
+        headers['Cross-Origin-Resource-Policy'] = 'cross-origin';
         // Pages named *-csp.html run under a policy that blocks blob: scripts (the inline fallback path)
         if (/-csp\.html$/.test(file)) { headers['Content-Security-Policy'] = "script-src 'self' 'unsafe-inline'"; }
         res.writeHead(200, headers);
@@ -168,8 +177,10 @@ async function runPage(browser, page) {
   foreignOrigin = await listen(foreign);
 
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'estructura-browser-'));
-  const url = mainOrigin + '/test/' + page + '?other=' + encodeURIComponent(foreignOrigin);
-  const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--user-data-dir=' + profile];
+  const url = mainOrigin + (page === 'sqlite.html' ? ISOLATED : '/test/') + page + '?other=' + encodeURIComponent(foreignOrigin);
+  // Without its default extensions and components, which it would download for every new profile, leaving some of the
+  // files in the temporary folder. gc(): for the tests that check that something is not kept in memory.
+  const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-default-apps', '--disable-component-update', '--js-flags=--expose-gc', '--user-data-dir=' + profile];
   if (DEBUG) { args.push('--enable-logging=stderr', '--v=0'); }
   const child = cp.spawn(browser, args.concat(url), { stdio: DEBUG ? 'inherit' : 'ignore', detached: process.platform !== 'win32' });
   const exited = new Promise((resolve) => child.once('exit', resolve));
@@ -196,7 +207,9 @@ async function runPage(browser, page) {
   const pages = fs.readdirSync(HERE).filter((name) => name.endsWith('.html') && name.includes(filter)).sort();
   const browser = findBrowser();
   if (!browser) {
-    console.log('# browser tests skipped: no Chrome or Edge found (set CHROME_PATH)');
+    // A failure: otherwise a deployment, or the automatic checks, would go on without these tests
+    console.log('not ok - no Chrome or Edge found (set CHROME_PATH). The Node tests alone: npm run test:node');
+    process.exitCode = 1;
     return;
   }
   let passed = 0;

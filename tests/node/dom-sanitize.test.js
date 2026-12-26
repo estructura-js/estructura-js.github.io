@@ -8,6 +8,28 @@ const { dom: _dom } = load('dom');
 const SVG = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>';
 const sanitize = (value, name, el) => _dom.sanitize(value, { type: 'property', name: name, element: el });
 
+test('Control: every URL property is checked', () => {
+  quiet(() => {
+    for (const name of ['href', 'src', 'action', 'formaction', 'formAction', 'xlink:href', 'poster', 'cite', 'background', 'location']) {
+      for (const url of ['javascript:alert(1)', ' VB\tScript:x', 'data:text/html,x']) { assert.equal(sanitize(url, name, element('DIV')), '', name + ' ' + url); }
+      assert.equal(sanitize('/page?a=javascript:', name, element('DIV')), '/page?a=javascript:', name);
+    }
+    for (const name of ['title', 'textContent', 'value', 'id']) { assert.equal(sanitize('javascript:x', name, element('DIV')), 'javascript:x', name); }
+  });
+});
+
+test('Control: every writing goes through _dom.sanitize, except the ones of style and dataset', () => {
+  const saved = _dom.sanitize, paths = [];
+  _dom.sanitize = (value, ctx) => { paths.push(ctx.path.join('.')); return value + '!'; };
+  try {
+    const el = element('B', { style: {}, dataset: {}, firstChild: { data: '' } });
+    _dom(el).set('title', 'a').set('firstChild.data', 'b').set('style.color', 'red').style('width', '1px').set('dataset.id', '1').data('name', 'n');
+    assert.deepEqual([el.title, el.firstChild.data, el.style, el.dataset], ['a!', 'b!', { color: 'red', width: '1px' }, { id: '1', name: 'n' }]);
+  }
+  finally { _dom.sanitize = saved; }
+  assert.deepEqual(paths, ['title', 'firstChild.data']);
+});
+
 test('H-03.1: no data: URL in elements that load a document', () => {
   quiet(() => {
     for (const tag of ['IFRAME', 'FRAME', 'EMBED', 'OBJECT', 'iframe']) {
@@ -59,6 +81,23 @@ test('H-03.3: nested paths are checked by the attribute they change', () => {
     object.attributes = { data: dataAttr };
     _dom(object).set('attributes.data.value', 'data:text/html,<script>alert(1)</script>');
     assert.equal(dataAttr.value, '');
+  });
+});
+
+test('T-DOM-1: the prefix of an attribute or an element does not hide it, as in Reactive', () => {
+  quiet(() => {
+    for (const name of ['xlink:href', 'x:href', 'X:HREF']) {
+      const link = element('svg:a');
+      const attr = { nodeType: 2, name: name, value: '', ownerElement: link };
+      link.attributes = { [name]: attr };
+      _dom(link).set('attributes.' + name + '.value', 'javascript:alert(1)');
+      assert.equal(attr.value, '', name);
+      _dom(link).set('attributes.' + name + '.value', '#top');
+      assert.equal(attr.value, '#top', name);
+    }
+    assert.equal(sanitize(SVG, 'src', element('h:iframe')), '');
+    assert.equal(sanitize(SVG, 'data', element('h:object')), '');
+    assert.equal(sanitize(SVG, 'src', element('h:img')), SVG);
   });
 });
 

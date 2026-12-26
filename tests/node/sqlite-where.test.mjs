@@ -166,3 +166,107 @@ test('Control: a BigInt inside an operator object was already a parameter', asyn
   }
 });
 
+// SQL-7 and R-SQL-3 run on their own table, and make "users" active again at the end
+const people = (message) => send(Object.assign({ table: 'people' }, message));
+const peopleOf = async (where) => (await people({ get: { name: { where } } })).get.name;
+const names = (response) => (response.result || []).map((row) => row.name).sort();
+
+test('SQL-7: undefined in a "where" object is an error, not NULL', async () => {
+  try {
+    await people({ column: 'name' });
+    await people({ sql: 'DELETE FROM people' });
+    for (const name of ['ann', 'bo', null]) {
+      await people({ row: { name } });
+    }
+    let unassigned;
+    assert.match(String((await peopleOf({ name: unassigned })).error), /Undefined value \(name\) in a "where" object/);
+    assert.match(String((await peopleOf({ name: { '!=': unassigned } })).error), /Undefined value \(name !=\) in a "where" object/);
+    const removal = (await people({ del: { name: { where: { name: unassigned } } } })).del.name;
+    assert.match(String(removal.error), /Undefined value \(name\)/);
+    assert.equal(removal.result, undefined);
+    // null is still the way to ask for NULL
+    assert.equal((await peopleOf({ name: null })).result.length, 1);
+    assert.deepEqual(names(await peopleOf({ name: { 'IS NOT': null } })), ['ann', 'bo']);
+  }
+  finally {
+    await send({ table: 'users' });
+  }
+});
+
+test('R-SQL-3: null in IN and NOT IN is the value NULL, which selects no row', async () => {
+  try {
+    assert.deepEqual(names(await peopleOf({ name: { 'NOT IN': null } })), []);
+    assert.deepEqual(names(await peopleOf({ name: { in: null } })), []);
+    const removal = (await people({ del: { name: { where: { name: { 'NOT IN': null } } } } })).del.name;
+    assert.equal(removal.error, undefined);
+    assert.equal(removal.result, 0);
+    assert.equal((await people({ get: { '*': { count: true } } })).get['*'].result, 3);
+    // An empty array is the documented empty list
+    assert.deepEqual(names(await peopleOf({ name: { IN: [] } })), []);
+    assert.equal((await peopleOf({ name: { 'NOT IN': [] } })).result.length, 3);
+    assert.deepEqual(names(await peopleOf({ name: { IN: 'ann' } })), ['ann']);
+    assert.deepEqual(names(await peopleOf({ name: { 'NOT IN': ['ann'] } })), ['bo']);
+  }
+  finally {
+    await send({ table: 'users' });
+  }
+});
+
+test('T-SQL-9: .set() and .del() do not run without one of the conditions of their "where"', async () => {
+  // What could not be a condition was left out, and the query ran with the rest: over more rows than the ones requested
+  const ignored = [
+    [{ name: 'ann', score: { '=>': 5 } }, 'score =>'],
+    [{ name: 'ann', score: { '>=': 5, '=<': 9 } }, 'score =<'],
+    [{ name: 'ann', score: {} }, 'score'],
+    [{ name: 'ann', score: { '': 5 } }, 'score '],
+    [{ name: 'ann', 'año-ñ': 5, 'ñ': 5 }, 'ñ'],
+    [{ name: 'ann', or: { score: 5 } }, 'or'],
+    [{ name: 'ann', '': 5 }, "''"]
+  ];
+  const score = (message) => send(Object.assign({ table: 'conditions' }, message));
+  const all = async () => (await score({ get: { 'name, score': true } })).get['name, score'].result.map((row) => row.name + row.score);
+  try {
+    await score({ column: 'name' });
+    await score({ column: { name: 'score', type: 'INTEGER' } });
+    await score({ column: 'ao' });
+    for (const row of [{ name: 'ann', score: 1, ao: '5' }, { name: 'ann', score: 5, ao: '5' }, { name: 'bo', score: 5, ao: '5' }]) { await score({ row }); }
+
+    for (const [where, text] of ignored) {
+      const removal = (await score({ del: { name: { where } } })).del.name;
+      assert.equal(removal.error, 'Condition ignored in "where" (' + text + '); DELETE was not executed.');
+      assert.equal(removal.result, undefined);
+      const change = (await score({ set: { name: { set: 'x', query: { where } } } })).set.name;
+      assert.equal(change.error, 'Condition ignored in "where" (' + text + '); UPDATE was not executed.');
+      assert.equal(change.result, undefined);
+      assert.deepEqual(await all(), ['ann1', 'ann5', 'bo5']);
+      // In .get() what cannot be a condition does not filter, as documented
+      assert.equal((await score({ get: { name: { where } } })).get.name.error, undefined);
+    }
+
+    // With all its conditions, it runs
+    assert.equal((await score({ del: { name: { where: { name: 'ann', score: { '>=': 5, '<=': 9 } } } } })).del.name.result, 1);
+    assert.deepEqual(await all(), ['ann1', 'bo5']);
+  }
+  finally {
+    await send({ table: 'users' });
+  }
+});
+
+test('SQL-7: COUNT takes one column, and "*" can go with other columns', async () => {
+  try {
+    const twoColumns = (await people({ get: { 'name, _auto_id': { count: true } } })).get['name, _auto_id'];
+    assert.match(String(twoColumns.error), /COUNT accepts only one column or "\*"/);
+    assert.equal((await people({ get: { name: { count: true } } })).get.name.result, 2);
+    const distinctAll = (await people({ get: { '*': { count: true, distinct: true } } })).get['*'];
+    assert.match(String(distinctAll.error), /requires a column instead of "\*"/);
+    // "*" used to be dropped, and only "name" was returned
+    const row = (await people({ get: { '*, name': 1 } })).get['*, name'].result[0];
+    assert.deepEqual(Object.keys(row).sort(), ['_auto_id', 'name']);
+    // In an UPDATE or a DELETE, "*" is not a column
+    assert.match(String((await people({ del: { '*, name': true } })).del['*, name'].error), /Unsupported columns \(\*\) for DELETE/);
+    assert.equal((await people({ get: { '*': { count: true } } })).get['*'].result, 3);
+  }
+  finally {
+    await send({ table: 'users' });
+  }
+});
