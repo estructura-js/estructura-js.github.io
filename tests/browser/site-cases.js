@@ -140,6 +140,24 @@
     home.frame.remove();
     http = await open('/es/extensions/http/');
     T.check('SIT-3: the page does not add types to the core', http.win._e.type('print').join() === 'String', http.win._e.type('print').join());
+    http.frame.remove();
+
+    // Z-SIT-1: the demo of Routing changes the address of the page, which is the base of its relative links
+    var moved = [], paths = [], checked = 0;
+    for (var routingUrl of ['/extensions/routing/', '/es/extensions/routing/']) {
+      var routing = await open(routingUrl), targets = function () {
+        return [].slice.call(routing.doc.querySelectorAll('a[href]:not([href^="#"]):not(#test_link), link[rel~="icon"]')).map(function (el) { return el.href; });
+      };
+      await until(function () { return routing.doc.querySelector('.docs-pager'); });
+      var before = targets();
+      routing.doc.getElementById('test_link').click();
+      await until(function () { return routing.win.location.pathname !== routingUrl; });
+      paths.push(routing.win.location.pathname);
+      targets().forEach(function (target, index) { checked++; if (target !== before[index]) { moved.push(before[index] + ' -> ' + target); } });
+      routing.frame.remove();
+    }
+    T.check('Control: the demo of Routing changes the address of the page', paths.length === 2 && paths.every(function (path) { return /\/extensions\/routing\/test\/\d+$/.test(path); }), paths);
+    T.check('Z-SIT-1: after using the demo of Routing, every link of the page and its icon lead to the same address', checked > 30 && moved.length === 0, { checked: checked, moved: moved });
 
     // The page is not scrolled sideways, so what does not fit in it cannot be reached
     var cut = [], narrow, links;

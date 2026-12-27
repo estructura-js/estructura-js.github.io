@@ -379,12 +379,12 @@
     }
   };
 
-  /* Abstract: makes the site navigation's relative paths absolute, so they keep working
+  /* Abstract: makes the relative paths of the links and of the page icon absolute, so they keep working
      if the page changes its URL through the History API (e.g., the Routing demo) */
   Docs.Links = {
     init: function () {
-      domAll('.site-bar a[href], .docs-sidebar a[href], .docs-pager a[href], .docs-footer a[href]').forEach(function (a) {
-        if (a.getAttribute('href').charAt(0) !== '#') a.setAttribute('href', a.href);
+      domAll('a[href], link[rel~="icon"][href]').forEach(function (el) {
+        if (el.getAttribute('href').charAt(0) !== '#') el.setAttribute('href', el.href);
       });
     }
   };
