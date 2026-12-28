@@ -75,6 +75,16 @@ test('REP-3: the time limit rejects the promise; a late response goes to unhandl
   assert.deepEqual((await inTime).get['*'].result, []);
 });
 
+test('X-SQL-8: a time limit that setTimeout() does not admit is the longest one', LIMIT, async () => {
+  const { sqlite, posted, answer } = page();
+  answer({ sqlite: true });
+  const results = [Infinity, 2 ** 31, 1e12].map((limit) => sqlite({ '*': true }).get(null, limit));
+  const called = new Promise((resolve) => { sqlite({ '*': true }).get(resolve, 2 ** 31); });
+  await new Promise((resolve) => { setTimeout(resolve, 50); });
+  posted.forEach(({ id }) => { answer({ id, get: { '*': { result: [id] } } }); });
+  assert.deepEqual((await Promise.all(results.concat(called))).map((res) => res.get['*'].result), posted.map(({ id }) => [id]));
+});
+
 test('SQL-3: a request that cannot be cloned fails alone; an error of a started Worker is only reported', LIMIT, async () => {
   const { sqlite, posted, errors, worker, answer } = page();
   answer({ sqlite: true });

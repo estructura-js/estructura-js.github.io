@@ -3,5 +3,5 @@
 @import url('./docs.base.css');
 @import url('./docs.layout.css');
 @import url('./docs.components.css');
-@import url('./docs.toc.css');
-@import url('./docs.utilities.css');
+@import url('./docs.nav.css');
+@import url('./docs.home.css');

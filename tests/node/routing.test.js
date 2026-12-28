@@ -603,6 +603,195 @@ test('ROU-9, ROU-10, ROU-11: next() after another navigation, callbacks removed 
   assert.deepEqual(seen, ['route']);
 });
 
+test('X-ROU-1: ctx.save() after another navigation does not write over the entry of another view', () => {
+  for (const mode of MODES) {
+    const router = makeRouter(mode), seen = [], address = () => router.location.pathname;
+    let context;
+    router.R('/a', (ctx) => { context = ctx; seen.push('/a ' + ctx.state.user); });
+    router.R('*', (ctx) => { seen.push(ctx.path); });
+    router.R.start();
+    router.R.show('/a');
+    const late = context;
+    router.R.show('/b');
+    // Another object, because this history keeps the ones that it gets
+    late.state = Object.assign({}, late.state, { user: 'Ana' });
+    late.save();
+    assert.deepEqual([address(), router.history.state.path], ['/b', '/b']);
+    const ignored = '_routing: ctx.save() of "/a" ignored: the current history entry is of a later navigation.';
+    assert.deepEqual(router.messages.splice(0), [ignored]);
+
+    // In time, it is stored: going back gives it, also if the entry was reached with the history
+    router.back();
+    context.state = Object.assign({}, context.state, { user: 'Eva' });
+    context.save();
+    router.forward();
+    router.back();
+    assert.deepEqual(seen, ['/', '/a undefined', '/b', '/a undefined', '/b', '/a Eva']);
+
+    // The entry of another navigation can have the same address: replaced there, or another entry
+    for (const method of ['replace', 'show']) {
+      const previous = context;
+      if (method === 'show') { router.R.show('/b'); }
+      router.R[method]('/a', { user: 'Leo' });
+      previous.state = Object.assign({}, previous.state, { user: 'Ana' });
+      previous.save();
+      assert.equal(router.history.state.user, 'Leo', method);
+      assert.deepEqual(router.messages.splice(0), [ignored]);
+    }
+    // One that has not run its routes neither saves later over another view
+    const built = router.R.show('/built', null, false);
+    router.R.show('/b');
+    built.save();
+    assert.equal(address(), '/b');
+    assert.equal(router.messages.splice(0).length, 1);
+  }
+});
+
+test('X-ROU-8: ctx.save() keeps the address that the application has adjusted since, and writes its own one otherwise', () => {
+  for (const mode of MODES) {
+    const router = makeRouter(mode), entry = () => [router.location.pathname + router.location.search + router.location.hash, router.history.state.step];
+    let context;
+    router.R('*', (ctx) => { context = ctx; });
+    router.R.start();
+    const save = (step) => { context.state = Object.assign({}, context.state, { step }); context.save(); return entry(); };
+
+    for (const method of ['replace', 'show']) {
+      router.R.show('/callback?token=1');
+      assert.deepEqual(save('before'), ['/callback?token=1', 'before']);
+      router.R[method]('/callback', null, false);
+      assert.deepEqual(save('after'), ['/callback', 'after'], method);
+      assert.deepEqual(save('again'), ['/callback', 'again'], method);
+    }
+    // A view over the current one, without writing to the history: both can save, each one with its address
+    router.R.show('/page');
+    const page = context;
+    router.R.show('/dialog', null, true, false);
+    page.save();
+    assert.equal(entry()[0], '/page');
+    assert.deepEqual(save('open'), ['/dialog', 'open']);
+    page.save();
+    assert.equal(entry()[0], '/page');
+    // An address that the application writes in the context
+    page.canonicalPath = '/page?tab=2';
+    page.save();
+    assert.equal(entry()[0], '/page?tab=2');
+    assert.deepEqual(router.messages, []);
+  }
+
+  // Without a page (in a server) it does nothing, also when it is late
+  const server = vm.createContext({ URL, setTimeout, queueMicrotask, console: {} });
+  vm.runInContext(CORE, server);
+  vm.runInContext(ROUTING, server);
+  const first = server._routing.show('/a');
+  server._routing.show('/b');
+  first.save();
+});
+
+test('X-ROU-9: a Proxy of the context, or a copy, can be saved too', () => {
+  for (const mode of MODES) {
+    const router = makeRouter(mode);
+    let context;
+    router.R('*', (ctx) => { context = ctx; });
+    router.R.start();
+    router.R.show('/a');
+    // As the reactive objects of other libraries do: what it holds is wrapped too
+    const deep = (target) => new Proxy(target, {
+      get(object, name, receiver) {
+        const value = Reflect.get(object, name, receiver);
+        return value && typeof value === 'object' ? deep(value) : value;
+      }
+    });
+    const copy = (step) => Object.assign(Object.create(Object.getPrototypeOf(context)), context, { state: { step } });
+    const saved = (one) => { one.save(); return router.history.state.step; };
+    context.state = Object.assign({}, context.state, { step: 'proxy' });
+    assert.equal(saved(deep(context)), 'proxy');
+    const first = copy('copy');
+    assert.equal(saved(first), 'copy');
+    assert.equal(saved(Object.freeze(copy('frozen'))), 'frozen');
+    assert.equal(Object.keys(first).join(), Object.keys(context).join());
+
+    // Once it has been saved, it does not write over the entry of another view either
+    router.R.show('/b');
+    first.save();
+    assert.equal(router.history.state.path, '/b');
+    assert.equal(router.messages.splice(0).length, 1);
+  }
+});
+
+test('X-ROU-10: a copy of a context that saves for the first time after another navigation, and a context that is frozen with what it holds', () => {
+  const freeze = (object) => {
+    Reflect.ownKeys(object).forEach((key) => { if (object[key] && typeof object[key] === 'object') { freeze(object[key]); } });
+    return Object.freeze(object);
+  };
+  for (const mode of MODES) {
+    const router = makeRouter(mode), entry = () => [router.location.pathname, router.history.state.step];
+    let context;
+    router.R('*', (ctx) => { context = ctx; });
+    router.R.start();
+    const copy = () => Object.assign(Object.create(Object.getPrototypeOf(context)), context);
+
+    // The copy writes its address, and the context of the view, when it saves, puts its own one back
+    router.R.show('/a');
+    const late = copy();
+    router.R.show('/b');
+    late.save();
+    assert.equal(entry()[0], '/a');
+    context.save();
+    assert.equal(entry()[0], '/b');
+
+    // One that cannot take the note of its entry
+    const wrapper = new Proxy(copy(), { defineProperty: () => false });
+    wrapper.save();
+    assert.equal(entry()[0], '/b');
+
+    context.state = Object.assign({}, context.state, { step: 'frozen' });
+    freeze(context);
+    context.save();
+    assert.deepEqual(entry(), ['/b', 'frozen']);
+    router.R.replace('/b', { step: 'later' });
+    const pushed = freeze(copy());
+    pushed.pushState();
+    assert.deepEqual(entry(), ['/b', 'later']);
+    assert.deepEqual(router.messages, []);
+  }
+});
+
+test('X-ROU-3: the first navigation has the state of the entry (the page was loaded again, or is reached from another one)', () => {
+  for (const [state, expected] of [[{ path: '/item', cleanPath: '/item', from: 'search' }, 'search'], [{ from: 'another script' }, 'another script'], ['text', undefined], [null, undefined]]) {
+    const router = makeRouter({ pathname: '/item' }), seen = [];
+    router.history.state = state;
+    router.R('/item', (ctx) => { seen.push([ctx.state.from, ctx.state.path, ctx.state.cleanPath]); });
+    router.R.start();
+    assert.deepEqual(seen, [[expected, '/item', '/item']], JSON.stringify(state));
+    assert.deepEqual([router.history.log, router.messages], [[], []]);
+  }
+});
+
+test('X-ROU-4: a link inside an editable content is not intercepted', () => {
+  const { router, seen } = started();
+  assert.deepEqual(click(router, '', { target: Object.assign(link('/p1'), { isContentEditable: true }) }), { prevented: false, history: [] });
+  assert.deepEqual(click(router, '', { target: Object.assign(link('/p2'), { isContentEditable: false }) }), { prevented: true, history: [['push', '/p2']] });
+  assert.deepEqual(seen, ['/p2']);
+});
+
+test('X-ROU-7: the exception of a listener of onError() is not delivered to it again by the callback that navigated', () => {
+  const router = makeRouter(), calls = [], failure = new Error('listener');
+  let late;
+  router.R.onError((error, ctx) => { calls.push(ctx.path + ' ' + error.message); throw failure; });
+  router.R('/x', () => { router.R.show('/y'); });
+  router.R('/y', () => { throw new Error('boom'); });
+  router.R('/again', () => { throw failure; });
+  router.R('/late', (ctx, next) => { late = next; }, () => { throw failure; });
+  assert.throws(() => router.R.show('/x'), failure);
+  assert.deepEqual(calls.splice(0), ['/y boom']);
+
+  // The same object is a new error when another navigation throws it, also in a late next()
+  assert.throws(() => router.R.show('/again'), failure);
+  router.R.show('/late');
+  assert.throws(() => late(), failure);
+  assert.deepEqual(calls, ['/again listener', '/late listener']);
+});
+
 test('ROU-12, ROU-13: state with a function, and base()', () => {
   const router = makeRouter();
   const state = router.R.show('/s', { error: new RangeError('x'), blob: new Blob(['abc']), list: [1, { a: 1 }], fn: () => 1 }).state;

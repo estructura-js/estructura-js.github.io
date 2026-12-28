@@ -1,5 +1,5 @@
 /*!
-Estructura / SQLite Frontend extension v1.24.1
+Estructura / SQLite Frontend extension v1.24.2
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -234,6 +234,8 @@ For commercial licensing, please visit one of the following:
     queue.set(id, entry);
 
     if (typeof timeout === 'number' && timeout > 0) {
+      // setTimeout() runs at once what is asked for more than 2^31 - 1 ms (24.8 days) or for Infinity
+      timeout = Math.min(timeout, 2147483647);
       entry[3] = setTimeout(function() {
         queue.delete(id);
         // A request that was not sent yet is not sent any more, unless it selects the database or the table: those that

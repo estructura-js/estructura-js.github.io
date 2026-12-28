@@ -1,5 +1,5 @@
 /*!
-Estructura / Routing extension v1.24.1
+Estructura / Routing extension v1.24.2
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -517,6 +517,9 @@ For commercial licensing, please visit one of the following:
     });
 
     this.params = {};
+    // Not enumerable: the entry of the history where it is, and the address that it has had there (see save()).
+    // Configurable, so that the page can wrap the context in a Proxy that also wraps what it holds.
+    Object.defineProperty(this, '_history', { value: { entry: 0, address: null }, configurable: true });
     this.hash = url.hash.slice(1);
 
     // Manual query string processing.
@@ -545,6 +548,18 @@ For commercial licensing, please visit one of the following:
         }
       }
     }
+  }
+
+  // A copy of a context that the page makes does not have "_history": it is of the entry where the page is when the
+  // copy is used
+  function history_of(ctx) {
+    var own = ctx._history;
+    if (!own) {
+      own = { entry: history_entry, address: null };
+      try { Object.defineProperty(ctx, '_history', { value: own, configurable: true }); }
+      catch (read_only) {}
+    }
+    return own;
   }
 
   // The browser fires "popstate" when the user goes back or forward, and also when it changes only the fragment
@@ -605,18 +620,36 @@ For commercial licensing, please visit one of the following:
   // The History API only stores serializable states. If the state holds functions or DOM nodes,
   // the URL is still written (with only the path data as state) and a warning explains why.
   function writeHistory(method, ctx) {
-    var previous = location_address();
+    var
+      previous = location_address(),
+      own = history_of(ctx),
+      address = ctx.canonicalPath;
+
+    // Saving the state of a view again does not undo what has changed its address since: show() or replace() without
+    // running the routes (to remove a parameter that has been used, for example), or an anchor
+    if (method === 'replaceState' && own.address === address &&
+      (previous === adjusted_address || without_hash(previous) === without_hash(address))) {
+      address = previous;
+    }
+
     try {
-      window.history[method](ctx.state, document.title, ctx.canonicalPath);
+      window.history[method](ctx.state, document.title, address);
     } catch (err) {
       if (!err || err.name !== 'DataCloneError') throw err;
       console.warn('_routing: state is not serializable for the History API (' + err.message + '). The history entry keeps only "path" and "cleanPath"; ctx.state remains available to the handlers.');
-      window.history[method]({ path: ctx.state.path, cleanPath: ctx.state.cleanPath }, document.title, ctx.canonicalPath);
+      window.history[method]({ path: ctx.state.path, cleanPath: ctx.state.cleanPath }, document.title, address);
     }
+    // Until its routes are run
+    if (!own.entry) adjusted_address = address;
+    // A context that the page has frozen, with what it holds, keeps the ones of the view
+    try {
+      own.entry = history_entry;
+      own.address = ctx.canonicalPath;
+    } catch (read_only) {}
     // Saving the state of the current address does not change its view. An entry that is added has always another one
     // (see onEntryChange).
-    if (ctx.canonicalPath !== previous) set_view();
-    remember_path(ctx.pathname);
+    if (address !== previous) set_view();
+    if (address === ctx.canonicalPath) remember_path(ctx.pathname);
   }
 
   // The page has an address of the router, with that path. The history of a tab has 50 entries, or 100 in some browsers.
@@ -633,10 +666,17 @@ For commercial licensing, please visit one of the following:
     }
   };
 
+  // Saving late (once some data has loaded) must not write in the entry of another view. An entry is of the last
+  // navigation that has run its routes there; one without them (a view that the application paints, a view that is
+  // opened over the current one without writing to the history) shares it with the previous one.
   Context.prototype.save = function () {
-    if (has_history) {
-      writeHistory('replaceState', this);
+    if (!has_history) return;
+    var entry = history_of(this).entry;
+    if (entry && entry !== history_entry) {
+      console.warn('_routing: ctx.save() of "' + this.canonicalPath + '" ignored: the current history entry is of a later navigation.');
+      return;
     }
+    writeHistory('replaceState', this);
   };
 
   // IMPORTANT: Functions that depends each other STARTS HERE
@@ -660,12 +700,20 @@ For commercial licensing, please visit one of the following:
     clicked_link = null,
     // Grows with each navigation, to know which one is the current
     navigation_id = 0,
+    // Grows with each navigation that runs its routes in the address of the page: see save()
+    history_entry = 1,
+    // The address that has been written over the one of the current view, without running its routes
+    adjusted_address = null,
     // Destinations of the chain of redirects in course, and redirects applied in the task, to stop a cycle
     redirect_chain = [],
     redirects_in_task = 0,
     is_chain_reset_pending = false,
     // Changes when a cycle is stopped, to discard the redirects that were pending
     redirect_round = 0,
+    // Error thrown by an "onError" listener: it goes through the callbacks that called next(), or that navigated,
+    // without being notified again. It is forgotten when the outermost callback starts.
+    escaped = null,
+    running_callbacks = 0,
     MAX_REDIRECTS = 20,
     MAX_REDIRECTS_IN_TASK = 1000;
 
@@ -767,11 +815,15 @@ For commercial licensing, please visit one of the following:
     var
       id = ++navigation_id,
       current_match_index = 0,
-      current_callback_index = 0,
-      // Error thrown by an "onError" listener: it goes through the callbacks that called next() without being notified again
-      escaped = null;
+      current_callback_index = 0;
 
     set_view();
+    if (has_history && ctx.canonicalPath === location_address()) {
+      history_entry++;
+      adjusted_address = null;
+      ctx._history.address = ctx.canonicalPath;
+    }
+    ctx._history.entry = history_entry;
     matches = matches || find_matches(ctx);
 
     function next() {
@@ -797,6 +849,8 @@ For commercial licensing, please visit one of the following:
       ctx.params = match.params;
       ctx.routePath = match.route.pattern;
 
+      if (!running_callbacks) escaped = null;
+      running_callbacks++;
       try {
         fn(ctx, next);
       } catch (err) {
@@ -811,6 +865,8 @@ For commercial licensing, please visit one of the following:
           escaped = { error: listener_err };
           throw listener_err;
         }
+      } finally {
+        running_callbacks--;
       }
     }
 
@@ -836,7 +892,8 @@ For commercial licensing, please visit one of the following:
     if (e.defaultPrevented) return;
 
     var el = event_link(e);
-    if (!el) return;
+    // The browser does not follow a link inside an editable content either: the click places the caret in its text
+    if (!el || el.isContentEditable) return;
 
     // The browser follows the link, unless the router does it below. An anchor changes only the fragment, whatever the
     // page has done with its history before, and "popstate" comes next.
@@ -916,6 +973,7 @@ For commercial licensing, please visit one of the following:
       // Nothing runs, but the page has left the navigation that was the current one
       set_view();
       navigation_id++;
+      history_entry++;
       return;
     }
     remember_path(path);
@@ -957,7 +1015,8 @@ For commercial licensing, please visit one of the following:
 
     if (has_window) {
       if (opts.dispatch !== false) {
-        dispatch_page(null, true);
+        // The entry keeps its state when the page is loaded again, and when it is reached from another page
+        dispatch_page(has_history ? window.history.state : null, true);
       } else {
         // The view of the page is taken for the one of its address
         set_view();

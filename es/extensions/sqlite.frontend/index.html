@@ -1,22 +1,22 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 
 <html lang="es">
 
 <head>
-	<title>SQLite Frontend</title>
+	<meta charset="UTF-8">
+	<title>SQLite Frontend | Estructura</title>
 
 	<link rel="icon" href="../../../estructura.icon.png">
 	<link rel="canonical" href="https://estructura.okzgn.com/es/extensions/sqlite.frontend/">
 	<link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/sqlite.frontend/">
 	<link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/sqlite.frontend/">
 	<link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/sqlite.frontend/">
-	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="description" content="Base de datos SQLite (compilada a WebAssembly) para el navegador. Las operaciones se ejecutan en un Web Worker, sin bloquear el hilo principal, y los datos se guardan en el sistema de archivos privado del origen (OPFS) o, si no está disponible, en memoria. Ofrece SQL directo y métodos encadenables sobre objetos, con callbacks o promesas.">
 	<meta name="author" content="OKZGN">
-	<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
-	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; worker-src 'self'; style-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/ https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
+	<meta name="theme-color" content="#fbf8ef" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#15130d" media="(prefers-color-scheme: dark)">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; font-src 'self'; child-src 'none'; worker-src 'self'; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
 
 	<meta property="og:title" content="Estructura SQLite Frontend">
 	<meta property="og:description" content="Base de datos SQLite (compilada a WebAssembly) para el navegador. Las operaciones se ejecutan en un Web Worker, sin bloquear el hilo principal, y los datos se guardan en el sistema de archivos privado del origen (OPFS) o, si no está disponible, en memoria. Ofrece SQL directo y métodos encadenables sobre objetos, con callbacks o promesas.">
@@ -32,7 +32,15 @@
 	<meta name="twitter:description" content="Base de datos SQLite (compilada a WebAssembly) para el navegador. Las operaciones se ejecutan en un Web Worker, sin bloquear el hilo principal, y los datos se guardan en el sistema de archivos privado del origen (OPFS) o, si no está disponible, en memoria. Ofrece SQL directo y métodos encadenables sobre objetos, con callbacks o promesas.">
 	<meta name="twitter:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 
-	<link href="../../../shared/docs.css" rel="stylesheet" />
+	<link rel="preload" href="../../../fb.ttf" as="font" type="font/ttf" crossorigin>
+	<link rel="preload" href="../../../fr.ttf" as="font" type="font/ttf" crossorigin>
+	<link href="../../../shared/docs.css" rel="stylesheet">
+	<link rel="preload" href="../../../shared/docs.tokens.css" as="style">
+	<link rel="preload" href="../../../shared/docs.base.css" as="style">
+	<link rel="preload" href="../../../shared/docs.layout.css" as="style">
+	<link rel="preload" href="../../../shared/docs.components.css" as="style">
+	<link rel="preload" href="../../../shared/docs.nav.css" as="style">
+	<link rel="preload" href="../../../shared/docs.home.css" as="style">
 	<script src="../../../estructura.umd.js" defer></script>
 	<script src="../../../extensions/dom/estructura.dom.js" defer></script>
 	<script src="../../../extensions/events/estructura.events.js" defer></script>
@@ -42,78 +50,91 @@
 </head>
 
 <body>
-<div class="docs-shell">
-	<header class="site-header site-bar">
+<div class="docs-shell is-docs">
+	<header class="site-bar">
 		<div class="site-bar-inner">
-			<a class="site-brand" href="../../" aria-label="Estructura: inicio"><img class="site-brand-logo" src="../../../estructura.logo.svg" alt="Estructura"></a>
+			<a class="site-brand" href="../../" aria-label="Estructura: inicio"><img class="site-brand-logo" src="../../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
+			<span class="site-version" title="Versión del núcleo">v1.24.2</span>
 			<nav class="site-links" aria-label="Sitio">
-				<a href="../../#get_started">Guía</a>
-				<a href="../../#extensions">Extensiones</a>
-				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-				<span class="site-version" title="Versión del núcleo">v1.24.1</span>
-				<a class="site-lang" href="../../../extensions/sqlite.frontend/" hreflang="en" lang="en">English</a>
+				<a href="../../guide/">Guía</a>
+				<a href="../../#extensions" aria-current="true">Extensiones</a>
+				<a class="is-wide" href="../../#examples">Ejemplos</a>
 			</nav>
+			<div class="site-tools">
+				<button type="button" class="site-search"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span>Buscar</span> <kbd>Ctrl K</kbd></button>
+				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura" aria-label="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+				<a class="site-lang" href="../../../extensions/sqlite.frontend/" hreflang="en" lang="en"><span>English</span> <abbr>EN</abbr></a>
+			</div>
 		</div>
 	</header>
-<div class="docs-container">
-	<nav class="docs-nav docs-sidebar" aria-label="Extensiones">
-		<p class="docs-sidebar-title">Extensiones</p>
-		<ul>
-			<li><a href="../http/">HTTP</a></li>
-			<li><a href="../dom/">DOM</a></li>
-			<li><a href="../events/">Events</a></li>
-			<li><a href="../components/">Components</a></li>
-			<li><a href="../handlers/">Handlers</a></li>
-			<li><a href="../reactive/">Reactive</a></li>
-			<li><a href="../routing/">Routing</a></li>
-			<li><a href="./" aria-current="page">SQLite Frontend</a></li>
-		</ul>
+<div class="docs-container docs-page">
+	<div class="docs-subbar">
+		<button type="button" aria-expanded="false" aria-controls="docs_nav">Menú</button>
+		<button type="button" aria-expanded="false" aria-controls="docs_toc">En esta página</button>
+	</div>
+	<nav class="docs-nav docs-sidebar" id="docs_nav" aria-label="Documentación">
+		<div class="docs-panel">
+			<p class="docs-nav-title">Núcleo</p>
+			<ul>
+				<li><a href="../../guide/">Guía</a></li>
+			</ul>
+			<p class="docs-nav-title">DOM y reactividad</p>
+			<ul>
+				<li><a href="../../extensions/dom/">DOM</a></li>
+				<li><a href="../../extensions/events/">Events</a></li>
+				<li><a href="../../extensions/reactive/">Reactive</a></li>
+			</ul>
+			<p class="docs-nav-title">Arquitectura</p>
+			<ul>
+				<li><a href="../../extensions/components/">Components</a></li>
+				<li><a href="../../extensions/handlers/">Handlers</a></li>
+				<li><a href="../../extensions/routing/">Routing</a></li>
+			</ul>
+			<p class="docs-nav-title">Red y almacenamiento</p>
+			<ul>
+				<li><a href="../../extensions/http/">HTTP</a></li>
+				<li><a href="./" aria-current="page">SQLite Frontend</a></li>
+			</ul>
+			<p class="docs-nav-title">Ejemplos</p>
+			<ul class="is-outside">
+				<li><a href="../../examples/auth-multiuser-interface/">Autenticación</a></li>
+				<li><a href="../../examples/pos-services-and-products/">Punto de venta</a></li>
+			</ul>
+		</div>
 	</nav>
 
 	<main class="docs-main">
-		<h1 class="title">SQLite Frontend</h1>
-		<section class="margin-y">
-			<h2 id="description">Descripción</h2>
-			<div class="padding">Base de datos SQLite compilada a WebAssembly (WASM) para el navegador. Las operaciones se ejecutan en un hilo secundario (Web Worker), de modo que no bloquean la interfaz. Los datos se guardan de forma persistente en el sistema de archivos privado del origen (OPFS) cuando el navegador y las cabeceras del servidor lo permiten; si no, en memoria. Ofrece SQL directo sobre cadenas y métodos encadenables sobre objetos (query builder), con callbacks o promesas.</div>
-			<div class="docs-meta">
-				<p class="padding-y docs-meta-item">
-					<b>Librería:</b> <a target="_blank" href="../../../extensions/sqlite.frontend/estructura.sqlite.frontend.js">estructura.sqlite.frontend.js</a>
-				</p>
-				<p class="padding-y docs-meta-item">
-					<b>Compatibilidad:</b> ES6+ / WebAssembly / Web Workers / OPFS
-				</p>
-				<p class="padding-y docs-meta-item">
-					<b>Estado:</b> RC4
-				</p>
-				<p class="padding-y docs-meta-item">
-					<b>Licencia:</b> <a target="_blank" href="../../../extensions/LICENSE">AGPL v3</a>
-				</p>
-			</div>
-<p class="padding-y docs-callout docs-callout-info">
-				<b>Archivos necesarios (autoalojados):</b> <a target="_blank" href="../../../extensions/sqlite.frontend/estructura.sqlite.frontend.js">estructura.sqlite.frontend.js</a>, <a target="_blank" href="../../../extensions/sqlite.frontend/estructura.sqlite.frontend.wasm.worker.js">estructura.sqlite.frontend.wasm.worker.js</a> y el directorio <code>_dependencies/_sqlite/</code> (<a target="_blank" href="https://github.com/sqlite/sqlite-wasm">SQLite WASM v3.53.0-build1, oficial</a>). El Worker se crea con la ruta relativa <code>./estructura.sqlite.frontend.wasm.worker.js</code>, que el navegador resuelve respecto a la página (no respecto al script), y el Worker importa <code>./_dependencies/_sqlite/index.mjs</code> respecto a sí mismo. Por eso el Worker y el directorio <code>_dependencies/_sqlite/</code> deben estar en el mismo directorio que la página HTML que usa la librería (lo más sencillo es colocar ahí también <code>estructura.sqlite.frontend.js</code>). Un Worker solo puede cargarse desde el mismo origen que la página, así que estos archivos no pueden servirse desde un CDN.
-			</p>
-			<div class="padding-y">
-				<b>Importación:</b><pre><code>&lt;!-- EXTENSIÓN: Estructura / SQLite Frontend (autoalojada): copie estructura.sqlite.frontend.js,
-     estructura.sqlite.frontend.wasm.worker.js y _dependencies/_sqlite/ en el mismo
-     directorio que esta página. --&gt;
-&lt;script src="estructura.sqlite.frontend.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre>
-			</div>
+		<header id="description">
+			<div class="docs-title"><h1 class="title">SQLite Frontend</h1><span class="docs-badge" title="Versión candidata">RC5</span></div>
+			<p class="docs-lead">Base de datos SQLite compilada a WebAssembly (WASM) para el navegador. Las operaciones se ejecutan en un hilo secundario (Web Worker), de modo que no bloquean la interfaz. Los datos se guardan de forma persistente en el sistema de archivos privado del origen (OPFS) cuando el navegador y las cabeceras del servidor lo permiten; si no, en memoria. Ofrece SQL directo sobre cadenas y métodos encadenables sobre objetos (query builder), con callbacks o promesas.</p>
+			<ul class="docs-facts">
+				<li><b>Global:</b> <code>_sqlite_frontend</code></li>
+				<li><b>Compatibilidad:</b> ES6+ / WebAssembly / Web Workers / OPFS</li>
+				<li><b>Licencia:</b> <a target="_blank" rel="noopener noreferrer" href="../../../extensions/LICENSE">AGPL v3</a></li>
+				<li><b>Código:</b> <a target="_blank" rel="noopener noreferrer" href="../../../extensions/sqlite.frontend/estructura.sqlite.frontend.js">estructura.sqlite.frontend.js</a></li>
+			</ul>
+		</header>
+		<section>
+			<h2 id="install">Importación</h2>
+			<p>Esta extensión se aloja en su propio sitio, porque un Worker no se puede cargar desde un CDN. Copie estos archivos en la carpeta de la página HTML que la usa:</p>
+			<ul>
+				<li><a target="_blank" rel="noopener noreferrer" href="../../../extensions/sqlite.frontend/estructura.sqlite.frontend.js">estructura.sqlite.frontend.js</a></li>
+				<li><a target="_blank" rel="noopener noreferrer" href="../../../extensions/sqlite.frontend/estructura.sqlite.frontend.wasm.worker.js">estructura.sqlite.frontend.wasm.worker.js</a></li>
+				<li><code>_dependencies/_sqlite/</code> (<a target="_blank" rel="noopener noreferrer" href="https://github.com/sqlite/sqlite-wasm">SQLite WASM oficial v3.53.0-build1</a>)</li>
+			</ul>
+			<pre><code class="language-html">&lt;!-- Núcleo --&gt;
+&lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
+&lt;!-- SQLite Frontend: copiada en la carpeta de esta página --&gt;
+&lt;script src="estructura.sqlite.frontend.js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<p class="docs-note">El Worker se crea con la ruta relativa <code>./estructura.sqlite.frontend.wasm.worker.js</code>, que el navegador resuelve respecto a la página (no respecto al script), y el Worker importa <code>./_dependencies/_sqlite/index.mjs</code> respecto a sí mismo.</p>
+			<p class="docs-note">Por eso el Worker y el directorio <code>_dependencies/_sqlite/</code> deben estar en el mismo directorio que la página HTML que usa la librería (lo más sencillo es colocar ahí también <code>estructura.sqlite.frontend.js</code>).</p>
+			<p class="docs-note">Un Worker solo puede cargarse desde el mismo origen que la página, así que estos archivos no pueden servirse desde un CDN.</p>
 		</section>
 
-		<section class="margin-y">
-			<h2 id="demo">Demo en vivo</h2>
-			<div class="padding">
-				<p>Pulse «Ejecutar demo» para crear una columna, insertar, consultar, actualizar y borrar filas en la base de datos activa; los resultados se muestran en la consola del navegador y, al final, se descarga una copia de la base de datos (<code>test.db.sqlite</code>). También puede seleccionar un archivo <code>.sqlite</code> propio (mínimo 20 KB): la demo lo abre con <code>.open()</code> y después ejecuta las mismas operaciones sobre él.</p>
-				<p class="docs-demo"><button type="button" id="test_run">Ejecutar demo</button> <input id="test" type="file" accept=".sqlite" aria-label="Abrir un archivo .sqlite propio"></p>
-			</div>
-		</section>
-
-		<section class="margin-y">
-			<h2 id="docs">Documentación</h2>
-			<div class="padding">
-				<h3 id="quick_start">Inicio rápido</h3>
-				<p>El siguiente ejemplo crea una tabla con una columna, inserta una fila y la lee (dentro de una función <code>async</code>):</p>
-<pre><code>async function iniciar() {
+		<section>
+			<h2 id="quick_start">Inicio rápido</h2>
+			<p>El siguiente ejemplo crea una tabla con una columna, inserta una fila y la lee (dentro de una función <code>async</code>):</p>
+			<pre><code class="language-javascript">async function iniciar() {
 	await _sqlite_frontend('notas').table();
 	await _sqlite_frontend({ name: 'texto', type: 'TEXT' }).column();
 	await _sqlite_frontend({ texto: 'Hola' }).row();
@@ -122,13 +143,21 @@
 	console.log(res.get['*'].result); // [{ _auto_id: …, texto: 'Hola' }]
 }
 
-iniciar();</code><button aria-live="polite" class="copy">Copiar</button></pre>
+iniciar();</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+		</section>
 
-				<h3 id="execution_model">1. Modelo de ejecución</h3>
-				<p>La librería expone la función global <code>_sqlite_frontend</code>. Todas las operaciones se envían a un Web Worker (<code>estructura.sqlite.frontend.wasm.worker.js</code>) que ejecuta SQLite.</p>
-				<p><b>Callbacks o promesas:</b></p>
-				<p>Cada método admite un callback como primer argumento opcional y un tiempo límite en milisegundos (<code>timeout</code>) como segundo. Si se omite el callback, el método devuelve una promesa (<code>Promise</code>), utilizable con <code>async/await</code>; si se pasa un callback, devuelve <code>undefined</code>.</p>
-				<pre><code>// 1. Con promesas (dentro de una función async o de un módulo)
+		<section>
+			<h2 id="demo">Demo en vivo</h2>
+			<p>Pulse «Ejecutar demo» para crear una columna, insertar, consultar, actualizar y borrar filas en la base de datos activa; los resultados se muestran en la consola del navegador y, al final, se descarga una copia de la base de datos (<code>test.db.sqlite</code>). También puede seleccionar un archivo <code>.sqlite</code> propio (mínimo 20 KB): la demo lo abre con <code>.open()</code> y después ejecuta las mismas operaciones sobre él.</p>
+			<p class="docs-demo"><button type="button" id="test_run">Ejecutar demo</button> <input id="test" type="file" accept=".sqlite" aria-label="Abrir un archivo .sqlite propio"></p>
+		</section>
+
+		<section id="docs">
+			<h2 id="execution_model">1. Modelo de ejecución</h2>
+			<p>La librería expone la función global <code>_sqlite_frontend</code>. Todas las operaciones se envían a un Web Worker (<code>estructura.sqlite.frontend.wasm.worker.js</code>) que ejecuta SQLite.</p>
+			<h3 id="callbacks_or_promises">Callbacks o promesas</h3>
+			<p>Cada método admite un callback como primer argumento opcional y un tiempo límite en milisegundos (<code>timeout</code>) como segundo. Si se omite el callback, el método devuelve una promesa (<code>Promise</code>), utilizable con <code>async/await</code>; si se pasa un callback, devuelve <code>undefined</code>.</p>
+			<pre><code class="language-javascript">// 1. Con promesas (dentro de una función async o de un módulo)
 try {
 	var resultado = await _sqlite_frontend('SELECT * FROM usuarios').sql();
 	console.log('Datos:', resultado.sql.result);
@@ -143,19 +172,18 @@ _sqlite_frontend('SELECT * FROM usuarios').sql(function(respuesta) {
 		return;
 	}
 	console.log('Resultado:', respuesta.sql.result);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h3 id="errors">2. Errores</h3>
-				<p>Los errores de una operación llegan en la respuesta del Worker:</p>
-				<ul>
-					<li><b>Con promesas:</b> Si la respuesta contiene un error general (<code>respuesta.error</code>), la promesa se rechaza con un <code>Error</code> cuyo mensaje es ese texto; la respuesta completa está en <code>error.response</code>. Los errores de una clave concreta en <code>.get()</code>, <code>.set()</code> o <code>.del()</code> no rechazan la promesa: se resuelve y el error queda en <code>respuesta[método][clave].error</code>.</li>
-					<li><b>Con callbacks:</b> Cuando se invoca, el callback recibe siempre el objeto de respuesta. Si hubo un fallo general, <code>respuesta.error</code> contiene el mensaje.</li>
-					<li><b>Errores por clave:</b> Cuando una llamada a <code>.get()</code>, <code>.set()</code> o <code>.del()</code> incluye varias claves, el fallo de una no impide que se procesen las demás; queda aislado en <code>respuesta[método][clave].error</code>. Excepción: un fallo en una actualización global de <code>.set()</code> (sin <code>query</code>) es un error general y detiene el procesamiento de las claves restantes.</li>
-					<li><b>Fallo de inicialización:</b> Si el Worker no llega a cargarse o SQLite no se inicializa (por ejemplo, porque los archivos no están en la ruta esperada o la CSP impide compilar WebAssembly), todas las peticiones pendientes y las posteriores reciben ese error como error general: el callback recibe <code>respuesta.error</code> y la promesa se rechaza. Si el Worker falla después de haber arrancado, el error solo se muestra en la consola.</li>
-					<li><b>Petición que no se puede enviar:</b> Los argumentos se copian en el momento de la llamada para enviarlos al Worker, así que la página puede seguir usando y modificando sus objetos. Si contienen algo que no se puede copiar (una función, un nodo del DOM), esa petición recibe un error general, y las demás continúan (salvo si es un <a href="#open"><code>.open()</code></a>, cuyo fallo afecta a las que ya se habían enviado para esa base de datos).</li>
-				</ul>
-				<p><b>Ejemplo de errores por clave con callback:</b></p>
-<pre><code>_sqlite_frontend({ 'columna_inexistente': true }).get(function(res) {
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h2 id="errors">2. Errores</h2>
+			<p>Los errores de una operación llegan en la respuesta del Worker:</p>
+			<ul>
+				<li><b>Con promesas:</b> Si la respuesta contiene un error general (<code>respuesta.error</code>), la promesa se rechaza con un <code>Error</code> cuyo mensaje es ese texto; la respuesta completa está en <code>error.response</code>. Los errores de una clave concreta en <code>.get()</code>, <code>.set()</code> o <code>.del()</code> no rechazan la promesa: se resuelve y el error queda en <code>respuesta[método][clave].error</code>.</li>
+				<li><b>Con callbacks:</b> Cuando se invoca, el callback recibe siempre el objeto de respuesta. Si hubo un fallo general, <code>respuesta.error</code> contiene el mensaje.</li>
+				<li><b>Errores por clave:</b> Cuando una llamada a <code>.get()</code>, <code>.set()</code> o <code>.del()</code> incluye varias claves, el fallo de una no impide que se procesen las demás; queda aislado en <code>respuesta[método][clave].error</code>. Excepción: un fallo en una actualización global de <code>.set()</code> (sin <code>query</code>) es un error general y detiene el procesamiento de las claves restantes.</li>
+				<li><b>Fallo de inicialización:</b> Si el Worker no llega a cargarse o SQLite no se inicializa (por ejemplo, porque los archivos no están en la ruta esperada o la CSP impide compilar WebAssembly), todas las peticiones pendientes y las posteriores reciben ese error como error general: el callback recibe <code>respuesta.error</code> y la promesa se rechaza. Si el Worker falla después de haber arrancado, el error solo se muestra en la consola.</li>
+				<li><b>Petición que no se puede enviar:</b> Los argumentos se copian en el momento de la llamada para enviarlos al Worker, así que la página puede seguir usando y modificando sus objetos. Si contienen algo que no se puede copiar (una función, un nodo del DOM), esa petición recibe un error general, y las demás continúan (salvo si es un <a href="#open"><code>.open()</code></a>, cuyo fallo afecta a las que ya se habían enviado para esa base de datos).</li>
+			</ul>
+			<p class="docs-label">Ejemplo de errores por clave con callback</p>
+			<pre><code class="language-javascript">_sqlite_frontend({ 'columna_inexistente': true }).get(function(res) {
 	// 1. Error general de la respuesta
 	if (res.error) {
 		console.error('Error general:', res.error);
@@ -169,34 +197,39 @@ _sqlite_frontend('SELECT * FROM usuarios').sql(function(respuesta) {
 	}
 
 	console.log('Resultados:', res.get.columna_inexistente.result);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h3 id="string_methods">3. Métodos para cadenas (<code>String</code>)</h3>
-				<p>Ejecutan SQL directo, seleccionan la base de datos o la tabla activa, y exportan o cierran bases de datos. La cadena no puede estar vacía: con una cadena vacía no se envía ninguna petición y el método devuelve <code>undefined</code> (no se invoca el callback ni se devuelve promesa).</p>
-
-				<h4 id="sql"><code>.sql(callback?, timeout?)</code></h4>
-				<p>Ejecuta una consulta SQL directa en la base de datos activa. El resultado (filas como objetos) está en <code>res.sql.result</code>. Si la cadena contiene varias sentencias, se ejecutan todas, pero <code>result</code> solo recoge las filas de la primera que devuelve resultados. Si la cadena abre una transacción (<code>BEGIN</code>) y falla antes de cerrarla, la transacción se deshace; no es necesario enviar después un <code>ROLLBACK</code>, aunque hacerlo no produce un error (salvo si entretanto se han insertado, modificado o eliminado filas: ese <code>ROLLBACK</code> no desharía el cambio). Una transacción abierta en otra llamada, en cambio, sigue abierta hasta su <code>COMMIT</code> o <code>ROLLBACK</code>, e incluye todas las operaciones que se envíen mientras tanto. La cadena se ejecuta tal cual, sin parámetros: no concatene en ella datos introducidos por el usuario.</p>
-<pre><code>_sqlite_frontend('PRAGMA database_list;').sql(function(res) {
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h2 id="string_methods">3. Métodos para cadenas (<code>String</code>)</h2>
+			<p>Ejecutan SQL directo, seleccionan la base de datos o la tabla activa, y exportan o cierran bases de datos. La cadena no puede estar vacía: con una cadena vacía no se envía ninguna petición y el método devuelve <code>undefined</code> (no se invoca el callback ni se devuelve promesa).</p>
+			<h3 id="sql"><code>.sql(callback?, timeout?)</code></h3>
+			<p>Ejecuta una consulta SQL directa en la base de datos activa. El resultado (filas como objetos) está en <code>res.sql.result</code>. Si la cadena contiene varias sentencias, se ejecutan todas, pero <code>result</code> solo recoge las filas de la primera que devuelve resultados.</p>
+			<p>Si la cadena abre una transacción (<code>BEGIN</code>) y falla antes de cerrarla, la transacción se deshace; no es necesario enviar después un <code>ROLLBACK</code>, aunque hacerlo no produce un error (salvo si entretanto se han insertado, modificado o eliminado filas: ese <code>ROLLBACK</code> no desharía el cambio).</p>
+			<p>Una transacción abierta en otra llamada, en cambio, sigue abierta hasta su <code>COMMIT</code> o <code>ROLLBACK</code>, e incluye todas las operaciones que se envíen mientras tanto. La cadena se ejecuta tal cual, sin parámetros: no concatene en ella datos introducidos por el usuario.</p>
+			<p>Un entero fuera del rango de <code>Number.MIN_SAFE_INTEGER</code> a <code>Number.MAX_SAFE_INTEGER</code> es un <code>BigInt</code> en los resultados (también en los de <code>.get()</code>), y <code>JSON.stringify()</code> no lo admite.</p>
+			<pre><code class="language-javascript">_sqlite_frontend('PRAGMA database_list;').sql(function(res) {
 	console.log('Bases de datos activas:', res);
 });
 
 _sqlite_frontend("SELECT name FROM sqlite_master WHERE type='table'").sql(function(res) {
 	console.log('Tablas en la BD:', res);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h4 id="db"><code>.db(callback?, timeout?)</code></h4>
-				<p>Selecciona la <b>base de datos activa</b>; las operaciones posteriores se dirigen a ella. Al cargar la librería, la base de datos activa es <code>_default_db</code>, y se sigue usando hasta que se seleccione otra con <code>.db()</code> o se abra una con <code>.open()</code>. Si la base de datos no existe, se crea (en OPFS si está disponible; si no, en memoria). Si OPFS está disponible pero la base de datos no se puede abrir en él (por ejemplo, porque otra pestaña la mantiene bloqueada durante varios segundos), la operación falla con un error general, sin crear otra en memoria. Las operaciones que ya se habían enviado antes de recibir ese error fallan con el mismo error, sin esperar de nuevo; la siguiente que se envíe vuelve a intentarlo. Del nombre solo se conservan los caracteres <code>[a-zA-Z0-9_.]</code>; si no queda ninguno, se usa <code>_default_db</code>. La tabla activa no cambia: se crea en la nueva base de datos si no existe. La respuesta incluye <code>res.db.name</code> y <code>res.opfs</code> (<code>true</code> si la base de datos está en OPFS).</p>
-<pre><code>// Seleccionar 'mi_base_datos.db' como base de datos activa
-_sqlite_frontend('mi_base_datos.db').db();</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h4 id="table"><code>.table(callback?, timeout?)</code></h4>
-				<p>Selecciona la <b>tabla activa</b>, sobre la que operan los métodos para objetos (<code>.column()</code>, <code>.row()</code>, <code>.get()</code>, <code>.set()</code>, <code>.del()</code>). Mientras no se seleccione ninguna, se usa <code>_default_table</code>. Si la tabla no existe en la base de datos activa, se crea con la clave primaria autoincremental <code>_auto_id</code>. Del nombre solo se conservan los caracteres <code>[a-zA-Z0-9_]</code>; si no queda ninguno, se usa <code>_default_table</code>. Si la tabla no se puede crear (por ejemplo, con un nombre reservado como <code>sqlite_datos</code>) o su base de datos no se puede abrir, la operación falla con un error general y la tabla activa sigue siendo la anterior. Las operaciones sobre la tabla que ya se habían enviado antes de recibir ese error (por ejemplo, las escritas a continuación sin esperar el resultado de <code>.table()</code>) fallan también con un error general, en lugar de ejecutarse sobre la tabla anterior. La página comprueba cada tabla y cada columna una sola vez: si otra pestaña las elimina o sustituye la base de datos, <code>.table()</code> y <code>.column()</code> no lo detectan, la siguiente operación que las use falla y, a partir de ese error, se vuelven a comprobar.</p>
-<pre><code>// Seleccionar 'usuarios' como tabla activa para las operaciones siguientes
-_sqlite_frontend('usuarios').table();</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h4 id="save"><code>.save(callback?, timeout?)</code></h4>
-				<p>Exporta una base de datos como un <code>Blob</code> de tipo <code>application/x-sqlite3</code>, disponible en <code>res.save.data</code>. No descarga nada por sí mismo: la descarga, si se desea, la hace el código de la página (ver ejemplo). La cadena es el nombre de la base de datos que se exporta; si no hay ninguna abierta con ese nombre, se exporta la base de datos activa. En ambos casos, <code>res.save.name</code> contiene ese nombre (saneado), útil como nombre de archivo; si no queda en él ningún carácter válido, contiene el de la base de datos activa. La exportación no modifica la base de datos: no crea en ella la tabla activa.</p>
-<pre><code>_sqlite_frontend('respaldo.sqlite').save(function(res) {
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h3 id="db"><code>.db(callback?, timeout?)</code></h3>
+			<p>Selecciona la <b>base de datos activa</b>; las operaciones posteriores se dirigen a ella. Al cargar la librería, la base de datos activa es <code>_default_db</code>, y se sigue usando hasta que se seleccione otra con <code>.db()</code> o se abra una con <code>.open()</code>. Si la base de datos no existe, se crea (en OPFS si está disponible; si no, en memoria).</p>
+			<p>Si OPFS está disponible pero la base de datos no se puede abrir en él (por ejemplo, porque otra pestaña la mantiene bloqueada durante varios segundos), la operación falla con un error general, sin crear otra en memoria.</p>
+			<p>Las operaciones que ya se habían enviado antes de recibir ese error fallan con el mismo error, sin esperar de nuevo; la siguiente que se envíe vuelve a intentarlo. Del nombre solo se conservan los caracteres <code>[a-zA-Z0-9_.]</code>; si no queda ninguno, se usa <code>_default_db</code>.</p>
+			<p>La tabla activa no cambia: se crea en la nueva base de datos si no existe. La respuesta incluye <code>res.db.name</code> y <code>res.opfs</code> (<code>true</code> si la base de datos está en OPFS).</p>
+			<pre><code class="language-javascript">// Seleccionar 'mi_base_datos.db' como base de datos activa
+_sqlite_frontend('mi_base_datos.db').db();</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h3 id="table"><code>.table(callback?, timeout?)</code></h3>
+			<p>Selecciona la <b>tabla activa</b>, sobre la que operan los métodos para objetos (<code>.column()</code>, <code>.row()</code>, <code>.get()</code>, <code>.set()</code>, <code>.del()</code>). Mientras no se seleccione ninguna, se usa <code>_default_table</code>. Si la tabla no existe en la base de datos activa, se crea con la clave primaria autoincremental <code>_auto_id</code>.</p>
+			<p>Del nombre solo se conservan los caracteres <code>[a-zA-Z0-9_]</code>; si no queda ninguno, se usa <code>_default_table</code>. Si la tabla no se puede crear (por ejemplo, con un nombre reservado como <code>sqlite_datos</code>) o su base de datos no se puede abrir, la operación falla con un error general y la tabla activa sigue siendo la anterior.</p>
+			<p>Las operaciones sobre la tabla que ya se habían enviado antes de recibir ese error (por ejemplo, las escritas a continuación sin esperar el resultado de <code>.table()</code>) fallan también con un error general, en lugar de ejecutarse sobre la tabla anterior.</p>
+			<p>La página comprueba cada tabla y cada columna una sola vez: si otra pestaña las elimina o sustituye la base de datos, <code>.table()</code> y <code>.column()</code> no lo detectan, la siguiente operación que las use falla y, a partir de ese error, se vuelven a comprobar.</p>
+			<pre><code class="language-javascript">// Seleccionar 'usuarios' como tabla activa para las operaciones siguientes
+_sqlite_frontend('usuarios').table();</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h3 id="save"><code>.save(callback?, timeout?)</code></h3>
+			<p>Exporta una base de datos como un <code>Blob</code> de tipo <code>application/x-sqlite3</code>, disponible en <code>res.save.data</code>. No descarga nada por sí mismo: la descarga, si se desea, la hace el código de la página (ver ejemplo). La cadena es el nombre de la base de datos que se exporta; si no hay ninguna abierta con ese nombre, se exporta la base de datos activa.</p>
+			<p>En ambos casos, <code>res.save.name</code> contiene ese nombre (saneado), útil como nombre de archivo; si no queda en él ningún carácter válido, contiene el de la base de datos activa. La exportación no modifica la base de datos: no crea en ella la tabla activa.</p>
+			<pre><code class="language-javascript">_sqlite_frontend('respaldo.sqlite').save(function(res) {
 	if (res.error) {
 		console.error('Error al exportar:', res.error);
 		return;
@@ -210,11 +243,12 @@ _sqlite_frontend('usuarios').table();</code><button aria-live="polite" class="co
 	document.body.removeChild(a);
 	// Revocar la URL más tarde: hacerlo justo tras click() puede cancelar la descarga
 	setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h4 id="close"><code>.close(callback?, timeout?)</code></h4>
-				<p>Cierra la base de datos con el nombre indicado y libera sus recursos en el Web Worker. El nombre se sanea como en <code>.db()</code>, pero si no queda ningún carácter (por ejemplo, <code>'---'</code>), no se usa <code>_default_db</code>: la respuesta contiene el error general <code>Invalid DB name.</code> <code>.close()</code> no abre ninguna base de datos, así que su respuesta no incluye <code>res.opfs</code>; si no hay ninguna abierta con ese nombre, tampoco incluye <code>res.close.name</code>. Cerrar la base de datos activa no cambia la selección: la siguiente operación la vuelve a abrir. Sin OPFS, los datos de una base de datos cerrada siguen en memoria hasta que se cierra la página; para abrir muchos archivos sin acumularlos, cárguelos todos con el mismo nombre (<a href="#open"><code>.open()</code></a>): cada uno sustituye al anterior.</p>
-<pre><code>// 1. Con async/await (dentro de una función async o de un módulo)
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h3 id="close"><code>.close(callback?, timeout?)</code></h3>
+			<p>Cierra la base de datos con el nombre indicado y libera sus recursos en el Web Worker.</p>
+			<p>El nombre se sanea como en <code>.db()</code>, pero si no queda ningún carácter (por ejemplo, <code>'---'</code>), no se usa <code>_default_db</code>: la respuesta contiene el error general <code>Invalid DB name.</code> <code>.close()</code> no abre ninguna base de datos, así que su respuesta no incluye <code>res.opfs</code>; si no hay ninguna abierta con ese nombre, tampoco incluye <code>res.close.name</code>.</p>
+			<p>Cerrar la base de datos activa no cambia la selección: la siguiente operación la vuelve a abrir. Sin OPFS, los datos de una base de datos cerrada siguen en memoria hasta que se cierra la página; para abrir muchos archivos sin acumularlos, cárguelos todos con el mismo nombre (<a href="#open"><code>.open()</code></a>): cada uno sustituye al anterior.</p>
+			<pre><code class="language-javascript">// 1. Con async/await (dentro de una función async o de un módulo)
 try {
 	var res = await _sqlite_frontend('mi_base_datos.db').close();
 	console.log('Base de datos cerrada:', res.close.name);
@@ -230,36 +264,44 @@ _sqlite_frontend('mi_base_datos.db').close(function(res) {
 		return;
 	}
 	console.log('Base de datos cerrada correctamente:', res.close.name);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h3 id="object_methods">4. Métodos para objetos (<code>Object</code>)</h3>
-				<p>Permiten definir columnas y leer o modificar datos de la tabla activa sin escribir SQL (query builder).</p>
-				<p>En <code>.get()</code>, <code>.set()</code> y <code>.del()</code>, cada clave del objeto es un nombre de columna (o varios separados por comas, como <code>'nombre, edad'</code>) y su valor indica qué filas se ven afectadas (en <code>.set()</code>, también el nuevo valor). Cada clave se procesa por separado y su resultado está en <code>res[método][clave].result</code>. Los ejemplos de esta sección suponen una tabla activa con las columnas <code>fecha</code> (<code>INTEGER</code>) y <code>estado</code> (<code>TEXT</code>).</p>
-				<p class="docs-callout"><b>Nota sobre IDs numéricos:</b> Cuando el valor que selecciona las filas es un número (o una cadena numérica o un <code>BigInt</code>, como <code>1n</code>), se interpreta como el <code>_auto_id</code> de la fila, la clave primaria autogenerada: la operación afecta solo a la fila con ese ID. Se aceptan valores entre <code>1</code> y <code>Number.MAX_SAFE_INTEGER</code>; fuera de ese rango, o con una cadena no numérica, la clave devuelve el error <code>Wrong ID</code>. El número <code>0</code> (o <code>0n</code>) no es un ID: cuenta como valor falso. Cualquier otro valor que no sea <code>true</code>, un ID, un objeto de criterios ni un valor falso (por ejemplo, un array, un <code>Uint8Array</code> o un <code>Date</code>) también devuelve el error <code>Wrong ID</code> y no afecta a ninguna fila. Las tablas sin la columna <code>_auto_id</code> (por ejemplo, las de una base de datos externa cargada con <code>.open()</code> o las creadas con <code>.sql()</code>) no admiten este atajo: la clave devuelve un error de SQL (<code>no such column</code>). En esas tablas, seleccione las filas con <code>where</code>, por <code>rowid</code> (<code>{ where: { rowid: 1 } }</code>) o por la clave propia de la tabla.</p>
-
-				<h4 id="column"><code>.column(callback?, timeout?)</code></h4>
-				<p>Añade una columna a la tabla activa: <code>name</code> es su nombre y <code>type</code>, su tipo SQLite (por defecto, <code>TEXT</code>), que puede incluir un valor por defecto como <code>DEFAULT -1</code>. En <code>type</code> solo se admiten los caracteres <code>[a-zA-Z0-9_.,()+-]</code> y los espacios, y <code>--</code> no inicia un comentario SQL; con cualquier otro carácter (una comilla, por ejemplo), la operación falla con el error general <code>Unsupported characters in column type</code>. Si la columna ya existe, no se modifica ni se produce un error. Si en <code>name</code> no queda ningún carácter válido (o se omite), se usa <code>_default_column</code>; el nombre usado está en <code>res.column.name</code>.</p>
-<pre><code>_sqlite_frontend({ name: 'fecha', type: 'INTEGER' }).column(function(res) {
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h2 id="object_methods">4. Métodos para objetos (<code>Object</code>)</h2>
+			<p>Permiten definir columnas y leer o modificar datos de la tabla activa sin escribir SQL (query builder).</p>
+			<p>En <code>.get()</code>, <code>.set()</code> y <code>.del()</code>, cada clave del objeto es un nombre de columna (o varios separados por comas, como <code>'nombre, edad'</code>) y su valor indica qué filas se ven afectadas (en <code>.set()</code>, también el nuevo valor). Cada clave se procesa por separado y su resultado está en <code>res[método][clave].result</code>. Los ejemplos de esta sección suponen una tabla activa con las columnas <code>fecha</code> (<code>INTEGER</code>) y <code>estado</code> (<code>TEXT</code>).</p>
+			<div class="docs-callout">
+				<p><b>Nota sobre IDs numéricos:</b> Cuando el valor que selecciona las filas es un número (o una cadena numérica o un <code>BigInt</code>, como <code>1n</code>), se interpreta como el <code>_auto_id</code> de la fila, la clave primaria autogenerada: la operación afecta solo a la fila con ese ID.</p>
+				<p>Se aceptan valores entre <code>1</code> y <code>Number.MAX_SAFE_INTEGER</code>; fuera de ese rango, o con una cadena no numérica, la clave devuelve el error <code>Wrong ID</code>. El número <code>0</code> (o <code>0n</code>) no es un ID: cuenta como valor falso.</p>
+				<p>Cualquier otro valor que no sea <code>true</code>, un ID, un objeto de criterios ni un valor falso (por ejemplo, un array, un <code>Uint8Array</code> o un <code>Date</code>) también devuelve el error <code>Wrong ID</code> y no afecta a ninguna fila.</p>
+				<p>Las tablas sin la columna <code>_auto_id</code> (por ejemplo, las de una base de datos externa cargada con <code>.open()</code> o las creadas con <code>.sql()</code>) no admiten este atajo: la clave devuelve un error de SQL (<code>no such column</code>). En esas tablas, seleccione las filas con <code>where</code>, por <code>rowid</code> (<code>{ where: { rowid: 1 } }</code>) o por la clave propia de la tabla.</p>
+			</div>
+			<h3 id="column"><code>.column(callback?, timeout?)</code></h3>
+			<p>Añade una columna a la tabla activa: <code>name</code> es su nombre y <code>type</code>, su tipo SQLite (por defecto, <code>TEXT</code>), que puede incluir un valor por defecto como <code>DEFAULT -1</code>, o <code>DEFAULT Pendiente</code> para un texto de una sola palabra, sin comillas. Antes de la v1.24.2, ese texto se guardaba en mayúsculas (<code>PENDIENTE</code>), y una columna creada entonces lo conserva.</p>
+			<p>En <code>type</code> solo se admiten los caracteres <code>[a-zA-Z0-9_.,()+-]</code> y los espacios, y <code>--</code> no inicia un comentario SQL; con cualquier otro carácter (una comilla, por ejemplo), la operación falla con el error general <code>Unsupported characters in column type</code>. Si la columna ya existe, no se modifica ni se produce un error.</p>
+			<p>Si en <code>name</code> no queda ningún carácter válido (o se omite), se usa <code>_default_column</code>; el nombre usado está en <code>res.column.name</code>.</p>
+			<pre><code class="language-javascript">_sqlite_frontend({ name: 'fecha', type: 'INTEGER' }).column(function(res) {
 	console.log('Columna creada o ya existente:', res.column.name, res.column.type);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h4 id="row"><code>.row(callback?, timeout?)</code></h4>
-				<p>Inserta una fila en la tabla activa. Las claves son nombres de columnas existentes, saneados como cualquier nombre de columna; si una clave queda vacía (por ejemplo, <code>'---'</code>) o dos claves acaban siendo la misma columna (por ejemplo, <code>'a-b'</code> y <code>'ab'</code>, o <code>'ab'</code> y <code>'AB'</code>, porque SQLite no distingue mayúsculas en los nombres de columna), no se inserta nada y la operación falla con el error general <code>Invalid column name</code> o <code>Duplicate column</code>. Un valor <code>undefined</code> se guarda como <code>NULL</code>, igual que <code>null</code>; <code>NaN</code> (por ejemplo, el de <code>Number('12,5')</code>) es un error general, y no se inserta nada. La fila recibe un <code>_auto_id</code> autoincremental, disponible en <code>res.row.id</code> (en una tabla sin esa columna, contiene su <code>rowid</code>; en una creada con <code>WITHOUT ROWID</code>, el valor no corresponde a la fila). Con un objeto vacío no se inserta nada y la respuesta no incluye <code>res.row</code>.</p>
-<pre><code>_sqlite_frontend({ fecha: Date.now() }).row(function(res) {
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h3 id="row"><code>.row(callback?, timeout?)</code></h3>
+			<p>Inserta una fila en la tabla activa. Las claves son nombres de columnas existentes, saneados como cualquier nombre de columna; si una clave queda vacía (por ejemplo, <code>'---'</code>) o dos claves acaban siendo la misma columna (por ejemplo, <code>'a-b'</code> y <code>'ab'</code>, o <code>'ab'</code> y <code>'AB'</code>, porque SQLite no distingue mayúsculas en los nombres de columna), no se inserta nada y la operación falla con el error general <code>Invalid column name</code> o <code>Duplicate column</code>.</p>
+			<p>Un valor <code>undefined</code> se guarda como <code>NULL</code>, igual que <code>null</code>; <code>NaN</code> (por ejemplo, el de <code>Number('12,5')</code>) es un error general, y no se inserta nada.</p>
+			<p>La fila recibe un <code>_auto_id</code> autoincremental, disponible en <code>res.row.id</code> (en una tabla sin esa columna, contiene su <code>rowid</code>; en una creada con <code>WITHOUT ROWID</code>, el valor no corresponde a la fila). Con un objeto vacío no se inserta nada y la respuesta no incluye <code>res.row</code>.</p>
+			<pre><code class="language-javascript">_sqlite_frontend({ fecha: Date.now() }).row(function(res) {
 	console.log('ID asignado a la fila:', res.row.id);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h4 id="get"><code>.get(callback?, timeout?)</code></h4>
-				<p>Consulta filas de la tabla activa. La clave es <code>'*'</code> (todas las columnas) o una o varias columnas; pueden combinarse (<code>'*, rowid'</code>, en una tabla sin <code>_auto_id</code>). El valor puede ser:</p>
-				<ul>
-					<li><code>true</code>: todas las filas.</li>
-					<li>Un número: la fila con ese <code>_auto_id</code> (ver la nota sobre IDs numéricos al inicio de esta sección).</li>
-					<li>Un objeto con <code>where</code> (ver «Cláusula where»), <code>limit</code> (número máximo de filas: un entero entre <code>0</code> y <code>Number.MAX_SAFE_INTEGER</code>, como número o como cadena numérica; cualquier otro valor deja en la clave el error <code>Wrong LIMIT</code>) y <code>count</code> (<code>true</code> para obtener el número de filas en lugar de las filas; con <code>distinct: true</code>, cuenta valores distintos). <code>count</code> admite una sola columna o <code>'*'</code>, y <code>distinct</code>, solo una columna: en otro caso, la clave recibe un error. <code>limit</code> no reduce ese número.</li>
-					<li>Un valor falso (<code>false</code>, <code>0</code>, <code>null</code>): ninguna fila (<code>result</code> es <code>[]</code>).</li>
-					<li>Un objeto vacío (<code>{}</code>): no se ejecuta la consulta y la clave recibe el error <code>Empty criteria object; nothing was executed.</code></li>
-				</ul>
-				<p>El resultado es un array de filas (objetos) o, con <code>count</code>, un número.</p>
-<pre><code>// 1. Obtener todas las columnas y filas
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h3 id="get"><code>.get(callback?, timeout?)</code></h3>
+			<p>Consulta filas de la tabla activa. La clave es <code>'*'</code> (todas las columnas) o una o varias columnas; pueden combinarse (<code>'*, rowid'</code>, en una tabla sin <code>_auto_id</code>). El valor puede ser:</p>
+			<ul>
+				<li><code>true</code>: todas las filas.</li>
+				<li>Un número: la fila con ese <code>_auto_id</code> (ver la nota sobre IDs numéricos al inicio de esta sección).</li>
+				<li>
+					<p>Un objeto con <code>where</code> (ver «Cláusula where»), <code>limit</code> (número máximo de filas: un entero entre <code>0</code> y <code>Number.MAX_SAFE_INTEGER</code>, como número o como cadena numérica; cualquier otro valor deja en la clave el error <code>Wrong LIMIT</code>) y <code>count</code> (<code>true</code> para obtener el número de filas en lugar de las filas; con <code>distinct: true</code>, cuenta valores distintos).</p>
+					<p><code>count</code> admite una sola columna o <code>'*'</code>, y <code>distinct</code>, solo una columna: en otro caso, la clave recibe un error. <code>limit</code> no reduce ese número.</p>
+				</li>
+				<li>Un valor falso (<code>false</code>, <code>0</code>, <code>null</code>): ninguna fila (<code>result</code> es <code>[]</code>).</li>
+				<li>Un objeto vacío (<code>{}</code>): no se ejecuta la consulta y la clave recibe el error <code>Empty criteria object; nothing was executed.</code></li>
+			</ul>
+			<p>El resultado es un array de filas (objetos) o, con <code>count</code>, un número.</p>
+			<pre><code class="language-javascript">// 1. Obtener todas las columnas y filas
 _sqlite_frontend({ '*': true }).get(function(res) {
 	console.log('Filas:', res.get['*'].result);
 });
@@ -304,38 +346,39 @@ try {
 	console.log(datos.get['*'].result);
 } catch (err) {
 	console.error('Consulta cancelada por tiempo:', err.message);
-}
-</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h4 id="where_clause">Cláusula <code>where</code></h4>
-				<p>Se puede usar en <code>.get()</code>, en <code>.del()</code> y dentro del <code>query</code> de <code>.set()</code>, como objeto o como cadena.</p>
-				<p><b>Como objeto:</b> cada clave es una columna, y las condiciones de varias claves se combinan con <code>AND</code>. Los valores se pasan como parámetros (<code>bind</code>), no se insertan en el SQL.</p>
-				<ul>
-					<li>Valor simple (número, cadena, booleano o <code>BigInt</code>): <code>columna = valor</code>. Con <code>null</code>: <code>columna IS NULL</code>. Un <code>BigInt</code> fuera del rango de un entero de 64 bits deja un error en la clave, y no se ejecuta nada. También lo dejan <code>NaN</code> y <code>undefined</code> (por ejemplo, una variable sin asignar), aquí, como valor de un operador y dentro de su array: para buscar nulos, use <code>null</code>.</li>
-					<li>Objeto <code>{ operador: valor }</code>: <code>columna operador valor</code>. Varios operadores en la misma columna se combinan con <code>AND</code>; por ejemplo, <code>{ fecha: { '&gt;=': 10, '&lt;': 20 } }</code> es un rango.</li>
-				</ul>
-				<p><b>Operadores admitidos (sin distinguir mayúsculas: <code>'in'</code> equivale a <code>'IN'</code>):</b></p>
-				<ul>
-					<li><b>Comparación:</b> <code>=</code>, <code>==</code>, <code>!=</code>, <code>&lt;&gt;</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;=</code></li>
-					<li><b>Rangos:</b> <code>BETWEEN</code>, <code>NOT BETWEEN</code>, con un array de dos valores <code>[min, max]</code> (extremos incluidos); por ejemplo, <code>{ fecha: { 'BETWEEN': [10, 20] } }</code>. Cualquier otro valor deja un error en la clave (<code>requires an array of two values</code>).</li>
-					<li><b>Patrones:</b> <code>LIKE</code>, <code>NOT LIKE</code>, <code>GLOB</code>, <code>NOT GLOB</code></li>
-					<li><b>Conjuntos:</b> <code>IN</code>, <code>NOT IN</code> (con un array o un valor único; <code>null</code> cuenta como el valor <code>NULL</code>, con el que ninguno de los dos selecciona filas; con un array vacío, <code>IN</code> no selecciona ninguna fila y <code>NOT IN</code>, todas)</li>
-					<li><b>Nulos e identidad:</b> <code>IS</code>, <code>IS NOT</code> (con <code>null</code> generan <code>IS NULL</code> / <code>IS NOT NULL</code>), <code>IS DISTINCT FROM</code>, <code>IS NOT DISTINCT FROM</code></li>
-					<li><b>Bits:</b> <code>&amp;</code>; la fila se incluye si el resultado es distinto de 0. Por ejemplo, <code>{ permisos: { '&amp;': 4 } }</code> selecciona las filas cuyo bit de valor 4 está activo. Con <code>|</code>, <code>&lt;&lt;</code>, <code>&gt;&gt;</code> y <code>||</code> (concatenación) ocurre lo mismo: la fila se incluye si el resultado, leído como número, es distinto de 0.</li>
-				</ul>
-				<p>Otros operadores (<code>OR</code>, <code>NOT</code>, <code>EXISTS</code>…) no se pueden expresar en forma de objeto. <code>AND</code>, <code>OR</code>, <code>NOT</code>, <code>EXISTS</code>, <code>NOT EXISTS</code> y <code>~</code> dentro de un objeto de operadores dejan un error en esa clave (<code>Unsupported operator</code>) y no se ejecuta nada, porque insertarían su valor en el SQL sin parámetros; los demás operadores desconocidos se ignoran. Si el valor de una columna viene de fuera de la aplicación (una URL, un mensaje, un archivo JSON importado), conviértalo antes en un valor simple con <code>String()</code> o <code>Number()</code>: un objeto se leería como operadores. Las claves <code>AND</code>, <code>OR</code> y <code>NOT</code> en el primer nivel de <code>where</code> se ignoran, igual que las que no tienen ningún carácter válido en un nombre de columna y los valores que no son simples ni objetos de operadores (por ejemplo, un array). Para esos casos, use <code>where</code> como cadena.</p>
-				<p><b>Condiciones ignoradas:</b> en <code>.get()</code>, una condición ignorada no filtra; si no queda ninguna, la consulta se ejecuta sin <code>WHERE</code> y devuelve todas las filas. En <code>.set()</code> y <code>.del()</code>, basta con que se ignore una para que la operación no se ejecute (ver «Protección ante criterios incompletos», en <code>.set()</code>).</p>
-				<p><b>Como cadena:</b> el texto se añade tras <code>WHERE</code> tal cual (solo se recortan los espacios de los extremos), sin parámetros; no incluya en él datos introducidos por el usuario.</p>
-<pre><code>_sqlite_frontend({
+}</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h3 id="where_clause">Cláusula <code>where</code></h3>
+			<p>Se puede usar en <code>.get()</code>, en <code>.del()</code> y dentro del <code>query</code> de <code>.set()</code>, como objeto o como cadena.</p>
+			<p><b>Como objeto:</b> cada clave es una columna, y las condiciones de varias claves se combinan con <code>AND</code>. Los valores se pasan como parámetros (<code>bind</code>), no se insertan en el SQL.</p>
+			<ul>
+				<li>Valor simple (número, cadena, booleano o <code>BigInt</code>): <code>columna = valor</code>. Con <code>null</code>: <code>columna IS NULL</code>. Un <code>BigInt</code> fuera del rango de un entero de 64 bits deja un error en la clave, y no se ejecuta nada. También lo dejan <code>NaN</code> y <code>undefined</code> (por ejemplo, una variable sin asignar), aquí, como valor de un operador y dentro de su array: para buscar nulos, use <code>null</code>.</li>
+				<li>Objeto <code>{ operador: valor }</code>: <code>columna operador valor</code>. Varios operadores en la misma columna se combinan con <code>AND</code>; por ejemplo, <code>{ fecha: { '&gt;=': 10, '&lt;': 20 } }</code> es un rango.</li>
+			</ul>
+			<p class="docs-label">Operadores admitidos (sin distinguir mayúsculas: <code>'in'</code> equivale a <code>'IN'</code>)</p>
+			<ul>
+				<li><b>Comparación:</b> <code>=</code>, <code>==</code>, <code>!=</code>, <code>&lt;&gt;</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;=</code></li>
+				<li><b>Rangos:</b> <code>BETWEEN</code>, <code>NOT BETWEEN</code>, con un array de dos valores <code>[min, max]</code> (extremos incluidos); por ejemplo, <code>{ fecha: { 'BETWEEN': [10, 20] } }</code>. Cualquier otro valor deja un error en la clave (<code>requires an array of two values</code>).</li>
+				<li><b>Patrones:</b> <code>LIKE</code>, <code>NOT LIKE</code>, <code>GLOB</code>, <code>NOT GLOB</code></li>
+				<li><b>Conjuntos:</b> <code>IN</code>, <code>NOT IN</code> (con un array o un valor único; <code>null</code> cuenta como el valor <code>NULL</code>, con el que ninguno de los dos selecciona filas; con un array vacío, <code>IN</code> no selecciona ninguna fila y <code>NOT IN</code>, todas)</li>
+				<li><b>Nulos e identidad:</b> <code>IS</code>, <code>IS NOT</code> (con <code>null</code> generan <code>IS NULL</code> / <code>IS NOT NULL</code>), <code>IS DISTINCT FROM</code>, <code>IS NOT DISTINCT FROM</code></li>
+				<li><b>Bits:</b> <code>&amp;</code>; la fila se incluye si el resultado es distinto de 0. Por ejemplo, <code>{ permisos: { '&amp;': 4 } }</code> selecciona las filas cuyo bit de valor 4 está activo. Con <code>|</code>, <code>&lt;&lt;</code>, <code>&gt;&gt;</code> y <code>||</code> (concatenación) ocurre lo mismo: la fila se incluye si el resultado, leído como número, es distinto de 0.</li>
+			</ul>
+			<p>Otros operadores (<code>OR</code>, <code>NOT</code>, <code>EXISTS</code>…) no se pueden expresar en forma de objeto. <code>AND</code>, <code>OR</code>, <code>NOT</code>, <code>EXISTS</code>, <code>NOT EXISTS</code> y <code>~</code> dentro de un objeto de operadores dejan un error en esa clave (<code>Unsupported operator</code>) y no se ejecuta nada, porque insertarían su valor en el SQL sin parámetros; los demás operadores desconocidos se ignoran.</p>
+			<p>Si el valor de una columna viene de fuera de la aplicación (una URL, un mensaje, un archivo JSON importado), conviértalo antes en un valor simple con <code>String()</code> o <code>Number()</code>: un objeto se leería como operadores.</p>
+			<p>Las claves <code>AND</code>, <code>OR</code> y <code>NOT</code> en el primer nivel de <code>where</code> se ignoran, igual que las que no tienen ningún carácter válido en un nombre de columna y los valores que no son simples ni objetos de operadores (por ejemplo, un array). Para esos casos, use <code>where</code> como cadena.</p>
+			<p><b>Condiciones ignoradas:</b> en <code>.get()</code>, una condición ignorada no filtra; si no queda ninguna, la consulta se ejecuta sin <code>WHERE</code> y devuelve todas las filas. En <code>.set()</code> y <code>.del()</code>, basta con que se ignore una para que la operación no se ejecute (ver «Protección ante criterios incompletos», en <code>.set()</code>).</p>
+			<p><b>Como cadena:</b> el texto se añade tras <code>WHERE</code> tal cual (solo se recortan los espacios de los extremos), sin parámetros; no incluya en él datos introducidos por el usuario.</p>
+			<pre><code class="language-javascript">_sqlite_frontend({
 	'*': { where: "fecha BETWEEN 1000 AND 2000 OR estado = 'activo'" }
 }).get(function(res) {
 	console.log(res.get['*'].result);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<p class="docs-callout"><b>Nota de compatibilidad:</b> <code>count</code>, <code>distinct</code> y <code>limit</code> solo se aplican en <code>.get()</code>. En <code>.del()</code> y en el <code>query</code> de <code>.set()</code>, <code>count</code> y <code>limit</code> dejan un error en la clave correspondiente y la operación no se ejecuta; <code>distinct</code> se ignora.</p>
-
-				<h4 id="set"><code>.set(callback?, timeout?)</code></h4>
-				<p>Actualiza filas de la tabla activa. La clave es una o varias columnas (no se admite <code>'*'</code>) y el valor es un objeto con dos propiedades: <code>set</code>, el nuevo valor, y <code>query</code>, que indica qué filas se actualizan: el <code>_auto_id</code> de una fila (un número o una cadena numérica; ver la nota sobre IDs numéricos al inicio de esta sección) o un objeto con <code>where</code> (ver «Cláusula where»). Con <code>query: true</code> se actualizan todas las filas, y con un <code>query</code> falso (<code>0</code>, <code>null</code>, <code>false</code>), ninguna (<code>result</code> es <code>[]</code>). El objeto debe tener <code>set</code> y ninguna otra clave que no sea <code>query</code>: si falta <code>set</code>, o si hay otra (por ejemplo, <code>where</code> fuera de <code>query</code>), la clave recibe un error y no se modifica ninguna fila. Si la clave incluye varias columnas, todas reciben el mismo valor; si alguna no tiene ningún carácter válido en su nombre, la clave recibe un error y no se modifica ninguna fila. El número de filas modificadas está en <code>res.set[clave].result</code>.</p>
-<pre><code>// 1. Actualizar la fila con _auto_id = 1
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<p class="docs-callout"><b>Nota de compatibilidad:</b> <code>count</code>, <code>distinct</code> y <code>limit</code> solo se aplican en <code>.get()</code>. En <code>.del()</code> y en el <code>query</code> de <code>.set()</code>, <code>count</code> y <code>limit</code> dejan un error en la clave correspondiente y la operación no se ejecuta; <code>distinct</code> se ignora.</p>
+			<h3 id="set"><code>.set(callback?, timeout?)</code></h3>
+			<p>Actualiza filas de la tabla activa. La clave es una o varias columnas (no se admite <code>'*'</code>) y el valor es un objeto con dos propiedades: <code>set</code>, el nuevo valor, y <code>query</code>, que indica qué filas se actualizan: el <code>_auto_id</code> de una fila (un número o una cadena numérica; ver la nota sobre IDs numéricos al inicio de esta sección) o un objeto con <code>where</code> (ver «Cláusula where»).</p>
+			<p>Con <code>query: true</code> se actualizan todas las filas, y con un <code>query</code> falso (<code>0</code>, <code>null</code>, <code>false</code>), ninguna (<code>result</code> es <code>[]</code>). El objeto debe tener <code>set</code> y ninguna otra clave que no sea <code>query</code>: si falta <code>set</code>, o si hay otra (por ejemplo, <code>where</code> fuera de <code>query</code>), la clave recibe un error y no se modifica ninguna fila.</p>
+			<p>Si la clave incluye varias columnas, todas reciben el mismo valor; si alguna no tiene ningún carácter válido en su nombre, la clave recibe un error y no se modifica ninguna fila. El número de filas modificadas está en <code>res.set[clave].result</code>.</p>
+			<pre><code class="language-javascript">// 1. Actualizar la fila con _auto_id = 1
 _sqlite_frontend({
 	'fecha': { set: 9999, query: 1 }
 }).set(function(res) {
@@ -352,17 +395,20 @@ _sqlite_frontend({
 // 3. Actualizar TODAS las filas (sin query)
 _sqlite_frontend({ 'estado': 'activo' }).set(function(res) {
 	console.log('Filas modificadas:', res.set.estado.result);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<p class="docs-callout docs-callout-warn">
-					<b>Advertencia de actualización global:</b> Si no se indica <code>query</code>, ya sea con el valor directo (<code>{ 'estado': 'activo' }</code>) o con <code>{ set: valor }</code>, la actualización se ejecuta sin <code>WHERE</code> y aplica el nuevo valor a <b>todas las filas</b> de la tabla activa. Un <code>query</code> con valor <code>undefined</code> (por ejemplo, una variable sin asignar) cuenta como no indicado. En cambio, un valor <code>undefined</code> o <code>NaN</code> no se escribe como <code>NULL</code>: deja un error y no modifica ninguna fila (para escribir <code>NULL</code>, use <code>null</code>). Solo un objeto plano se lee como <code>{ set, query }</code>: cualquier otro valor es el propio valor, así que un <code>Uint8Array</code> se guarda como BLOB, y un valor que SQLite no puede guardar (un <code>Date</code>, un array) deja un error y no modifica ninguna fila.
-				</p>
-				<p class="docs-callout docs-callout-info">
-					<b>Protección ante criterios incompletos:</b> en <code>.set()</code> (dentro de <code>query</code>) y en <code>.del()</code>, si un objeto de criterios no produce ninguna condición <code>WHERE</code> (no incluye <code>where</code>, o <code>where</code> está vacío: <code>{}</code> o <code>''</code>) o se ignora alguna de sus condiciones, la operación no se ejecuta y <code>res.set[clave].error</code> (o <code>res.del[clave].error</code>) lo indica. Así un filtro mal escrito no afecta a más filas de las que se pidieron. Un objeto de criterios vacío (<code>{}</code>) tampoco se ejecuta y deja el error <code>Empty criteria object; nothing was executed.</code> Para afectar a todas las filas, use <code>true</code> en <code>.del()</code>, o <code>.set()</code> sin <code>query</code> (o con <code>query: true</code>).
-				</p>
-
-				<h4 id="del"><code>.del(callback?, timeout?)</code></h4>
-				<p>Borra <b>filas completas</b> de la tabla activa. La clave es un nombre de columna (no se admite <code>'*'</code>) que solo identifica el resultado en <code>res.del[clave]</code>: no limita lo que se borra. El valor indica qué filas se borran: un número (<code>_auto_id</code>; ver la nota sobre IDs numéricos al inicio de esta sección), un objeto con <code>where</code>, o <code>true</code> (todas). Un valor falso no borra nada (<code>result</code> es <code>[]</code>). El número de filas borradas está en <code>res.del[clave].result</code>.</p>
-<pre><code>// 1. Borrar la fila con _auto_id = 1
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<div class="docs-callout docs-callout-warn">
+				<p><b>Advertencia de actualización global:</b> Si no se indica <code>query</code>, ya sea con el valor directo (<code>{ 'estado': 'activo' }</code>) o con <code>{ set: valor }</code>, la actualización se ejecuta sin <code>WHERE</code> y aplica el nuevo valor a <b>todas las filas</b> de la tabla activa. Un <code>query</code> con valor <code>undefined</code> (por ejemplo, una variable sin asignar) cuenta como no indicado.</p>
+				<p>En cambio, un valor <code>undefined</code> o <code>NaN</code> no se escribe como <code>NULL</code>: deja un error y no modifica ninguna fila (para escribir <code>NULL</code>, use <code>null</code>).</p>
+				<p>Solo un objeto plano se lee como <code>{ set, query }</code>: cualquier otro valor es el propio valor, así que un <code>Uint8Array</code> se guarda como BLOB, y un valor que SQLite no puede guardar (un <code>Date</code>, un array) deja un error y no modifica ninguna fila.</p>
+			</div>
+			<div class="docs-callout">
+				<p><b>Protección ante criterios incompletos:</b> en <code>.set()</code> (dentro de <code>query</code>) y en <code>.del()</code>, si un objeto de criterios no produce ninguna condición <code>WHERE</code> (no incluye <code>where</code>, o <code>where</code> está vacío: <code>{}</code> o <code>''</code>) o se ignora alguna de sus condiciones, la operación no se ejecuta y <code>res.set[clave].error</code> (o <code>res.del[clave].error</code>) lo indica.</p>
+				<p>Así un filtro mal escrito no afecta a más filas de las que se pidieron. Un objeto de criterios vacío (<code>{}</code>) tampoco se ejecuta y deja el error <code>Empty criteria object; nothing was executed.</code> Para afectar a todas las filas, use <code>true</code> en <code>.del()</code>, o <code>.set()</code> sin <code>query</code> (o con <code>query: true</code>).</p>
+			</div>
+			<h3 id="del"><code>.del(callback?, timeout?)</code></h3>
+			<p>Borra <b>filas completas</b> de la tabla activa. La clave es un nombre de columna (no se admite <code>'*'</code>) que solo identifica el resultado en <code>res.del[clave]</code>: no limita lo que se borra.</p>
+			<p>El valor indica qué filas se borran: un número (<code>_auto_id</code>; ver la nota sobre IDs numéricos al inicio de esta sección), un objeto con <code>where</code>, o <code>true</code> (todas). Un valor falso no borra nada (<code>result</code> es <code>[]</code>). El número de filas borradas está en <code>res.del[clave].result</code>.</p>
+			<pre><code class="language-javascript">// 1. Borrar la fila con _auto_id = 1
 _sqlite_frontend({ 'fecha': 1 }).del(function(res) {
 	console.log('Filas borradas:', res.del.fecha.result);
 });
@@ -372,15 +418,21 @@ _sqlite_frontend({
 	'fecha': { where: { fecha: 0 } }
 }).del(function(res) {
 	console.log('Filas borradas:', res.del.fecha.result);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<p class="docs-callout docs-callout-warn">
-					<b>Advertencia de borrado masivo:</b> Con el valor <code>true</code> (por ejemplo, <code>{ fecha: true }</code>), el borrado se ejecuta sin <code>WHERE</code> y <b>elimina todas las filas</b> de la tabla activa.
-				</p>
-
-				<h4 id="open"><code>.open(callback?, timeout?)</code></h4>
-				<p>Carga una base de datos a partir de datos binarios (<code>ArrayBuffer</code> o una vista como <code>Uint8Array</code> u otro <code>TypedArray</code>). <code>name</code> es el nombre con el que se guarda (saneado como en <code>.db()</code>; la respuesta lo devuelve en <code>res.open.name</code>); es obligatorio, y si no queda ningún carácter válido en él, o ninguno de los que tenía antes de su primer punto (<code>数据.db</code>), la operación falla con el error general <code>Invalid DB name.</code> La base de datos cargada pasa a ser la activa y, si OPFS está disponible, se guarda de forma persistente en OPFS (<code>res.opfs</code> indica si es así). Si ya existe una base de datos con ese nombre, se cierra y se sustituye por la nueva, aunque otra pestaña la tenga abierta; si en ese momento la está leyendo o escribiendo, <code>.open()</code> espera unos segundos a que termine y, si no, falla con el error general <code>already open</code>. Como el saneado puede igualar nombres distintos (<code>mi-base.db</code> y <code>mibase.db</code>), compruebe <code>res.open.name</code>.</p>
-				<p>Si <code>data</code> no es un <code>ArrayBuffer</code> ni una vista, está vacío o no contiene una base de datos SQLite completa y válida, la carga falla sin cerrar la base de datos que ya estuviera abierta con ese nombre (si lo que falla es la copia a OPFS, esa base de datos ya se ha cerrado), y la activa solo cambia si la carga termina bien. Cualquier fallo, también al copiar a OPFS, es un error general (<code>res.error</code>; con promesas, la promesa se rechaza). Las operaciones que ya se habían enviado antes de recibir ese error (por ejemplo, las escritas a continuación de <code>.open()</code> sin esperar su resultado) fallan también con un error general, en lugar de ejecutarse sobre la base de datos anterior. Una base de datos en modo WAL se carga en el modo normal, sin los cambios que solo estén en su archivo <code>-wal</code>; las que usan la codificación UTF-16 no se admiten. Si no hay espacio en OPFS para la base de datos nueva, el archivo conserva la anterior. Si la copia falla por otra causa mientras se escribe el archivo, este se elimina para que un <code>.db()</code> posterior no abra una base de datos incompleta; si no se puede eliminar, puede quedar incompleto. Si lo que falla es abrirla después de copiarla, el archivo ya contiene la base de datos nueva. Como el Worker atiende las peticiones de una en una, las operaciones lanzadas después de <code>.open()</code> esperan a que termine, copia a OPFS incluida. <code>data</code> se copia para enviarla al Worker, y así la página puede seguir usándola; esa copia se hace en el hilo de la página, que queda bloqueado mientras dura (del orden de 0,1 segundos con 64 MB), y durante la carga los datos ocupan en memoria varias veces su tamaño.</p>
-<pre><code>// Ejemplo con un input de tipo archivo: &lt;input type="file" id="archivo_db"&gt;
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<p class="docs-callout docs-callout-warn"><b>Advertencia de borrado masivo:</b> Con el valor <code>true</code> (por ejemplo, <code>{ fecha: true }</code>), el borrado se ejecuta sin <code>WHERE</code> y <b>elimina todas las filas</b> de la tabla activa.</p>
+			<h3 id="open"><code>.open(callback?, timeout?)</code></h3>
+			<p>Carga una base de datos a partir de datos binarios (<code>ArrayBuffer</code> o una vista como <code>Uint8Array</code> u otro <code>TypedArray</code>).</p>
+			<p><code>name</code> es el nombre con el que se guarda (saneado como en <code>.db()</code>; la respuesta lo devuelve en <code>res.open.name</code>); es obligatorio, y si no queda ningún carácter válido en él, o ninguno de los que tenía antes de su primer punto (<code>数据.db</code>), la operación falla con el error general <code>Invalid DB name.</code> La base de datos cargada pasa a ser la activa y, si OPFS está disponible, se guarda de forma persistente en OPFS (<code>res.opfs</code> indica si es así).</p>
+			<p>Si ya existe una base de datos con ese nombre, se cierra y se sustituye por la nueva, aunque otra pestaña la tenga abierta; si en ese momento la está leyendo o escribiendo, <code>.open()</code> espera unos segundos a que termine y, si no, falla con el error general <code>already open</code>.</p>
+			<p>Como el saneado puede igualar nombres distintos (<code>mi-base.db</code> y <code>mibase.db</code>), compruebe <code>res.open.name</code>.</p>
+			<p>Si <code>data</code> no es un <code>ArrayBuffer</code> ni una vista, está vacío o no contiene una base de datos SQLite completa y válida, la carga falla sin cerrar la base de datos que ya estuviera abierta con ese nombre (si lo que falla es la copia a OPFS, esa base de datos ya se ha cerrado), y la activa solo cambia si la carga termina bien.</p>
+			<p>Cualquier fallo, también al copiar a OPFS, es un error general (<code>res.error</code>; con promesas, la promesa se rechaza).</p>
+			<p>Las operaciones que ya se habían enviado antes de recibir ese error (por ejemplo, las escritas a continuación de <code>.open()</code> sin esperar su resultado) fallan también con un error general, en lugar de ejecutarse sobre la base de datos anterior.</p>
+			<p>Una base de datos en modo WAL se carga en el modo normal, sin los cambios que solo estén en su archivo <code>-wal</code>; las que usan la codificación UTF-16 no se admiten. Si no hay espacio en OPFS para la base de datos nueva, el archivo conserva la anterior.</p>
+			<p>Si la copia falla por otra causa mientras se escribe el archivo, este se elimina para que un <code>.db()</code> posterior no abra una base de datos incompleta; si no se puede eliminar, puede quedar incompleto. Si lo que falla es abrirla después de copiarla, el archivo ya contiene la base de datos nueva.</p>
+			<p>Como el Worker atiende las peticiones de una en una, las operaciones lanzadas después de <code>.open()</code> esperan a que termine, copia a OPFS incluida.</p>
+			<p><code>data</code> se copia para enviarla al Worker, y así la página puede seguir usándola; esa copia se hace en el hilo de la página, que queda bloqueado mientras dura (del orden de 0,1 segundos con 64 MB), y durante la carga los datos ocupan en memoria varias veces su tamaño.</p>
+			<pre><code class="language-javascript">// Ejemplo con un input de tipo archivo: &lt;input type="file" id="archivo_db"&gt;
 // (dentro de una función async o de un módulo)
 var file = document.getElementById('archivo_db').files[0];
 var buffer = await file.arrayBuffer();
@@ -408,11 +460,10 @@ _sqlite_frontend({
 		return;
 	}
 	console.log('Base de datos lista para operar:', res.open.name);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h3 id="full_example">5. Ejemplo completo</h3>
-				<p>Definición de esquema, inserción, consulta, actualización y borrado:</p>
-<pre><code>document.addEventListener('DOMContentLoaded', async function () {
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h2 id="full_example">5. Ejemplo completo</h2>
+			<p>Definición de esquema, inserción, consulta, actualización y borrado:</p>
+			<pre><code class="language-javascript">document.addEventListener('DOMContentLoaded', async function () {
 	// 1. Crear columna en el esquema
 	await _sqlite_frontend({ name: 'fecha', type: 'INTEGER' }).column();
 
@@ -433,14 +484,13 @@ _sqlite_frontend({
 	// 5. Borrar la fila por su _auto_id
 	await _sqlite_frontend({ 'fecha': nuevoId }).del();
 	console.log('Fila borrada.');
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h3 id="late_responses">6. Respuestas tardías (<code>unhandledResponse</code>)</h3>
-				<p>Si una operación con <code>timeout</code> tarda más del tiempo indicado, la petición se elimina de la cola interna: con promesas, la promesa se rechaza; con callback, el callback no se invoca.</p>
-				<p>El Web Worker, sin embargo, termina la operación y envía su resultado al hilo principal (salvo si el tiempo expiró antes de que SQLite terminara de cargarse: en ese caso la operación no llega a enviarse, excepto <code>.db()</code>, <code>.table()</code> y <code>.open()</code>, de las que dependen las siguientes). Para recibir esas respuestas, defina el manejador global <code>_sqlite_frontend.unhandledResponse</code>, que se invoca con cada respuesta que ya no tiene una petición pendiente.</p>
-				<p><b>Caso de uso:</b> Registrar o recuperar el resultado de operaciones cuyo tiempo límite expiró en la página, pero que SQLite completó.</p>
-				<p><b>Ejemplo de configuración:</b></p>
-<pre><code>// Manejador global para respuestas que llegan tras el timeout
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h2 id="late_responses">6. Respuestas tardías (<code>unhandledResponse</code>)</h2>
+			<p>Si una operación con <code>timeout</code> tarda más del tiempo indicado, la petición se elimina de la cola interna: con promesas, la promesa se rechaza; con callback, el callback no se invoca. Un tiempo mayor que 2147483647 ms (unos 24,8 días, el máximo de <code>setTimeout()</code>) cuenta como ese máximo.</p>
+			<p>El Web Worker, sin embargo, termina la operación y envía su resultado al hilo principal (salvo si el tiempo expiró antes de que SQLite terminara de cargarse: en ese caso la operación no llega a enviarse, excepto <code>.db()</code>, <code>.table()</code> y <code>.open()</code>, de las que dependen las siguientes). Para recibir esas respuestas, defina el manejador global <code>_sqlite_frontend.unhandledResponse</code>, que se invoca con cada respuesta que ya no tiene una petición pendiente.</p>
+			<p><b>Caso de uso:</b> Registrar o recuperar el resultado de operaciones cuyo tiempo límite expiró en la página, pero que SQLite completó.</p>
+			<p class="docs-label">Ejemplo de configuración</p>
+			<pre><code class="language-javascript">// Manejador global para respuestas que llegan tras el timeout
 _sqlite_frontend.unhandledResponse = function (respuesta) {
 	console.warn('Respuesta recibida tras el timeout (ID ' + respuesta.id + '):', respuesta);
 
@@ -454,33 +504,35 @@ _sqlite_frontend.unhandledResponse = function (respuesta) {
 _sqlite_frontend({ '*': true }).get(null, 1).catch(function(error) {
 	console.error('Timeout en la página:', error.message);
 	// Si el Worker responde después, 'unhandledResponse' recibe el resultado.
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-
-				<h3 id="technical_details">7. Características técnicas</h3>
-				<div class="features">
-					<p><strong>Ejecución en Web Worker:</strong> Las consultas y el acceso a disco se ejecutan en un hilo secundario, sin bloquear la interfaz. El Worker procesa las peticiones de una en una, en el orden en que llegan.</p>
-					<p><strong>OPFS o memoria:</strong> Si el navegador permite usar el sistema de archivos privado del origen (OPFS), las bases de datos se guardan en él de forma persistente. Si no (por ejemplo, sin las cabeceras de la sección 8), se crean en memoria y se pierden al cerrar la página (no al cerrarlas con <code>.close()</code>). Varias pestañas pueden usar a la vez la misma base de datos guardada en OPFS: mientras una mantiene una transacción de escritura, las operaciones de las demás esperan a que termine, y abrir la base de datos durante un bloqueo de varios segundos falla con un error general (véase <code>.db()</code>). La propiedad <code>res.opfs</code> de cada respuesta indica qué modo se usa.</p>
-					<p><strong>Cola previa a la inicialización:</strong> Las operaciones emitidas antes de que SQLite termine de cargarse se guardan, con una copia de sus datos en ese momento, y se envían, en el orden en que se emitieron, cuando está listo.</p>
-					<p><strong>Saneamiento de nombres y parámetros:</strong> De los nombres de bases de datos solo se conservan los caracteres <code>[a-zA-Z0-9_.]</code>, y de los de tablas y columnas, <code>[a-zA-Z0-9_]</code>; el resto se elimina. Los valores de <code>.row()</code>, <code>.set()</code>, de <code>where</code> en forma de objeto y de <code>limit</code> se pasan siempre como parámetros (<code>bind</code>): los operadores que insertarían su valor como texto SQL se rechazan (ver «Cláusula where»). <code>.sql()</code> y <code>where</code> en forma de cadena se ejecutan sin parámetros.</p>
-				</div>
-
-				<h3 id="server_headers">8. Cabeceras HTTP del servidor</h3>
-				<p>Para guardar datos en <b>OPFS</b> (Origin Private File System), SQLite WASM necesita <code>SharedArrayBuffer</code>, que el navegador solo habilita si la página está aislada por origen (<i>cross-origin isolation</i>). Sin estas cabeceras, la librería funciona en memoria (<code>res.opfs === false</code>).</p>
-				<p><b>Cabeceras necesarias para OPFS:</b></p>
-				<ul>
-					<li><code>Cross-Origin-Opener-Policy: same-origin</code> (COOP).</li>
-					<li><code>Cross-Origin-Embedder-Policy: require-corp</code> (COEP). <em><b>Nota:</b> Con esta cabecera, el navegador bloquea todo recurso de otro origen (scripts de CDN, imágenes, fuentes, iframes…) que no envíe <code>Cross-Origin-Resource-Policy: cross-origin</code> ni se cargue mediante CORS (atributo <code>crossorigin</code> y cabeceras CORS en el servidor que aloja el recurso). Los scripts de Estructura se pueden cargar desde <code>https://estructura.okzgn.com</code>, unpkg o jsDelivr añadiendo <code>crossorigin</code> a su <code>&lt;script&gt;</code>.</em></li>
-				</ul>
-				<p><b>Si el sitio usa una política de seguridad de contenido (CSP):</b></p>
-				<ul>
-					<li><code>Content-Security-Policy: script-src … 'wasm-unsafe-eval'</code> (permite compilar el módulo WebAssembly; sin ella, SQLite no se inicializa).</li>
-				</ul>
-				<p><b>Opcional:</b></p>
-				<ul>
-					<li><code>Cross-Origin-Resource-Policy: same-origin</code> (CORP). Protección adicional que impide que otros orígenes incrusten los recursos del sitio; no es un requisito de OPFS.</li>
-				</ul>
-				<p><b>Ejemplo de middleware en Node.js (Express o servidor propio):</b></p>
-<pre><code>module.exports = function customMiddleware (req, res, next) {
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h2 id="technical_details">7. Características técnicas</h2>
+			<p><strong>Ejecución en Web Worker:</strong> Las consultas y el acceso a disco se ejecutan en un hilo secundario, sin bloquear la interfaz. El Worker procesa las peticiones de una en una, en el orden en que llegan.</p>
+			<p><strong>OPFS o memoria:</strong> Si el navegador permite usar el sistema de archivos privado del origen (OPFS), las bases de datos se guardan en él de forma persistente. Si no (por ejemplo, sin las cabeceras de la sección 8), se crean en memoria y se pierden al cerrar la página (no al cerrarlas con <code>.close()</code>).</p>
+			<p>Varias pestañas pueden usar a la vez la misma base de datos guardada en OPFS: mientras una mantiene una transacción de escritura, las operaciones de las demás esperan a que termine, y abrir la base de datos durante un bloqueo de varios segundos falla con un error general (véase <code>.db()</code>).</p>
+			<p>Cierre cada transacción en la misma llamada que la abre: mientras siga abierta, una operación de otra pestaña espera hasta unos ocho minutos y medio, y detrás de ella esperan todas las peticiones que su pestaña envíe después; entonces falla con el error general <code>SQLITE_BUSY</code>.</p>
+			<p>Tras <code>.db()</code>, <code>_sqlite_frontend('PRAGMA busy_timeout = 0').sql()</code> reduce ese tiempo a unos cinco segundos. La propiedad <code>res.opfs</code> de cada respuesta indica qué modo se usa.</p>
+			<p><strong>Cola previa a la inicialización:</strong> Las operaciones emitidas antes de que SQLite termine de cargarse se guardan, con una copia de sus datos en ese momento, y se envían, en el orden en que se emitieron, cuando está listo.</p>
+			<p><strong>Saneamiento de nombres y parámetros:</strong> De los nombres de bases de datos solo se conservan los caracteres <code>[a-zA-Z0-9_.]</code>, y de los de tablas y columnas, <code>[a-zA-Z0-9_]</code>; el resto se elimina. Los valores de <code>.row()</code>, <code>.set()</code>, de <code>where</code> en forma de objeto y de <code>limit</code> se pasan siempre como parámetros (<code>bind</code>): los operadores que insertarían su valor como texto SQL se rechazan (ver «Cláusula where»). <code>.sql()</code> y <code>where</code> en forma de cadena se ejecutan sin parámetros.</p>
+			<h2 id="server_headers">8. Cabeceras HTTP del servidor</h2>
+			<p>Para guardar datos en <b>OPFS</b> (Origin Private File System), SQLite WASM necesita <code>SharedArrayBuffer</code>, que el navegador solo habilita si la página está aislada por origen (<i>cross-origin isolation</i>). Sin estas cabeceras, la librería funciona en memoria (<code>res.opfs === false</code>).</p>
+			<p class="docs-label">Cabeceras necesarias para OPFS</p>
+			<ul>
+				<li><code>Cross-Origin-Opener-Policy: same-origin</code> (COOP).</li>
+				<li>
+					<p><code>Cross-Origin-Embedder-Policy: require-corp</code> (COEP).</p>
+					<p class="docs-note"><b>Nota:</b> Con esta cabecera, el navegador bloquea todo recurso de otro origen (scripts de CDN, imágenes, fuentes, iframes…) que no envíe <code>Cross-Origin-Resource-Policy: cross-origin</code> ni se cargue mediante CORS (atributo <code>crossorigin</code> y cabeceras CORS en el servidor que aloja el recurso). Los scripts de Estructura se pueden cargar desde <code>https://estructura.okzgn.com</code>, unpkg o jsDelivr añadiendo <code>crossorigin</code> a su <code>&lt;script&gt;</code>.</p>
+				</li>
+			</ul>
+			<p class="docs-label">Si el sitio usa una política de seguridad de contenido (CSP)</p>
+			<ul>
+				<li><code>Content-Security-Policy: script-src … 'wasm-unsafe-eval'</code> (permite compilar el módulo WebAssembly; sin ella, SQLite no se inicializa).</li>
+			</ul>
+			<p class="docs-label">Opcional</p>
+			<ul>
+				<li><code>Cross-Origin-Resource-Policy: same-origin</code> (CORP). Protección adicional que impide que otros orígenes incrusten los recursos del sitio; no es un requisito de OPFS.</li>
+			</ul>
+			<p class="docs-label">Ejemplo de middleware en Node.js (Express o servidor propio)</p>
+			<pre><code class="language-javascript">module.exports = function customMiddleware (req, res, next) {
 	// Aislamiento de origen, necesario para OPFS
 	res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
 	res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
@@ -493,14 +545,57 @@ _sqlite_frontend({ '*': true }).get(null, 1).catch(function(error) {
 	res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
 
 	next();
-};</code><button aria-live="polite" class="copy">Copiar</button></pre>
-			</div>
+};</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 		</section>
 	</main>
-
-	<footer class="center-y padding docs-footer">
-		<p>&copy; 2026 <a href="https://okzgn.com">OKZGN</a></p>
+</div>
+	<footer class="site-footer">
+		<div class="site-footer-inner">
+			<nav aria-label="Mapa del sitio">
+				<div>
+					<h2>Documentación</h2>
+					<ul>
+					<li><a href="../../guide/">Guía</a></li>
+					<li><a href="../../#import">Importación</a></li>
+					<li><a href="../../examples/auth-multiuser-interface/">Autenticación</a></li>
+					<li><a href="../../examples/pos-services-and-products/">Punto de venta</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Extensiones</h2>
+					<ul>
+					<li><a href="../../extensions/dom/">DOM</a></li>
+					<li><a href="../../extensions/events/">Events</a></li>
+					<li><a href="../../extensions/reactive/">Reactive</a></li>
+					<li><a href="../../extensions/components/">Components</a></li>
+					<li><a href="../../extensions/handlers/">Handlers</a></li>
+					<li><a href="../../extensions/routing/">Routing</a></li>
+					<li><a href="../../extensions/http/">HTTP</a></li>
+					<li><a href="../../extensions/sqlite.frontend/">SQLite Frontend</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Proyecto</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/estructura" target="_blank" rel="noopener noreferrer">Repositorio del núcleo</a></li>
+					<li><a href="https://github.com/estructura-js/estructura-js.github.io" target="_blank" rel="noopener noreferrer">Repositorio del sitio</a></li>
+					<li><a href="https://npmjs.com/estructura-js" target="_blank" rel="noopener noreferrer">Paquete npm</a></li>
+					<li><a href="https://github.com/okzgn/estructura/blob/main/README.es.md#notas-sobre-versiones-anteriores-y-actual" target="_blank" rel="noopener noreferrer">Notas de versión</a></li>
+					<li><a href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/" target="_blank" rel="noopener noreferrer">Justificación (artículo)</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Prototipos originales</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/emerald-prototype-2024-js" target="_blank" rel="noopener noreferrer">Emerald (2016–2024)</a></li>
+					<li><a href="https://okzgn.github.io/emerald-prototype-2024-js/" target="_blank" rel="noopener noreferrer">Emerald: sitio web</a></li>
+					<li><a href="https://github.com/okzgn/componentes-prototype-2025-js" target="_blank" rel="noopener noreferrer">Componentes (2025)</a></li>
+					</ul>
+				</div>
+			</nav>
+			<p class="site-footer-legal">&copy; 2026 <a href="https://okzgn.com">OKZGN</a>. Núcleo: licencia MIT. Extensiones: licencia AGPL v3 o comercial.</p>
+		</div>
 	</footer>
-</div></div>
+</div>
 </body>
 </html>

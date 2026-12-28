@@ -13,6 +13,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/"/>
   </url>
   <url>
+    <loc>https://estructura.okzgn.com/guide/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/guide/"/>
+  </url>
+  <url>
+    <loc>https://estructura.okzgn.com/es/guide/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/guide/"/>
+  </url>
+  <url>
     <loc>https://estructura.okzgn.com/extensions/dom/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/dom/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/dom/"/>

@@ -288,6 +288,33 @@
     T.check('Control: and .end() with that document ends them', inFrame.length === 1 && Object.keys(frameGroup.log).length === 0, inFrame);
     stage.removeChild(frame);
 
+    // Each document that an <iframe> loads has the same HTML, with the same ID, and it is started as the previous ones
+    frame = document.createElement('iframe');
+    var painted = [], pageGroup = { mark: function () { painted.push(this.liveElement === frame.contentDocument.querySelector('p')); } };
+    var loadFrame = function () { return new Promise(function (resolve) { frame.onload = resolve; if (frame.parentNode) { frame.contentWindow.location.reload(); } else { stage.appendChild(frame); } }); };
+    frame.srcdoc = '<p data-e-handler="mark" data-e-handler-id="mark" data-e-handler-event="click">x</p>';
+    for (var visit = 0; visit < 3; visit++) {
+      await loadFrame();
+      _handlers(pageGroup).start(frame.contentDocument);
+      frame.contentDocument.querySelector('p').click();
+    }
+    T.check('Z-HND-2: the element of the document that an <iframe> has loaded takes the place of the one of the previous document', painted.join() === 'true,true,true', painted);
+    stage.removeChild(frame);
+    _handlers(pageGroup).end();
+    T.check('Z-HND-2: .end() without arguments also ends the ones of a document that is no longer in the page', !Object.keys(pageGroup.mark).length, Object.keys(pageGroup.mark));
+
+    // Chrome fires "blur" while it takes out the element that has the focus
+    var editBox = scope('<input data-e-handler="edit" data-e-handler-id="edit" data-e-handler-event="keydown blur">'), edits = [];
+    var editGroup = { edit: function (event) { this.unmount(); edits.push(event.type + ' ' + this.mounted); } };
+    _handlers(editGroup).start(editBox);
+    errors.length = 0;
+    editBox.firstChild.focus();
+    editBox.firstChild.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    T.check('Z-HND-8: unmount() of the element that has the focus, whose "blur" handler unmounts it too', /^(blur false,)?keydown false$/.test(edits.join()) && !errors.length && editBox.firstChild.nodeType === 8, [edits, errors]);
+    T.check('Control: and mount() returns it to its place', editGroup.edit.edit.mount() === editBox.firstChild && editBox.firstChild.nodeName === 'INPUT', editBox.innerHTML);
+    _handlers(editGroup).end(editBox);
+    stage.removeChild(editBox);
+
     T.done();
   }
   catch (e) {

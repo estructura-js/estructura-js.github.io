@@ -30,9 +30,9 @@ test('DEP-3: the version is the same everywhere', () => {
   SCRIPTS.filter((file) => /^extensions\/.*\/estructura\.[\w.]+\.js$/.test(file)).forEach((file) => { marks.push([file, /^\/\*!\nEstructura \/ .* extension v([\d.]+)\n/]); });
   assert.equal(marks.length, 10);
   PAGES.filter((file) => !file.includes('examples/')).forEach((file) => { marks.push([file, /class="site-version"[^>]*>v([\d.]+)</]); });
-  ['index.html', 'es/index.html'].forEach((file) => { marks.push([file, /"softwareVersion": "([\d.]+)"/], [file, /<strong>Versi[oó]n: ([\d.]+)</]); });
-  ['index.html', 'es/index.html'].forEach((file) => { marks.push([file, /<strong>(?:What’s new in|Novedades) v([\d.]+):</]); });
-  // The two versions of package-lock.json, and the ones of "A version that does not change"
+  ['index.html', 'es/index.html'].forEach((file) => { marks.push([file, /"softwareVersion": "([\d.]+)"/], [file, /value="fixed"> (?:Pinned|Fijada): v([\d.]+)</]); });
+  ['index.html', 'es/index.html'].forEach((file) => { marks.push([file, /<h2 id="news">(?:What’s new in|Novedades de) v([\d.]+)</]); });
+  // The two versions of package-lock.json, and the ones of "Version pinning"
   marks.push(['package-lock.json', /^\{\s*"name": "[^"]+",\s*"version": "([\d.]+)"/], ['package-lock.json', /"packages": \{\s*"": \{\s*"name": "[^"]+",\s*"version": "([\d.]+)"/]);
   const pinned = ['README.md', 'README.es.md', 'index.html', 'es/index.html'];
   pinned.forEach((file) => { marks.push([file, /(?:`|<code>)v([\d.]+)(?:`|<\/code>) (?:is the tag of that version|es la etiqueta de esa versión)/], [file, /(?:`|<code>)estructura-js@([\d.]+)(?:`|<\/code>)/]); });
@@ -48,7 +48,7 @@ test('DEP-3: each extension has the same RC number on its page and on the home p
   const numbers = {};
   for (const lang of ['', 'es/']) {
     for (const [, name, rc] of read(lang + 'index.html').matchAll(/href="extensions\/([\w.]+)\/">[^<]*<\/a><span class="docs-badge">(RC\d+)</g)) {
-      const page = /<b>(?:Status|Estado):<\/b> (RC\d+)/.exec(read(lang + 'extensions/' + name + '/index.html'));
+      const page = /<\/h1><span class="docs-badge"[^>]*>(RC\d+)</.exec(read(lang + 'extensions/' + name + '/index.html'));
       numbers[name] = (numbers[name] || []).concat(rc, page && page[1]);
     }
   }
@@ -78,10 +78,27 @@ test('EXT-4: the scripts have one format', () => {
 test('Every page has the same structure in both languages', () => {
   const tags = (file) => Array.from(read(file).replace(/<!--[\s\S]*?-->/g, '').matchAll(/<\/?([a-zA-Z][\w-]*)/g), (match) => match[0]);
   const english = PAGES.filter((file) => !file.startsWith('es/'));
-  assert.equal(english.length, 11);
+  assert.ok(english.length >= 12, String(english.length));
   for (const file of english) {
     assert.equal(read(file).split('\n').length, read('es/' + file).split('\n').length, file + ': lines');
     assert.deepEqual(tags(file), tags('es/' + file), file);
+  }
+});
+
+test('Every page can be found: in the sitemap, in the search, and from the other pages', () => {
+  const sitemap = Array.from(read('sitemap.xml').matchAll(/<loc>https:\/\/estructura\.okzgn\.com\/([^<]*)<\/loc>/g), (match) => match[1] + 'index.html').sort();
+  const documentation = PAGES.filter((file) => read(file).includes('id="docs_nav"'));
+  assert.deepEqual(sitemap, documentation.concat('index.html', 'es/index.html').sort());
+  assert.ok(documentation.length >= 18, String(documentation.length));
+  const searched = /var PAGES = \[([^\]]+)\]/.exec(read('shared/docs.search.js'))[1];
+  for (const file of documentation.filter((name) => !name.startsWith('es/'))) {
+    assert.ok(searched.includes("'" + file.replace('index.html', '') + "'"), file + ' is not in the search');
+    for (const lang of ['', 'es/']) {
+      for (const from of documentation.concat('index.html', 'es/index.html').filter((name) => name.startsWith('es/') === !!lang && name !== lang + file)) {
+        const links = Array.from(read(from).matchAll(/ href="([^"#:]*)"/g), (match) => path.posix.join(path.posix.dirname(from), match[1], 'index.html'));
+        assert.ok(links.includes(lang + file), from + ' does not link to ' + lang + file);
+      }
+    }
   }
 });
 
@@ -121,6 +138,64 @@ test('The links and the files of every page exist', () => {
     }
   }
   assert.deepEqual(missing, []);
+});
+
+test('The HTML of every page is well formed: what opens closes, and no id or attribute is repeated', () => {
+  // A browser repairs all of it in silence, and each one in its own way: the page looks right in the one that was tried
+  const VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
+  const TAG = /<(\/?)([a-zA-Z][\w-]*)((?:\s+[^\s"'<>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))?)*)\s*(\/?)>/g;
+  const wrong = [];
+  for (const file of PAGES.concat('404.html')) {
+    const blank = (text) => text.replace(/[^\n]/g, ' ');
+    const html = read(file).replace(/<!--[\s\S]*?-->/g, blank).replace(/(<script[^>]*>)([\s\S]*?)(<\/script>)/g, (match, open, code, close) => open + blank(code) + close);
+    const opened = [], ids = new Set();
+    for (const match of html.matchAll(TAG)) {
+      const [tag, closes, name, attributes, closed] = match;
+      const place = file + ':' + html.slice(0, match.index).split('\n').length + ' ' + tag.slice(0, 60);
+      if (closes) {
+        if (opened.pop() !== name) { wrong.push(place + ' (closes another element)'); break; }
+        continue;
+      }
+      const names = Array.from(attributes.matchAll(/\s([^\s"'<>\/=]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))?/g), (attribute) => attribute[1]);
+      if (new Set(names).size !== names.length) { wrong.push(place + ' (repeated attribute)'); }
+      const id = /\sid="([^"]*)"/.exec(attributes);
+      if (id && ids.has(id[1])) { wrong.push(place + ' (repeated id)'); }
+      if (id) { ids.add(id[1]); }
+      if (!VOID.test(name) && !closed) { opened.push(name); }
+    }
+    if (opened.length) { wrong.push(file + ': not closed: ' + opened.join(' ')); }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('Every page asks for the style sheets that docs.css imports, without waiting for it', () => {
+  // Without these preloads the browser only finds them once it has docs.css: one more trip before the first paint
+  const imported = Array.from(read('shared/docs.css').matchAll(/@import url\('\.\/([\w.]+)'\)/g), (match) => match[1]);
+  assert.ok(imported.length > 3);
+  for (const file of PAGES.filter((name) => /shared\/docs\.css"/.test(read(name)))) {
+    const preloaded = Array.from(read(file).matchAll(/<link rel="preload" href="[^"]*shared\/([\w.]+)" as="style">/g), (match) => match[1]);
+    assert.deepEqual(preloaded, imported, file);
+  }
+});
+
+test('Every page has a strict policy, and the server adds what a <meta> cannot', () => {
+  for (const file of PAGES.concat('404.html')) {
+    const policy = Object.fromEntries(/http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(read(file))[1].split('; ').map((rule) => [rule.split(' ')[0], rule.split(' ').slice(1)]));
+    ['default-src', 'base-uri', 'form-action'].forEach((name) => { assert.deepEqual(policy[name], ["'none'"], file + ': ' + name); });
+    // Only files of the site, and two exact addresses of other hosts. The demo of Components needs more
+    const components = file.includes('extensions/components/');
+    const allowed = /^('self'|https:\/\/cdn\.jsdelivr\.net\/gh\/highlightjs\/cdn-release@[\d.]+\/build\/highlight\.min\.js|https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/)$/;
+    assert.deepEqual(policy['script-src'].filter((source) => !allowed.test(source)), components ? ['blob:'] : [], file + ': script-src');
+    assert.deepEqual(policy['style-src'], components ? ["'self'", "'unsafe-inline'"] : ["'self'"], file + ': style-src');
+    assert.deepEqual(policy['connect-src'], ["'self'"], file + ': connect-src');
+    // The policy comes before anything that loads a file
+    const loads = read(file).search(/<script|<link rel="(?:stylesheet|preload)"|<link href/);
+    assert.ok(loads === -1 || read(file).indexOf('http-equiv="Content-Security-Policy"') < loads, file + ': its place');
+  }
+  const everywhere = /^\/\*\n((?: {2}.+\n)+)/m.exec(read('_headers'))[1];
+  ['X-Content-Type-Options: nosniff', 'Access-Control-Allow-Origin: *', "Content-Security-Policy: frame-ancestors 'self'", 'Strict-Transport-Security: max-age='].forEach((header) => {
+    assert.ok(everywhere.includes('  ' + header), header);
+  });
 });
 
 test('REP-1: the paths that the READMEs name exist, and both name the same ones', () => {

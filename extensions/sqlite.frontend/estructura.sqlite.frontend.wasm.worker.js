@@ -1,5 +1,5 @@
 /*!
-Estructura / SQLite Frontend extension v1.24.1
+Estructura / SQLite Frontend extension v1.24.2
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -682,7 +682,8 @@ function cleanName(str, type, _default) {
       if (/[^a-zA-Z0-9\s(),+\-._]/.test(str)) {
         throw new Error('Unsupported characters in column type (' + str + ').');
       }
-      return str.toUpperCase().replace(/-(?=-)/g, '- ') || (typeof _default !== 'undefined' ? _default : 'TEXT');
+      // All in capital letters but the word after DEFAULT: it is a text ("DEFAULT pending"), which cannot have quotes.
+      return str.replace(/(\bdefault\s+)([a-z_]\w*)|[a-z]+/gi, (match, keyword, word) => word ? keyword.toUpperCase() + word : match.toUpperCase()).replace(/-(?=-)/g, '- ') || (typeof _default !== 'undefined' ? _default : 'TEXT');
   }
   return str.replace(/[^a-zA-Z0-9]/g, '');
 }

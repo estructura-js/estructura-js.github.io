@@ -13,9 +13,10 @@ Estructura is a lightweight, dependency-free JavaScript framework that assigns f
 | `index.html` | Site home page (in English) |
 | `es/` | Spanish version of the site, with the same folder structure; it shares the root's styles, scripts, and extensions |
 | `estructura.umd.js` | Core (UMD, ES3+) served by the CDN |
+| `guide/` | Guide of the core: type sequences, subtypes, handlers, API reference, console messages, and TypeScript |
 | `extensions/<name>/` | Each extension: `estructura.<name>.js` and its `index.html` documentation |
 | `examples/` | Example implementations; `examples/shared/` contains the common code |
-| `shared/` | Styles and scripts of the documentation pages; `shared/demos/` contains their live demos |
+| `shared/` | Styles and scripts of the documentation pages (`docs.js` in all of them, `docs.home.js` on the home page, and `docs.search.js` when the search is opened); `shared/demos/` contains their live demos |
 | `404.html`, `robots.txt`, `sitemap.xml` | Error page and files for search engines |
 | `tests/` | Tests of the core, the extensions, the examples, and the site (not published) |
 | `package.json`, `package-lock.json`, `.github/workflows/tests.yml` | Commands, pinned version of the deployment tool, and automatic run of the tests |
@@ -44,16 +45,16 @@ The core (`estructura.umd.js`, which exposes `_e`) is loaded first, and then the
 
 Loading an extension again (a repeated `<script>`) has no effect: the first load is kept, and the second one is ignored with a warning in the console. The core, however, must be loaded only once per page: another load creates a new `_e`, and the extensions loaded after it start from scratch, without what was registered in the previous ones.
 
-### A version that does not change
+### Version pinning
 
 The addresses above always serve the latest version: each deployment changes the code of the sites that use them. To choose when to update, use the address of the tag of a version, which always returns the same content, and the same one for the core and the extensions:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.1/estructura.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.1/extensions/events/estructura.events.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.2/estructura.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.2/extensions/events/estructura.events.min.js"></script>
 ```
 
-`v1.24.1` is the tag of that version in this repository. Its core is the one of the npm package `estructura-js@1.24.1`, which Unpkg and the `/npm/` addresses of jsDelivr serve. With `.min.js`, jsDelivr serves the file minified; with `.js`, as it is in the repository, with its version in its first lines. Each extension is tested with the core of the same version.
+`v1.24.2` is the tag of that version in this repository. Its core is the one of the npm package `estructura-js@1.24.2`, which Unpkg and the `/npm/` addresses of jsDelivr serve. With `.min.js`, jsDelivr serves the file minified; with `.js`, as it is in the repository, with its version in its first lines. Each extension is tested with the core of the same version.
 
 **Note on SQLite Frontend:** its Web Worker is created with a path relative to the page (`./estructura.sqlite.frontend.wasm.worker.js`), and Workers cannot be loaded from another origin. That is why the CDN is not enough: copy `estructura.sqlite.frontend.js`, `estructura.sqlite.frontend.wasm.worker.js`, and `_dependencies/_sqlite/` into the same directory as the page that uses it.
 
@@ -104,17 +105,30 @@ Recommendations:
 
 - **DOM and Reactive** include a replaceable sanitizer (`_dom.sanitize` and `_reactive.sanitize`; in Reactive, also the per-instance `sanitizer` option). By default, it neutralizes dangerous schemes (`javascript:`, `vbscript:`, non-media `data:`, and any `data:` in `<iframe>`, `<frame>`, `<embed>`, and `<object>`) in URL attributes and properties, and in Reactive it blocks interpolation in `on*` attributes. It does not modify text, `value`/`checked`, or HTML sinks (`innerHTML`, `outerHTML`, `srcdoc`): for the latter, plug in a library such as DOMPurify by replacing the `sanitize` function. Details in `extensions/dom/` and `extensions/reactive/`.
 - **Components** downloads and runs CSS, HTML, and JS. If the DOM can contain user HTML, the `data-e-components-origin` attributes would allow loading third-party code: configure the `allowedOrigins` allowlist in production (it also checks the final URL after redirects). With a Content Security Policy (CSP), it needs `script-src blob:` and `style-src 'unsafe-inline'`. Details in `extensions/components/`.
-- **Pages of this site:** each one declares its CSP in a `<meta>`, limited to its own files, to the two files of highlight.js that it uses, and to the analytics that Cloudflare adds to the page (`static.cloudflareinsights.com`, which reports to `/cdn-cgi/rum` of the site itself). It does not allow inline scripts: the live demos are in `shared/demos/`, and the inline script that Cloudflare adds with "JavaScript Detections" (`/cdn-cgi/challenge-platform/`) is blocked and leaves an error in the console unless that option is turned off in the Cloudflare dashboard.
+- **Pages of this site:** each one declares its CSP in a `<meta>`, limited to its own files, to the script of highlight.js, to what its live demo needs (Components), and to the analytics that Cloudflare adds to the page (`static.cloudflareinsights.com`, which reports to `/cdn-cgi/rum` of the site itself). It does not allow inline scripts: the live demos are in `shared/demos/`, and the inline script that Cloudflare adds with "JavaScript Detections" (`/cdn-cgi/challenge-platform/`) is blocked and leaves an error in the console unless that option is turned off in the Cloudflare dashboard. `_headers` adds what a `<meta>` cannot declare: other sites cannot show the pages in a frame (`frame-ancestors 'self'`), and browsers only use HTTPS with this domain for a year after each visit (HSTS).
 
 ## Tests
 
-They need Node.js 22.19 or later, and Chrome or Edge for the ones that run in a browser (`CHROME_PATH` sets another location). They use no package, so there is nothing to install:
+They need Node.js 22.19 or later, and Chrome or Edge for the ones that run in a browser (`CHROME_PATH` sets another location, or the one of Firefox to run them in it). They use no package, so there is nothing to install:
 
 ```bash
 npm test
 ```
 
-`npm run test:node` and `npm run test:browser` run one of the two parts, and `node tests/browser/run.js sqlite` runs only the browser tests whose name contains that text. GitHub runs all of them on each push and pull request.
+`npm run test:node` and `npm run test:browser` run one of the two parts, and `node tests/browser/run.js sqlite` runs only the browser tests whose name contains that text. GitHub runs all of them, in Chrome and in Firefox, on each push and pull request.
+
+## Documentation conventions
+
+There is no build: each page is written by hand, once in each language, and the tests check that both have the same structure and that the links lead somewhere. `shared/docs.js` does the rest from the HTML, so nothing has to be repeated or registered:
+
+- **Sections:** an `<h2 id>` or `<h3 id>` goes into “On this page”, gets its link, and can be found with the search.
+- **Options, methods, and messages:** each one is an `<li id>` of a `<ul class="docs-api">`, with its name in `<p class="docs-term"><code>`. It is a result of the search with its own address.
+- **Code:** `<pre><code class="language-javascript">` (or `html`, `typescript`, `bash`) and its copy button. In the guide, `//>` says what a line returns, and `npm test` runs it to check it.
+- **Alternatives:** a `<ul class="docs-options">` becomes tabs.
+- **Style sheets:** `shared/docs.css` imports the others, and each page preloads them so that the browser asks for all of them at once: a new one goes in both places.
+- **New pages:** add each one to the side navigation and the footer of the others, to `sitemap.xml`, and to the list of pages of `shared/docs.search.js`.
+
+The colors, sizes, and times are in `shared/docs.tokens.css`, which the examples use too. The mustard fill marks only the main action or what is selected.
 
 ## Deployment
 
@@ -131,13 +145,13 @@ To serve it locally:
 npm run dev
 ```
 
-`.assetsignore` excludes from deployment the files that must not be published (git, configuration, the READMEs, `tests/`, and the parts of the SQLite package that the browser does not load). `_headers` adds the HTTP headers: `nosniff` and access from other origins in every file, and the isolation (COOP and COEP) that SQLite Frontend needs in its pages. GitHub Pages uses neither of them: there, `.nojekyll` makes it publish also the files whose name starts with `_` or with a dot, which the demos of SQLite Frontend and Components need.
+`.assetsignore` excludes from deployment the files that must not be published (git, configuration, the READMEs, `tests/`, and the parts of the SQLite package that the browser does not load). `_headers` adds the HTTP headers: access from other origins and the security ones in every file, and the isolation (COOP and COEP) that SQLite Frontend needs in its pages. GitHub Pages uses neither of them: there, `.nojekyll` makes it publish also the files whose name starts with `_` or with a dot, which the demos of SQLite Frontend and Components need.
 
 ### Publishing a version
 
-1. Change the version in `package.json` and in the places that `npm run test:node` lists: `package-lock.json`, the core, the header of each extension, the pages, the news of the home page, and the addresses of “A version that does not change”, here and on the home page. If the code of the extensions has changed, increase also their RC number, on the home page and on the page of each one.
+1. Change the version in `package.json` and in the places that `npm run test:node` lists: `package-lock.json`, the core, the header of each extension, the pages, the news of the home page, and the addresses of “Version pinning”, here and on the home page. If the code of the extensions has changed, increase also their RC number, on the home page and on the page of each one.
 2. Publish the same core on npm from [its repository](https://github.com/okzgn/estructura): copy `estructura.umd.js` to its `dist/` folder and make the same changes in the ESM build and in its READMEs. There, `npm run check` verifies that both builds have the same code and version.
-3. Create the tag on the commit of the version and push it together with the branch, because the pages already point to it: `git tag v1.24.1` and `git push origin main v1.24.1`, for example.
+3. Create the tag on the commit of the version and push it together with the branch, because the pages already point to it: `git tag v1.24.2` and `git push origin main v1.24.2`, for example.
 
 ## Licenses
 

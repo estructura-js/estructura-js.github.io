@@ -260,6 +260,79 @@ test('HTTP-2: with another "responseType" set in the XHR, the body is its "respo
   }
 });
 
+test('X-HTT-1: each request keeps the callbacks and the "responseType" that its options had when it started', () => {
+  const seen = [], options = { url: '/a', onSuccess(body) { seen.push(['a', body, this === options]); } };
+  _http(options);
+  const first = FakeXHR.last;
+  options.url = '/b';
+  options.responseType = 'json';
+  options.onSuccess = (body) => { seen.push(['b', body]); };
+  options.onError = () => { seen.push(['b error']); };
+  _http(options);
+  answer(FakeXHR.last, { responseText: '{"b":1}' });
+  answer(first, { responseText: '{"a":1}' });
+  _http(Object.assign(options, { onError: null }));
+  const failed = FakeXHR.last;
+  options.onError = () => { seen.push(['added later']); };
+  answer(failed, { status: 500 });
+  assert.deepEqual(seen, [['b', { b: 1 }], ['a', '{"a":1}', true]]);
+});
+
+test('Control: the options can be an instance, with its callbacks in the class', () => {
+  class Request {
+    constructor(url) { this.url = url; this.seen = []; }
+    onSuccess(body) { this.seen.push(body); }
+    onProgress(loaded) { this.seen.push(loaded); }
+  }
+  const request = new Request('/x');
+  _http(request);
+  FakeXHR.last.onprogress({ lengthComputable: true, loaded: 1, total: 2 });
+  answer(FakeXHR.last, { responseText: 'ok' });
+  assert.deepEqual(request.seen, [1, 'ok']);
+});
+
+test('X-HTT-2: "patch" is sent in upper case, as the browser does with the other methods', () => {
+  for (const [method, sent] of [['patch', 'PATCH'], ['Patch', 'PATCH'], ['PATCH', 'PATCH'], ['post', 'post'], ['purge', 'purge'], [undefined, 'GET']]) {
+    _http({ url: '/x', method });
+    assert.equal(FakeXHR.last.method, sent);
+  }
+});
+
+test('X-HTT-3: a "timeout" that is not valid is warned, and a decimal is rounded up', () => {
+  const warnings = [], warn = console.warn;
+  console.warn = (text) => { warnings.push(text); };
+  try {
+    for (const [timeout, expected] of [[100, 100], ['100', 100], [0.5, 1], [99.2, 100], [0, undefined], [undefined, undefined], [null, undefined], [false, undefined], ['', undefined]]) {
+      _http({ url: '/x', timeout });
+      assert.equal(FakeXHR.last.timeout, expected, String(timeout));
+    }
+    assert.deepEqual(warnings, []);
+    for (const timeout of ['100ms', -20, NaN, {}, Symbol('x'), Object.create(null)]) {
+      assert.equal(typeof _http({ url: '/x', timeout }).then, 'function');
+      assert.equal(FakeXHR.last.timeout, undefined);
+    }
+  }
+  finally { console.warn = warn; }
+  assert.deepEqual(warnings.map((text) => /Invalid timeout "(.*?)"/.exec(text)[1]), ['100ms', '-20', '[object Object]', 'Symbol(x)', 'object']);
+});
+
+test('X-HTT-4: the XHR aborted in onReadyStateChange, when the response is complete, is a canceled request', async () => {
+  const calls = [];
+  const control = _http({
+    url: '/x',
+    onReadyStateChange(state, status, xhr) { if (state === 4) { xhr.abort(); } },
+    onAbort() { calls.push('abort'); }
+  });
+  const xhr = FakeXHR.last;
+  // As the browser does then: back to 0, without the "abort" event
+  xhr.abort = () => { Object.assign(xhr, { readyState: 0, status: 0, responseText: '' }); };
+  answer(xhr, { responseText: 'ok' });
+  // Without an outcome, waiting for the promise itself would never end
+  const outcome = await Promise.race([control.then(() => 'resolved', (e) => e.type + ': ' + e.message), nextTask().then(() => 'pending')]);
+  assert.equal(outcome, 'abort: Request aborted: /x');
+  assert.deepEqual(calls, ['abort']);
+});
+
 test('REP-3: a request that takes too long calls onTimeout, or onError if there is none', async () => {
   const calls = [];
   const control = _http({ url: '/slow', timeout: 50, onTimeout: (xhr) => { calls.push(['timeout', xhr]); }, onError: () => { calls.push(['error']); } });

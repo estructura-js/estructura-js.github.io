@@ -145,6 +145,51 @@ test('Control: with errors(true), an unknown handler or a circular shortcut stop
   assert.equal(other.html.listenerCount(), 0, 'no listener is registered after the error');
 });
 
+test('Z-HND-6: a value of a group that is neither a function nor a shortcut is skipped with a warning that names it', () => {
+  const setupGroup = (value) => {
+    const dom = setup(), ran = [];
+    dom.el('b', { 'data-e-handler': 'save', 'data-e-handler-id': 's' });
+    const both = dom.el('b', { 'data-e-handler': 'ok save', 'data-e-handler-id': 'o', 'data-e-handler-event': 'click' });
+    return { dom, ran, both, group: { save: value, ok() { ran.push(this.liveElement); } } };
+  };
+  // Also a handler that is there only for some users: { save: is_admin && save }
+  const skipped = [
+    [false, 'Boolean'], [null, 'Null'], [5, 'Number'], [{ default: () => {} }, 'Object'], [[() => {}], 'Function'], [['ok', null], 'Null']
+  ];
+  for (const [value, type] of skipped) {
+    const { dom, ran, both, group } = setupGroup(value), saved = console.warn, warnings = [];
+    dom._handlers.console('warn');
+    console.warn = (text) => { warnings.push(text); };
+    try {
+      dom._handlers(group).start();
+      dom.dispatch(both, 'click', { bubbles: true });
+      dom._handlers(group).public('group');
+      dom._handlers('group').end();
+    }
+    finally { console.warn = saved; }
+    const expected = '_handlers: "save" must be a Function, a String or an Array of names, not: ' + type + '. Skipped.';
+    // Once for each group, and not when it is imported by its name
+    assert.deepEqual(warnings, [expected, expected]);
+    // In a list, the names that are right run
+    assert.deepEqual(ran, Array.isArray(value) && value[0] === 'ok' ? [both, both] : [both]);
+  }
+
+  for (const [value, expected] of [[undefined, /Unknown handler: save/], ['nope', /Unknown handler: nope/], [['nope'], /Unknown handler: nope/]]) {
+    const { dom, ran, both, group } = setupGroup(value);
+    assert.throws(() => dom._handlers(group).start(), expected);
+    // With errors(false) what is wrong is skipped
+    dom._handlers.errors(false);
+    dom._handlers(group).start();
+    dom.dispatch(both, 'click', { bubbles: true });
+    assert.deepEqual(ran, [both]);
+  }
+
+  // An empty list is a shortcut without handlers
+  const dom = setup();
+  dom.el('b', { 'data-e-handler': 'save', 'data-e-handler-id': 's' });
+  dom._handlers({ save: [] }).start();
+});
+
 test('Control: a Node or a CSS selector as start node limits the scope', () => {
   const dom = setup();
   const ran = [];

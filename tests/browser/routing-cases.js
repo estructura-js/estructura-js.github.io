@@ -30,8 +30,17 @@
     };
     app.back = function () { return app.go(-1); };
     app.forward = function () { return app.go(1); };
-    // An anchor that the router leaves to the browser
-    app.anchor = async function (hash) { var a = app.win.document.getElementById('native'); a.setAttribute('href', hash); a.click(); await T.wait(40); };
+    // An anchor that the router leaves to the browser. Firefox follows it a moment after the click, and an anchor whose
+    // "href" is set to the value that it has can keep the address that it had before pushState().
+    app.anchor = async function (hash) {
+      var a = app.win.document.getElementById('native'), is_same = app.win.location.hash === hash;
+      var followed = new Promise(function (resolve) { app.win.addEventListener('hashchange', resolve, { once: true }); });
+      a.removeAttribute('href');
+      a.setAttribute('href', hash);
+      a.click();
+      await Promise.race([followed, T.wait(is_same ? 40 : 3000)]);
+      await T.wait(20);
+    };
     app.link = function (href) { var a = app.win.document.getElementById('link'); a.setAttribute('href', BASE + href); a.click(); };
     app.foreign = function (state, path) { app.win.history.pushState(state, '', path === undefined ? undefined : BASE + path); };
     app.reload = async function () {
@@ -240,6 +249,29 @@
       await T.wait(60);
       T.check('T-ROU-2: a callback that waits, removes a parameter of its address and calls next() goes on' + mode,
         app.take().join() === 'page' && app.address() === '/callback', app.address());
+      app.win.frameElement.remove();
+
+      app = await open('/', function (win, app) {
+        win._routing('*', function (ctx) { app.seen.push(ctx.path + ' ' + ctx.state.from); });
+        win._routing.start();
+      });
+      app.R.show('/?item', { from: 'search' });
+      app.take();
+      await app.reload();
+      ran = app.take().join();
+      T.check('X-ROU-3: the entry has its state when the page is loaded again' + mode, ran === '/?item search', [ran, app.win.history.state]);
+
+      doc = app.win.document;
+      doc.body.insertAdjacentHTML('beforeend', '<div id="draft" contenteditable="true">Draft <a href="' + BASE + '/?other">link</a> <i contenteditable="false"><a href="' + BASE + '/?chip">chip</a></i></div>');
+      // The browser does follow an editable link that a script clicks, unlike the user: this listener, after the one of
+      // the router, notes what the router has done with the click and stops it there
+      var intercepted = [];
+      app.win.addEventListener('click', function (e) { intercepted.push(e.defaultPrevented); e.preventDefault(); });
+      doc.querySelector('#draft > a').click();
+      T.check('X-ROU-4: a click on a link inside an editable content is not of the router' + mode, intercepted.join() === 'false' && app.take().length === 0, intercepted);
+      doc.querySelector('#draft i a').click();
+      ran = app.take().join();
+      T.check('Control: a link in a part of it that is not editable is' + mode, intercepted.join() === 'false,true' && ran === '/?chip undefined', [intercepted, ran]);
       app.win.frameElement.remove();
     }
 

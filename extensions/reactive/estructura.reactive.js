@@ -1,5 +1,5 @@
 /*!
-Estructura / Reactive extension v1.24.1
+Estructura / Reactive extension v1.24.2
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -225,7 +225,7 @@ For commercial licensing, please visit one of the following:
   var _reactive = _e.instance('reactive');
   _lock_options(_reactive, 'reactive', { args: 'array', handlers: 'hidden', collision: 'general' });
   _reactive.subtype('browser-dom');
-  // Any element is a "Node", also those missing from the core map (<time>, custom elements, SVG children...)
+  // Any element is a "Node", also those missing from the core map (SVG children, the newest elements of the browsers...)
   _reactive.subtype({
     'Object': function (input) {
       return input && input.nodeType === 1 && typeof input.tagName === 'string' ? 'Node' : false;
@@ -371,10 +371,24 @@ For commercial licensing, please visit one of the following:
         }
 
         last_assignments.set(property, ++assignment_count);
-        if (target[property] !== value) {
+        // NaN is not equal to itself: assigning it again is not a change either
+        if (target[property] !== value && (value === value || target[property] === target[property])) {
           target[property] = value;
           if (typeof value === 'string') { _note_state_text(property, value, []); }
           _schedule_render(property, _reactive_input_node);
+        }
+        return true;
+      },
+      // Its nodes are still bound: they show the variable without a value, until it is assigned again
+      deleteProperty: function (target, property) {
+        if (private_fns[property]) {
+          _error('Cannot use private method name: ' + property);
+        }
+
+        if (typeof property === 'string' && property in target) {
+          last_assignments.set(property, ++assignment_count);
+          delete target[property];
+          _schedule_render(property);
         }
         return true;
       }
@@ -407,6 +421,8 @@ For commercial licensing, please visit one of the following:
     attr_owners,
     waiting_selects,
     changed_selects,
+    checked_radios,
+    shown_values,
     added_options,
     removed_options,
     // While the observer processes a batch: the variables that lost all their bindings (see the observer)
@@ -434,6 +450,10 @@ For commercial licensing, please visit one of the following:
       // option that had that value until it got another one (or null), and the ones of them whose options have just changed
       waiting_selects = new Map();
       changed_selects = new Set();
+      // The radio buttons that a render has checked (see _reactive_state_radio_group)
+      checked_radios = new Set();
+      // What each <input> showed once the state wrote its value, or the user typed it
+      shown_values = new WeakMap();
       // The new options of the changes that the observer is processing (option -> number of its change), and the ones that
       // have been taken out of their <select> (see _is_shown_by_browser)
       added_options = new Map();
@@ -516,8 +536,9 @@ For commercial licensing, please visit one of the following:
           _bind(node, template, extracted);
 
           // Added later, it is not rendered now: if the option of the state is not there either, it waits for it
-          if (deleted_in_batch && node.name === 'value' && owner && owner.nodeName === 'SELECT' && !_has_option(owner.options, _execute_template(template))) {
-            waiting_selects.set(owner, null);
+          if (deleted_in_batch && node.name === 'value' && owner && owner.nodeName === 'SELECT') {
+            try { if (!_has_option(owner.options, _execute_template(template))) { waiting_selects.set(owner, null); } }
+            catch (e) { /* A value without text: the error is the one of its render */ }
           }
         },
 
@@ -757,9 +778,17 @@ For commercial licensing, please visit one of the following:
       var renderedText = compiled[0];
       for (var i = 1; i < compiled.length; i += 2) {
         var val = _reactive_exposed_state[compiled[i]];
-        renderedText += (val !== undefined ? val : '') + compiled[i + 1];
+        renderedText += (val !== undefined ? _value_text(val) : '') + compiled[i + 1];
       }
       return renderedText;
+    }
+
+    // String(), and not "+": an object with a text and a number (a date, for example) gives its text. One that only has
+    // the number (valueOf()) gives the number: an object, also of another window, or a function.
+    function _value_text(value) {
+      var text = String(value);
+      return (value !== null && typeof value === 'object' && text === Object.prototype.toString.call(value)) ||
+        (typeof value === 'function' && value.toString === Function.prototype.toString) ? '' + value : text;
     }
 
     // The text for an attribute, once the sanitizer has looked at it
@@ -771,13 +800,21 @@ For commercial licensing, please visit one of the following:
       return text === null || text === undefined ? '' : String(text);
     }
 
+    // The element of a bound node: a removed attribute no longer has it
+    function _bound_element(node) {
+      return node.nodeType === 2 ? node.ownerElement || attr_owners.get(node) : node.parentNode;
+    }
+
     // An attribute is in the DOM through its element: Attr.isConnected is always false.
     function _is_bound_node_connected(node) {
-      if (node.nodeType === 2) {
-        var owner = node.ownerElement || attr_owners.get(node);
-        return !!owner && owner.isConnected;
-      }
-      return node.isConnected;
+      var place = node.nodeType === 2 ? _bound_element(node) : node;
+      return !!place && place.isConnected;
+    }
+
+    function _release(node) {
+      var element = node.nodeType === 2 ? _bound_element(node) : null;
+      if (element) { _delete_attr_variable(element, node.nodeName); }
+      else { _delete_variable(node); }
     }
 
     function _delete_variable(node) {
@@ -1026,6 +1063,12 @@ For commercial licensing, please visit one of the following:
       _select_state_options(errors);
       added_options.clear();
 
+      _end_batch(errors);
+      _throw_errors(errors);
+    });
+
+    // Announces the variables that the changes of a batch have left without nodes
+    function _end_batch(errors) {
       var deleted = deleted_in_batch;
       deleted_in_batch = null;
       deleted.forEach(function (variableName) {
@@ -1034,19 +1077,31 @@ For commercial licensing, please visit one of the following:
         try { _reactive_state_on_variable_del(variableName); }
         catch (e) { errors.push(e); }
       });
-
-      _throw_errors(errors);
-    });
+    }
 
     function _reactive_state_on() {
-      var known_here = known_by_root.get(_reactive_node) || [];
+      var known_here = known_by_root.get(_reactive_node) || [], errors = [];
       if (known_here.indexOf(known) === -1) { known_by_root.set(_reactive_node, known_here.concat(known)); }
 
-      _node_types.add[_reactive_node.nodeType === 3 ? '3' : '1'](_reactive_node);
+      // A template that other code has written in a bound node, while the instance was stopped, takes the place of the
+      // previous one, as when it is observing
+      var replaced = new Set();
+      variables.forEach(function (nodes) {
+        nodes.forEach(function (node) { if (_has_new_template(node, _bound_element(node), reactive_templates.get(node))) { replaced.add(node); } });
+      });
+
+      // Called by "createdVariable" while the observer or another on() compiles, it is a part of that batch
+      var outer_batch = deleted_in_batch;
+      deleted_in_batch = outer_batch || new Set();
+      try {
+        replaced.forEach(_release);
+        _node_types.add[_reactive_node.nodeType === 3 ? '3' : '1'](_reactive_node);
+      }
+      finally { if (!outer_batch) { _end_batch(errors); } }
 
       var updates = new Map();
       variables.forEach(function (nodes, variableName) { updates.set(variableName, undefined); });
-      var errors = _reactive_state_render(updates);
+      errors = errors.concat(_reactive_state_render(updates, true));
 
       // A node that failed to render does not leave the instance stopped: its error is thrown at the end
       _reactive_state_start();
@@ -1134,6 +1189,7 @@ For commercial licensing, please visit one of the following:
 
         // The user has chosen an option: this <select> no longer waits for the one of the state
         if (element.selectedIndex >= 0) { waiting_selects.delete(element); }
+        if (element.nodeName === 'INPUT') { shown_values.set(element, element.value); }
 
         if (_reactive_exposed_state[variableName] !== newValue) {
           // Another listener of this event assigned the variable (e.g. a normalized value): the control takes that
@@ -1149,7 +1205,7 @@ For commercial licensing, please visit one of the following:
 
       // Checking a radio button unchecks the rest of its group without any event on them
       if (element.type === 'radio' && element.checked && element.name) {
-        _reactive_state_radio_group(element, variableName);
+        _reactive_state_radio_group(element, variableName, _radio_groups(), root_assignments.get(event));
       }
     }
 
@@ -1163,37 +1219,55 @@ For commercial licensing, please visit one of the following:
       return variables_nodes.get(node)[0] || null;
     }
 
-    // Sets to false the variables of the other radio buttons of the group (same name and form) inside the root
-    function _reactive_state_radio_group(element, variableName) {
-      var inputs = _reactive_node.querySelectorAll('input');
+    // The radio buttons of the root by form and name: the browser keeps one of each group checked. In a <form>, a control
+    // named "querySelectorAll" takes the place of the method.
+    function _radio_groups() {
+      var groups = new Map(), inputs = (_reactive_node.nodeType === 1 ? Element.prototype : _reactive_node).querySelectorAll.call(_reactive_node, 'input');
       for (var i = 0; i < inputs.length; i++) {
         var radio = inputs[i];
-        if (radio === element || radio.type !== 'radio' || radio.name !== element.name || radio.form !== element.form) {
-          continue;
-        }
+        if (radio.type !== 'radio' || !radio.name) { continue; }
 
-        var radioVariable = _bound_variable(radio, 'checked');
-        if (radioVariable && radioVariable !== variableName && _reactive_exposed_state[radioVariable] !== false) {
-          _reactive_exposed_state[radioVariable] = false;
+        var names = groups.get(radio.form);
+        if (!names) { groups.set(radio.form, names = new Map()); }
+        if (names.has(radio.name)) { names.get(radio.name).push(radio); }
+        else { names.set(radio.name, [radio]); }
+      }
+      return groups;
+    }
+
+    // The page has assigned the variable after the change that is being handled: since its event began, or, in a render,
+    // since the render did
+    function _is_assigned_later(variableName, event_start) {
+      return event_start === undefined ? render_pending_updates.has(variableName) : last_assignments.get(variableName) > event_start;
+    }
+
+    // Sets to false the variables of the other radio buttons of the group (same name and form) inside the root. Not one
+    // that the page has assigned later, which decides when it is rendered, nor one that cannot be assigned (with a getter
+    // only, for example).
+    function _reactive_state_radio_group(element, variableName, groups, event_start) {
+      var names = groups.get(element.form), group = names && names.get(element.name) || [];
+      for (var i = 0; i < group.length; i++) {
+        if (group[i] === element) { continue; }
+
+        var radioVariable = _bound_variable(group[i], 'checked');
+        if (radioVariable && radioVariable !== variableName && !_is_assigned_later(radioVariable, event_start) && _reactive_exposed_state[radioVariable] !== false) {
+          var descriptor = Object.getOwnPropertyDescriptor(_reactive_exposed_object, radioVariable);
+          if (!descriptor || descriptor.set || descriptor.writable) { _reactive_exposed_state[radioVariable] = false; }
         }
       }
     }
 
     // Renders the nodes bound to the variables of "updates" (variable name -> node left out of its render: the two-way
     // binding of the control that the user has just changed), each node once even if several of its variables changed.
-    // A node that fails does not stop the others: returns the errors.
-    function _reactive_state_render(updates) {
+    // is_start: every node, for on(). A node that fails does not stop the others: returns the errors.
+    function _reactive_state_render(updates, is_start) {
       var nodes = new Map(), errors = [];
 
       updates.forEach(function (excluded_node, variableName) {
         (variables.get(variableName) || []).forEach(function (node) {
           if (!_is_bound_node_connected(node)) {
-            var element = node.nodeType === 2 ? (node.ownerElement || attr_owners.get(node)) : null;
             // Releasing a node calls "deletedVariable", which can throw
-            try {
-              if (element) { _delete_attr_variable(element, node.nodeName); }
-              else { _delete_variable(node); }
-            }
+            try { _release(node); }
             catch (e) { errors.push(e); }
             return;
           }
@@ -1206,20 +1280,29 @@ For commercial licensing, please visit one of the following:
       });
 
       nodes.forEach(function (variable_names, node) {
-        try { _render_node(node, variable_names); }
+        try { _render_node(node, variable_names, is_start); }
         catch (e) { errors.push(new Error('Variable render error: ' + _error_message(e))); }
       });
       _select_state_options(errors);
 
+      // The browser has unchecked the rest of the group of each one, as when the user checks it
+      if (checked_radios.size) {
+        var radios = checked_radios, groups = _radio_groups();
+        checked_radios = new Set();
+        radios.forEach(function (radio) {
+          try { if (radio.checked) { _reactive_state_radio_group(radio, _bound_variable(radio, 'checked'), groups); } }
+          catch (e) { errors.push(e); }
+        });
+      }
+
       return errors;
     }
 
-    // Whether other code has written another template in a node, in the same task and before this render: the observer has
-    // not seen it yet, and it would not see it either if the value of the previous one replaced it. An incorrect one does
-    // not take the place of the previous one, nor does any in a node that has left the root.
+    // Whether other code has written another template in a node, which the observer has not seen. An incorrect one does not
+    // take the place of the previous one, nor does any in a node that has left the root.
     function _has_new_template(node, element, template) {
       var is_attribute = node.nodeType === 2, current = is_attribute ? Element.prototype.getAttributeNode.call(element, node.name) : node, parsed;
-      if (!is_observing || !current || !rendered_values.has(node) || current.nodeValue === rendered_values.get(node) || current.nodeValue.indexOf(re_prefix) === -1 ||
+      if (!current || current.nodeValue === rendered_values.get(node) || current.nodeValue.indexOf(re_prefix) === -1 ||
         _is_written_text(current) || !_reactive_node.contains(is_attribute ? element : node)) { return false; }
 
       try { parsed = _parse_template(current); }
@@ -1233,18 +1316,20 @@ For commercial licensing, please visit one of the following:
       return template.length === 3 && !/\S/.test(template[0] + template[2]) ? template[1] : template.join('\0');
     }
 
-    function _render_node(node, variable_names) {
+    function _render_node(node, variable_names, is_start) {
       var template = reactive_templates.get(node);
       if (!template) { return; }
 
       var
       is_attribute = node.nodeType === 2,
-      element = is_attribute ? (node.ownerElement || attr_owners.get(node)) : node.parentNode,
+      element = _bound_element(node),
       name = is_attribute ? node.name : 'textContent',
       is_boolean = is_attribute && boolean_attrs[name],
       value;
 
-      if (_has_new_template(node, element, template)) { return; }
+      // Written in the same task and before this render: the observer would not see it either if the value of the previous
+      // one replaced it
+      if (is_observing && (is_start || rendered_values.has(node)) && _has_new_template(node, element, template)) { return; }
 
       if (is_boolean) {
         value = _reactive_exposed_state[variable_names[0]];
@@ -1271,6 +1356,8 @@ For commercial licensing, please visit one of the following:
         rendered_values.set(node, '');
         written_values.set(node, { text: '', template: template, owners: owners });
         var property = boolean_properties[name] || name;
+        // Also one that was already checked: the browser does it with a new view, before the state
+        if (value && name === 'checked' && element.type === 'radio' && element.name) { checked_radios.add(element); }
         if (value) { element.setAttribute(name, ''); }
         else {
           // A control that the user has checked does not have the attribute: adding it before removing it tells the other
@@ -1287,7 +1374,11 @@ For commercial licensing, please visit one of the following:
         if (property in element && element[property] !== value) { element[property] = value; }
       }
       else {
-        var option = element && element.nodeName === 'OPTION' ? element : null, option_value = option && option.value, is_selected = option && option.selected;
+        var
+        option = element && element.nodeName === 'OPTION' ? element : null, option_value = option && option.value, is_selected = option && option.selected,
+        caret = _caret(element),
+        // What the control shows is still the value of the state, as the browser has fitted it
+        is_shown = is_attribute && shown_values.has(element) && shown_values.get(element) === element.value;
 
         // Noted before writing: the observer ignores a record whose node still has this value
         rendered_values.set(node, value);
@@ -1297,14 +1388,24 @@ For commercial licensing, please visit one of the following:
         }
 
         if (is_attribute) {
-          node.value = value;
+          // on() does not write again what an attribute already has, which would load a "src" again. The observers of the
+          // other instances have to know who wrote it.
+          if (!is_start || node.value !== value || (written && (written.owners.length > 1 || written.owners[0] !== owner_mark))) { node.value = value; }
           // The value of a control stops following its attribute once the user edits it, and a <select> never
           // follows it: without a selected option it is "", which can be also the value of an option. In the elements of
           // numeric_value_tags the property would rewrite the attribute.
           if (name === 'value' && 'value' in element && !numeric_value_tags[element.nodeName] && (element.value !== value || element.selectedIndex === -1)) {
-            element.value = value;
+            _write_control(element, value);
             if (value.indexOf(re_prefix) !== -1) { _mark_written_text(element, value, template); }
           }
+          // The browser fits the value of a range in its limits, and any value in its type, when it is written: with other
+          // ones, the last value of the state is written again, unless the user or the page have changed it (the reset of a
+          // form, for example)
+          else if (is_shown && (name === 'type' || (element.type === 'range' && (name === 'min' || name === 'max' || name === 'step')))) {
+            var last = written_values.get(attribute_registry.get(element).value), last_value = last && (last.typed !== undefined ? last.typed : last.text);
+            if (last && element.value !== last_value) { _write_control(element, last_value); }
+          }
+          if (element.nodeName === 'INPUT' && (name === 'value' || is_shown)) { shown_values.set(element, element.value); }
           if (name === 'value' && element.nodeName === 'SELECT') {
             if (element.selectedIndex === -1) { waiting_selects.set(element, null); }
             else { waiting_selects.delete(element); }
@@ -1313,14 +1414,37 @@ For commercial licensing, please visit one of the following:
         else {
           node.textContent = value;
           // Once the user edits a <textarea>, its text node no longer drives what it shows
-          if (element && element.nodeName === 'TEXTAREA' && element.value !== value) { element.value = value; }
+          if (element && element.nodeName === 'TEXTAREA' && element.value !== value) { _write_control(element, value); }
         }
+        _restore_caret(element, caret);
         // An option without a value yet is not the one of the state, although the state has none either
         if (option_value && option.value !== option_value) { _note_renamed_option(option, option_value, is_selected); }
         if (element && element.nodeName !== 'SELECT') { _note_changed_select(node); }
       }
 
       _render_event('afterMutateVariable', variable_names, value, element, node, name);
+    }
+
+    function _write_control(element, value) {
+      // The page can only empty a file input: writing any other value is an error
+      if (element.nodeName !== 'INPUT' || element.type !== 'file' || value === '') { element.value = value; }
+    }
+
+    // Where the user is typing, or null. The browser takes the caret to one end of the control when its value is written. A
+    // control that has no caret (type="number") gives null in "selectionEnd".
+    function _caret(element) {
+      if (!element || (element.nodeName !== 'INPUT' && element.nodeName !== 'TEXTAREA') || element.getRootNode().activeElement !== element ||
+        typeof element.selectionEnd !== 'number' || element.selectionStart !== element.selectionEnd) { return null; }
+      return { text: element.value, position: element.selectionEnd };
+    }
+
+    // What is typed in the middle of a text goes on there: after the text that it had before, if it has not changed, or
+    // before the one that it had after. The state can also have changed its type to one without a caret.
+    function _restore_caret(element, caret) {
+      if (!caret || element.value === caret.text || typeof element.selectionEnd !== 'number') { return; }
+      var after = caret.text.length - caret.position, position = caret.position;
+      if (!after || element.value.slice(0, position) !== caret.text.slice(0, position)) { position = Math.max(0, element.value.length - after); }
+      element.setSelectionRange(position, position);
     }
 
     // Once per variable that changed, although the node is written only once

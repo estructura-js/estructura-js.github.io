@@ -172,6 +172,7 @@
     overflow-y: auto;
     overflow-x: auto;
 }
+.app-table-scroll:focus-visible { outline-offset: -0.125rem; }
 
 .app-data-table {
     width: 100%;

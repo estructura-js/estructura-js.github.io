@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<title>Core guide | Estructura</title>
+
+	<link rel="icon" href="../estructura.icon.png">
+	<link rel="canonical" href="https://estructura.okzgn.com/guide/">
+	<link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/guide/">
+	<link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/guide/">
+	<link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/guide/">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="description" content="Guide to the Estructura core, type-based multiple dispatch for JavaScript: methods, handlers, subtypes, collisions, API reference, console messages, and TypeScript.">
+	<meta name="author" content="OKZGN">
+	<meta name="theme-color" content="#fbf8ef" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#15130d" media="(prefers-color-scheme: dark)">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; font-src 'self'; child-src 'none'; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
+
+	<meta property="og:title" content="Estructura: core guide">
+	<meta property="og:description" content="Guide to the Estructura core, type-based multiple dispatch for JavaScript: methods, handlers, subtypes, collisions, API reference, console messages, and TypeScript.">
+	<meta property="og:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
+	<meta property="og:url" content="https://estructura.okzgn.com/guide/">
+	<meta property="og:site_name" content="Estructura">
+	<meta property="og:type" content="website">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:locale:alternate" content="es_ES">
+
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:title" content="Estructura: core guide">
+	<meta name="twitter:description" content="Guide to the Estructura core, type-based multiple dispatch for JavaScript: methods, handlers, subtypes, collisions, API reference, console messages, and TypeScript.">
+	<meta name="twitter:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
+
+	<link rel="preload" href="../fb.ttf" as="font" type="font/ttf" crossorigin>
+	<link rel="preload" href="../fr.ttf" as="font" type="font/ttf" crossorigin>
+	<link href="../shared/docs.css" rel="stylesheet">
+	<link rel="preload" href="../shared/docs.tokens.css" as="style">
+	<link rel="preload" href="../shared/docs.base.css" as="style">
+	<link rel="preload" href="../shared/docs.layout.css" as="style">
+	<link rel="preload" href="../shared/docs.components.css" as="style">
+	<link rel="preload" href="../shared/docs.nav.css" as="style">
+	<link rel="preload" href="../shared/docs.home.css" as="style">
+	<script src="../estructura.umd.js" defer></script>
+	<script src="../shared/docs.js" defer></script>
+</head>
+
+<body>
+<div class="docs-shell is-docs">
+	<header class="site-bar">
+		<div class="site-bar-inner">
+			<a class="site-brand" href="../" aria-label="Estructura: home"><img class="site-brand-logo" src="../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
+			<span class="site-version" title="Core version">v1.24.2</span>
+			<nav class="site-links" aria-label="Site">
+				<a href="../guide/" aria-current="page">Guide</a>
+				<a href="../#extensions">Extensions</a>
+				<a class="is-wide" href="../#examples">Examples</a>
+			</nav>
+			<div class="site-tools">
+				<button type="button" class="site-search"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span>Search</span> <kbd>Ctrl K</kbd></button>
+				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura" aria-label="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+				<a class="site-lang" href="../es/guide/" hreflang="es" lang="es"><span>Español</span> <abbr>ES</abbr></a>
+			</div>
+		</div>
+	</header>
+<div class="docs-container docs-page">
+	<div class="docs-subbar">
+		<button type="button" aria-expanded="false" aria-controls="docs_nav">Menu</button>
+		<button type="button" aria-expanded="false" aria-controls="docs_toc">On this page</button>
+	</div>
+	<nav class="docs-nav docs-sidebar" id="docs_nav" aria-label="Documentation">
+		<div class="docs-panel">
+			<p class="docs-nav-title">Core</p>
+			<ul>
+				<li><a href="./" aria-current="page">Guide</a></li>
+			</ul>
+			<p class="docs-nav-title">DOM and reactivity</p>
+			<ul>
+				<li><a href="../extensions/dom/">DOM</a></li>
+				<li><a href="../extensions/events/">Events</a></li>
+				<li><a href="../extensions/reactive/">Reactive</a></li>
+			</ul>
+			<p class="docs-nav-title">Architecture</p>
+			<ul>
+				<li><a href="../extensions/components/">Components</a></li>
+				<li><a href="../extensions/handlers/">Handlers</a></li>
+				<li><a href="../extensions/routing/">Routing</a></li>
+			</ul>
+			<p class="docs-nav-title">Network and storage</p>
+			<ul>
+				<li><a href="../extensions/http/">HTTP</a></li>
+				<li><a href="../extensions/sqlite.frontend/">SQLite Frontend</a></li>
+			</ul>
+			<p class="docs-nav-title">Examples</p>
+			<ul class="is-outside">
+				<li><a href="../examples/auth-multiuser-interface/">Authentication</a></li>
+				<li><a href="../examples/pos-services-and-products/">Point of sale</a></li>
+			</ul>
+		</div>
+	</nav>
+
+	<main class="docs-main">
+		<header id="description">
+			<div class="docs-title"><h1 class="title">Core guide</h1></div>
+			<p class="docs-lead">Type-based multiple dispatch: methods and handlers, subtypes and aliases, specificity, error handling, and TypeScript. The first four sections cover the essentials; the API reference, the console messages, and troubleshooting follow.</p>
+			<ul class="docs-facts">
+				<li><b>Global:</b> <code>_e</code></li>
+				<li><b>Compatibility:</b> ES3+</li>
+				<li><b>License:</b> <a target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura/blob/main/LICENSE">MIT</a></li>
+				<li><b>npm:</b> <a target="_blank" rel="noopener noreferrer" href="https://npmjs.com/estructura-js">estructura-js</a></li>
+				<li><b>Installation:</b> <a href="../#get_started">npm, CDN, or ES module</a></li>
+			</ul>
+		</header>
+		<section>
+			<h2 id="quick_start">Quick start</h2>
+			<p>Assign methods to types with <code>_e.fn()</code>, and then pass values to the dispatcher, <code>_e()</code>:</p>
+			<pre><code class="language-javascript">_e.fn({
+  String: {
+    size: ([text]) =&gt; text.length
+  },
+  Array: {
+    size: ([list]) =&gt; list.length,
+
+    String: {
+      join: ([list, separator]) =&gt; list.join(separator)
+    }
+  }
+});
+
+_e('hello').size();         //&gt; 5
+_e(['a', 'b']).size();      //&gt; 2
+_e(['a', 'b'], '-').join(); //&gt; "a-b"</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<ul>
+				<li>A key that starts with an uppercase letter is a type (<code>String</code>, <code>Array</code>). A key that starts with a lowercase letter is a method (<code>size</code>, <code>join</code>).</li>
+				<li>A type nested in another one is the type of the next argument: <code>join</code> is assigned to the sequence of <code>_e(array, string)</code>.</li>
+				<li>A method receives the arguments of the dispatcher in an array, hence the syntax <code>([list, separator]) =&gt; …</code></li>
+			</ul>
+			<p>The JavaScript examples of this guide can run in the console of this page, where <code>_e</code> is already loaded. Reload the page between two examples, because the assignments remain registered.</p>
+		</section>
+
+		<section>
+			<h2 id="sequence">Type sequences</h2>
+			<p>The dispatcher looks for the assignments of the whole type sequence. A method of <code>Array</code> is attached in <code>_e(array)</code>, not in <code>_e(array, string)</code>. Global methods, assigned outside any type, are attached in every call:</p>
+			<pre><code class="language-javascript">_e.fn({
+  Array: {
+    size: ([list]) =&gt; list.length,
+    String: {
+      join: ([list, separator]) =&gt; list.join(separator)
+    }
+  },
+  count: (args) =&gt; args.length // Global method: for any value
+});
+
+Object.keys(_e(['a']));      //&gt; ["size", "count"]
+Object.keys(_e(['a'], '-')); //&gt; ["join", "count"]
+Object.keys(_e(5));          //&gt; ["count"]</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>A method can also take arguments of its own, which come after the array:</p>
+			<pre><code class="language-javascript">_e.fn({
+  Number: {
+    round: ([number], decimals) =&gt; number.toFixed(decimals)
+  }
+});
+
+_e(3.14159).round(2); //&gt; "3.14"</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+		</section>
+
+		<section>
+			<h2 id="methods_and_handlers">Methods and handlers</h2>
+			<p>A function assigned to a name, inside a type or outside of it, is a <strong>method</strong>. A function assigned directly to a type is a <strong>handler</strong>:</p>
+			<div class="docs-table"><table>
+				<thead><tr><td></td><th>Method</th><th>Handler</th></tr></thead>
+				<tbody>
+					<tr><th>Assignment</th><td><code>Date: { year: fn }</code></td><td><code>Error: fn</code></td></tr>
+					<tr><th>Execution</th><td>When it is called on the result</td><td>Automatic, in every dispatch whose types match</td></tr>
+					<tr><th>Arguments</th><td><code>([a, b], …)</code>: those of the dispatcher, in an array</td><td><code>(a, b)</code>: those of the dispatcher, directly</td></tr>
+				</tbody>
+			</table></div>
+			<pre><code class="language-javascript">_e.fn({
+  Date: {
+    year: ([date]) =&gt; date.getFullYear()       // Method
+  },
+  Error: (error) =&gt; console.log(error.message) // Handler
+});
+
+_e(new Date(2026, 0, 1)).year(); //&gt; 2026
+_e(new Error('No network'));     //&gt; "No network"</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>Use methods for the operations of a type, and handlers for the logic that must run in every dispatch: validation, logging, middleware. Their execution sequence and their return value are in <a href="#handlers">Advanced concepts: handlers</a>.</p>
+		</section>
+
+		<section>
+			<h2 id="own_types">Subtypes and aliases</h2>
+			<p>A <strong>subtype</strong> derives from an existing type through an evaluator function, which receives the value and returns whether it belongs to the subtype:</p>
+			<pre><code class="language-javascript">_e.subtype({
+  String: {
+    Email: (text) =&gt; text.includes('@')
+  },
+  Object: {
+    User: (it) =&gt; typeof it.email === 'string'
+  }
+});
+
+_e.fn({
+  Email: { domain: ([email]) =&gt; email.split('@')[1] },
+  User: {
+    Email: { rename: ([user, email]) =&gt; ({ ...user, email }) }
+  }
+});
+
+const user = { email: 'ana@example.com' };
+
+_e('ana@example.com').domain();         //&gt; "example.com"
+_e(user, 'eva@example.com').rename();   //&gt; { email: "eva@example.com" }
+_e.type('ana@example.com');             //&gt; ["String", "Email"]</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>The instances of a class are detected as <code>Object</code>: define their subtype with <code>instanceof</code>. If the class extends a built-in one, such as <code>Error</code> or <code>Map</code>, derive the subtype from that type. An <strong>alias</strong> is an additional name for a type or subtype: a string, or an array of strings:</p>
+			<pre><code class="language-javascript">class Invoice {}
+class HttpError extends Error {}
+
+_e.subtype({
+  Object: { Invoice: (it) =&gt; it instanceof Invoice },
+  Error: { HttpError: (it) =&gt; it instanceof HttpError },
+  Array: 'List',
+  RegExp: ['Pattern', 'Rule']
+});
+
+_e.type(new Invoice());   //&gt; ["Object", "Invoice"]
+_e.type(new HttpError()); //&gt; ["Object", "Error", "HttpError"]
+_e.type([1, 2]);          //&gt; ["Object", "Array", "List"]</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p class="docs-note"><b>Note:</b> the evaluator function runs in every dispatch of a value of its base type, so it should be fast and have no side effects.</p>
+		</section>
+
+		<section>
+			<h2 id="collisions">Collisions and specificity</h2>
+			<p>A value can belong to several types: an array is an <code>Object</code> and an <code>Array</code>. If several of them assign a method with the same name, there is a collision. By default, <strong>the most general type prevails</strong>, with a warning in the console:</p>
+			<pre><code class="language-javascript">_e.fn({
+  Object: { show: () =&gt; 'object' },
+  Array: { show: () =&gt; 'list' }
+});
+
+_e([1, 2]).show(); //&gt; "object"</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>With <code>collision: 'specific'</code>, the most specific type prevails, and the global methods are only a fallback. It is the usual choice with subtypes:</p>
+			<pre><code class="language-javascript">_e.config({ collision: 'specific' });
+
+_e.fn({
+  Object: { show: () =&gt; 'object' },
+  Array: { show: () =&gt; 'list' },
+  show: () =&gt; 'anything else'
+});
+
+_e([1, 2]).show(); //&gt; "list"
+_e({}).show();     //&gt; "object"
+_e(5).show();      //&gt; "anything else"</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>The order of specificity is that of <code>_e.type()</code>, from the most general type to the most specific, such as <code>["Object", "Array"]</code>:</p>
+			<div class="docs-table"><table>
+				<thead><tr><th>Precedence</th><th><code>'general'</code> (default)</th><th><code>'specific'</code></th></tr></thead>
+				<tbody>
+					<tr><th>1 (highest)</th><td>Global methods</td><td>The last type of <code>_e.type()</code></td></tr>
+					<tr><th>2</th><td>The types of <code>_e.type()</code>, in order</td><td>The remaining types, in reverse order</td></tr>
+					<tr><th>3 (lowest)</th><td>The last type of <code>_e.type()</code></td><td>Global methods</td></tr>
+				</tbody>
+			</table></div>
+			<p class="docs-note"><b>Note:</b> with several arguments, <code>'specific'</code> compares the types of the first argument, then those of the second one, and so on. <code>'general'</code> keeps the resolution order of the previous versions, which does not always follow the table in that case: use <code>'specific'</code> if the code depends on it.</p>
+		</section>
+
+		<section>
+			<h2 id="handlers">Advanced concepts: handlers</h2>
+			<h3 id="handlers_sequence">Execution sequence by specificity</h3>
+			<p>All the handlers that match run in sequence, <strong>from the most specific to the most general</strong>. A function passed directly to <code>_e.fn()</code> is the root handler, which runs in every dispatch, in last place. With several arguments, only <code>collision: 'specific'</code> guarantees that order.</p>
+			<pre><code class="language-javascript">const steps = [];
+
+_e.fn({
+  Object: () =&gt; { steps.push('Object'); },
+  Array: () =&gt; { steps.push('Array'); }
+});
+_e.fn(() =&gt; { steps.push('root'); });
+
+_e(['a']);
+steps; //&gt; ["Array", "Object", "root"]</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h3 id="handlers_override">Overriding methods dynamically</h3>
+			<p>If a handler returns an object or a function, the functions it contains replace all the methods that its type attaches to the result: a method that it does not return is not attached. Any other value leaves them unchanged. An <code>async</code> handler returns a promise, which is an object without functions of its own, so its type attaches no methods.</p>
+			<pre><code class="language-javascript">_e.subtype({ String: { Email: (text) =&gt; text.includes('@') } });
+
+_e.fn({
+  Email: (email) =&gt; email.endsWith('@example.com')
+    ? { send: () =&gt; 'internal' }
+    : { send: () =&gt; 'external', block: () =&gt; 'blocked' }
+});
+
+_e('ana@example.com').send();             //&gt; "internal"
+Object.keys(_e('luis@other.com')).sort(); //&gt; ["block", "send"]</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>In a classic function (<code>function () {}</code>), <code>this</code> is a reference to the object that the dispatcher returns, so a handler can also assign properties to it.</p>
+		</section>
+
+		<section>
+			<h2 id="registering_again">Additive registration</h2>
+			<p>Successive calls to <code>_e.fn()</code>, for example one in each module, merge their assignments. The first function registered for a type or a name prevails: a later one is ignored, with a warning in the console:</p>
+			<pre><code class="language-javascript">_e.fn({ String: { size: ([text]) =&gt; text.length } });
+_e.fn({ String: { upper: ([text]) =&gt; text.toUpperCase() } }); // Merged
+_e.fn({ String: { size: () =&gt; 0 } });                         // Ignored, with a warning
+
+_e('abc').size();  //&gt; 3
+_e('abc').upper(); //&gt; "ABC"</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>To isolate the assignments of a library, or of a part of an application, register them in an <a href="#instance">instance</a> of its own.</p>
+		</section>
+
+		<section>
+			<h2 id="reference">API reference</h2>
+			<h3 id="call"><code>_e(arg1, arg2, …)</code></h3>
+			<p>The dispatcher. It resolves the types of its arguments, runs the handlers that match, and returns an object with the methods assigned to that sequence. If there are none, the object has no methods, and calling one throws a <code>TypeError</code>: “is not a function”.</p>
+			<h3 id="fn"><code>_e.fn(assignments)</code></h3>
+			<p>Registers methods and handlers. It returns the instance, so calls can be chained.</p>
+			<ul class="docs-api">
+				<li id="fn_object">
+					<p class="docs-term"><code>{ Type: { method: fn } }</code> <span class="docs-type">Object</span></p>
+					<p>Methods of a type. Each nested type is that of the next argument.</p>
+				</li>
+				<li id="fn_handler">
+					<p class="docs-term"><code>{ Type: fn }</code> <span class="docs-type">Object</span></p>
+					<p>Handler of a type. It can be nested in the same way.</p>
+				</li>
+				<li id="fn_any">
+					<p class="docs-term"><code>{ method: fn }</code> <span class="docs-type">Object</span></p>
+					<p>Global method, for any value.</p>
+				</li>
+				<li id="fn_root">
+					<p class="docs-term"><code>fn</code> <span class="docs-type">Function</span></p>
+					<p>Root handler, which runs in every dispatch.</p>
+				</li>
+			</ul>
+			<p class="docs-note"><b>Reserved names:</b> the properties of every function or object (<code>length</code>, <code>name</code>, <code>constructor</code>…), the reserved words of JavaScript, and <code>fn</code>, <code>subtype</code>, <code>fns</code>, <code>subtypes</code>, <code>Default</code>, and <code>toJSON</code>. They are ignored with a warning.</p>
+			<h3 id="subtype"><code>_e.subtype(definitions)</code></h3>
+			<p>Registers subtypes and aliases. Each key is an existing type, and its value defines what derives from it. It returns the instance.</p>
+			<ul class="docs-api">
+				<li id="subtype_nested">
+					<p class="docs-term"><code>{ Name: (input) =&gt; … }</code> <span class="docs-type">Object</span></p>
+					<p>The value has the subtype <code>Name</code> if the evaluator function returns <code>true</code>. With <code>false</code>, <code>null</code>, <code>undefined</code>, or <code>''</code>, it does not.</p>
+					<p>Definitions can be nested: <code>{ User: { Admin: fn } }</code> derives <code>Admin</code> from <code>User</code>.</p>
+				</li>
+				<li id="subtype_function">
+					<p class="docs-term"><code>(input, primitive_type, getTypes) =&gt; …</code> <span class="docs-type">Function</span></p>
+					<p>Evaluator function that returns the name of the subtype, or a value such as <code>false</code> if there is none. <code>primitive_type</code> is the type it derives from, and <code>getTypes()</code> returns the types detected so far.</p>
+				</li>
+				<li id="subtype_alias">
+					<p class="docs-term"><code>'Name' / ['Name', 'Other']</code> <span class="docs-type">String | Array</span></p>
+					<p>One or more aliases of the type.</p>
+				</li>
+				<li id="subtype_browser_dom">
+					<p class="docs-term"><code>'browser-dom'</code> <span class="docs-type">String</span></p>
+					<p>Instead of an object: registers the <a href="#browser_dom">predefined subtypes</a> for the DOM.</p>
+				</li>
+			</ul>
+			<p class="docs-note"><b>Reserved names:</b> a subtype cannot have the name of a native property of arrays (<code>map</code>, <code>filter</code>…), because <code>_e.type()</code> returns an array. With names that start with an uppercase letter there is no conflict.</p>
+			<h3 id="type"><code>_e.type(input)</code></h3>
+			<p>Returns the types detected in a value, in order of specificity: from the most general to the most specific. The array also works as a map, with a property for each type:</p>
+			<pre><code class="language-javascript">_e.type(5);           //&gt; ["Number"]
+_e.type([]);          //&gt; ["Object", "Array"]
+_e.type(null);        //&gt; ["Null"]
+_e.type([]).Array;    //&gt; true
+_e.type('').Array;    //&gt; undefined</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>The predefined types are the main ones, <code>Null</code>, <code>Undefined</code>, <code>Boolean</code>, <code>String</code>, <code>Number</code>, <code>NaN</code>, <code>BigInt</code>, <code>Symbol</code>, <code>Function</code>, and <code>Object</code>, and those derived from <code>Object</code>: <code>Array</code>, <code>Date</code>, <code>RegExp</code>, <code>Error</code>, <code>Map</code>, <code>Set</code>, <code>Promise</code>, and the others of the environment.</p>
+			<h3 id="instance"><code>_e.instance(name, options)</code></h3>
+			<p>Creates an isolated instance, or retrieves the one that already has that name. Each instance is a dispatcher with its own types, assignments, and options:</p>
+			<pre><code class="language-javascript">const prices = _e.instance('prices', { collision: 'specific' });
+
+prices.fn({ Number: { show: ([n]) =&gt; n.toFixed(2) + ' €' } });
+
+prices(5).show();                  //&gt; "5.00 €"
+'show' in _e(5);                   //&gt; false
+_e.instance('prices') === prices;  //&gt; true</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>The options are only applied when the instance is created. To change them later, use <code>.config()</code>.</p>
+			<h3 id="config"><code>_e.config(options)</code></h3>
+			<p>Changes the options of an instance and returns it. Without arguments, it returns a copy of the current options.</p>
+			<ul class="docs-api">
+				<li id="config_collision">
+					<p class="docs-term"><code>collision</code> <span class="docs-type">'general' | 'specific'</span></p>
+					<p>Which definition prevails when several types of a value assign a method with the same name. By default, <code>'general'</code>. See <a href="#collisions">Collisions and specificity</a>.</p>
+				</li>
+				<li id="config_args">
+					<p class="docs-term"><code>args</code> <span class="docs-type">'array' | 'spread'</span></p>
+					<p>How the methods receive the arguments of <code>_e(a, b).method(c)</code>. With <code>'array'</code>, the default: <code>([a, b], c)</code>. With <code>'spread'</code>: <code>(a, b, [c])</code>.</p>
+				</li>
+				<li id="config_errors">
+					<p class="docs-term"><code>errors</code> <span class="docs-type">'console' | 'throw'</span></p>
+					<p>What happens with an error thrown by a method, a handler, or an evaluator function. By default, <code>'console'</code>. A stack overflow is rethrown with both values. See <a href="#errors">Error handling</a>.</p>
+				</li>
+				<li id="config_handlers">
+					<p class="docs-term"><code>handlers</code> <span class="docs-type">'hidden' | 'exposed'</span></p>
+					<p>Handlers as methods. With <code>'exposed'</code>, a handler is also attached as a method with the name of its type, as up to v1.22.0, and the name of a method may start with an uppercase letter. By default, <code>'hidden'</code>.</p>
+				</li>
+			</ul>
+		</section>
+
+		<section>
+			<h2 id="errors">Error handling</h2>
+			<p>By default, an error thrown by a method, a handler, or an evaluator function is reported in the console and the flow continues: a method that fails returns the result object. With <code>errors: 'throw'</code>, the original error is rethrown:</p>
+			<pre><code class="language-javascript">_e.config({ errors: 'throw' });
+_e.fn({ String: { parse: ([text]) =&gt; JSON.parse(text) } });
+
+try {
+  _e('{').parse();
+} catch (error) {
+  error.name; //&gt; "SyntaxError"
+}</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h3 id="messages">Console messages</h3>
+			<p>Every message starts with the name of its instance: <code>Estructura (Default):</code> is that of <code>_e</code>. The same message is written at most once per second.</p>
+			<ul class="docs-api">
+				<li id="message_conflict">
+					<p class="docs-term"><code>Conflict for "x". A definition from type "Object" is overwriting…</code></p>
+					<p>Collision: several types of the value assign a method <code>x</code>, and the most general one prevailed. With <code>collision: 'specific'</code> the most specific one prevails, and the warning says that the general one <code>was ignored</code>. The warning only disappears if one of the methods is renamed.</p>
+				</li>
+				<li id="message_registered">
+					<p class="docs-term"><code>A method or handler is already registered for "x"…</code></p>
+					<p>It was registered twice, and the first one is kept. The usual cause is a file or a script that loads twice. Otherwise, rename the second one.</p>
+				</li>
+				<li id="message_reserved">
+					<p class="docs-term"><code>Name "x" is a reserved word…</code></p>
+					<p>The name is reserved by JavaScript or by the core. Use another one: <code>size</code> instead of <code>length</code>, for example. In <code>_e.instance()</code>, the default instance is returned.</p>
+				</li>
+				<li id="message_method">
+					<p class="docs-term"><code>Method "x" error: … / Type handler function "X" error: …</code></p>
+					<p>The method or the handler threw that error. With <code>errors: 'throw'</code>, the original one is rethrown, with its stack trace.</p>
+				</li>
+				<li id="message_subtype_error">
+					<p class="docs-term"><code>Subtype definition "X" function error: …</code></p>
+					<p>The evaluator function threw that error, and the value was left without the subtype. The usual cause is a property that not every value has: <code>!!it.tags?.length</code> instead of <code>!!it.tags.length</code>.</p>
+				</li>
+				<li id="message_native">
+					<p class="docs-term"><code>Subtype name "x" cannot be used because it is a native property…</code></p>
+					<p>The subtype has the name of a native property of arrays (<code>map</code>, <code>filter</code>…). Use a name that starts with an uppercase letter.</p>
+				</li>
+				<li id="message_subtype">
+					<p class="docs-term"><code>Subtype definition "X" should return a string or `true`…</code></p>
+					<p>The evaluator function returned another value, such as a number or an object. Return a boolean: <code>!!it.id</code> instead of <code>it.id</code>.</p>
+				</li>
+				<li id="message_definition">
+					<p class="docs-term"><code>Invalid definition for "fn.X" / "subtype.X"…</code></p>
+					<p>In <code>_e.fn()</code>, the value of a type is a function or an object; in <code>_e.subtype()</code>, also a string or an array of strings. The usual cause is a variable that is still <code>undefined</code>.</p>
+				</li>
+				<li id="message_alias">
+					<p class="docs-term"><code>Subtype definition "X" contains an invalid value…</code></p>
+					<p>An alias of that type is not a string, or it is an empty one. Only that value was ignored: the rest of the list was registered.</p>
+				</li>
+				<li id="message_set">
+					<p class="docs-term"><code>Unknown predefined set of subtypes "x"…</code></p>
+					<p>The only predefined set is <a href="#browser_dom"><code>browser-dom</code></a>. Other subtypes are defined with an object.</p>
+				</li>
+				<li id="message_expects">
+					<p class="docs-term"><code>"fn" expects an Object or a Function. / "subtype" expects an Object… / Options must be an object. / The name of an instance must be a String…</code></p>
+					<p>The argument is not of the expected type, and it was ignored. The usual cause is a variable or an import that is still <code>undefined</code>.</p>
+				</li>
+				<li id="message_option">
+					<p class="docs-term"><code>Unknown option "x" ignored. / Invalid value for option "x"…</code></p>
+					<p>Check the name and the values of the option in <a href="#config"><code>_e.config()</code></a>. The current value is kept.</p>
+				</li>
+				<li id="message_instance">
+					<p class="docs-term"><code>The instance already exists, so the options passed to "instance" were ignored…</code></p>
+					<p>Another part of the code created it with that name. Change its options with <code>.config()</code>, or use another name.</p>
+				</li>
+			</ul>
+		</section>
+
+		<section>
+			<h2 id="problems">Troubleshooting</h2>
+			<p>Check the detected types first, with <code>_e.type(input)</code>: most problems come from a type sequence other than the expected one.</p>
+			<ul class="docs-api">
+				<li id="problem_not_a_function">
+					<p class="docs-term"><code>_e(…).x is not a function</code></p>
+					<p>No method <code>x</code> is assigned to that type sequence. Check the number of arguments too: a method of <code>Array</code> is not attached in <code>_e(array, string)</code>.</p>
+					<p>A name that starts with an uppercase letter is a type, not a method, so it is not attached. Rename the method so that it starts with a lowercase letter.</p>
+				</li>
+				<li id="problem_handler">
+					<p class="docs-term"><b>A handler does not run</b></p>
+					<p>Its type sequence does not match that of the call. If it is assigned to a name that starts with a lowercase letter, it is a method, which only runs when it is called.</p>
+				</li>
+				<li id="problem_wrong_method">
+					<p class="docs-term"><b>A method is overridden by that of another type</b></p>
+					<p>Several types of the value assign that method. See <a href="#collisions">Collisions and specificity</a>.</p>
+				</li>
+				<li id="problem_result_object">
+					<p class="docs-term"><b>A method returns the result object instead of its value</b></p>
+					<p>It threw an error, which is reported in the console. See <a href="#errors">Error handling</a>.</p>
+				</li>
+				<li id="problem_args">
+					<p class="docs-term"><b>A method receives its first argument in an array</b></p>
+					<p>It is the default way of passing arguments to methods: <code>([value]) =&gt; …</code>. Handlers receive them directly. To pass them directly to the methods too, use <code>args: 'spread'</code>.</p>
+				</li>
+			</ul>
+		</section>
+
+		<section>
+			<h2 id="typescript">TypeScript</h2>
+			<p>Estructura resolves the types at run time: it requires neither TypeScript nor compile-time type checking. For TypeScript projects, the npm package includes its type declarations. The compiler does not know the methods of a result, so declare the expected ones:</p>
+			<pre><code class="language-typescript">import _e, { type Instance } from 'estructura-js';
+
+const api: Instance = _e.instance('api', { collision: 'specific' });
+
+const list = api&lt;{ join(): string }&gt;(['a', 'b'], '-');
+list.join(); // string</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>With the UMD build, loaded with a <code>&lt;script&gt;</code>, declare its global variable:</p>
+			<pre><code class="language-typescript">declare const _e: import('estructura-js').Instance;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+		</section>
+
+		<section>
+			<h2 id="browser_dom">Predefined subtypes: <code>browser-dom</code></h2>
+			<p><code>_e.subtype('browser-dom')</code> groups the hundreds of object types of a browser into four subtypes, and derives one more from the tag of each element:</p>
+			<ul class="docs-api">
+				<li id="type_node">
+					<p class="docs-term"><code>Node</code></p>
+					<p>Elements, text nodes, comments, and fragments. An element also has the subtype of its tag: <code>Node.DIV</code>, <code>Node.BUTTON</code>, and so on. The core does not detect the elements inside an <code>&lt;svg&gt;</code>, such as <code>&lt;path&gt;</code>; the DOM extension adds them.</p>
+				</li>
+				<li id="type_nodes">
+					<p class="docs-term"><code>Nodes</code></p>
+					<p>Collections of nodes, such as the result of <code>querySelectorAll()</code> or <code>form.elements</code>.</p>
+				</li>
+				<li id="type_document">
+					<p class="docs-term"><code>Document</code></p>
+					<p>HTML and XML documents.</p>
+				</li>
+				<li id="type_browser">
+					<p class="docs-term"><code>Browser</code></p>
+					<p><code>window</code>, <code>navigator</code>, <code>screen</code>, <code>location</code>, and <code>history</code>.</p>
+				</li>
+			</ul>
+			<pre><code class="language-html">&lt;button id="save"&gt;Save&lt;/button&gt;
+
+&lt;script&gt;
+_e.subtype('browser-dom');
+
+_e.fn({
+  'Node.BUTTON': { busy: ([button]) =&gt; { button.disabled = true; } },
+  Nodes: { busy: ([list]) =&gt; list.forEach((node) =&gt; _e(node).busy()) }
+});
+
+_e(document.querySelector('#save')).busy();
+_e(document.querySelectorAll('button')).busy();
+&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>The <a href="../extensions/dom/">DOM extension</a> is built on these subtypes.</p>
+		</section>
+
+		<section>
+			<h2 id="performance">Performance</h2>
+			<p>A dispatch takes on the order of one microsecond. Its cost grows with the number of arguments, with the number of types detected in each one, and with the evaluator functions, which run in every dispatch. In high-frequency loops:</p>
+			<ul>
+				<li>Reuse the result of <code>_e(value)</code> to call several of its methods.</li>
+				<li>Keep the evaluator functions of <code>_e.subtype()</code> lightweight: they should check one or two properties, not iterate over the value.</li>
+				<li>Avoid unnecessarily deep subtype chains.</li>
+			</ul>
+		</section>
+
+		<section>
+			<h2 id="more">See also</h2>
+			<ul>
+				<li><a target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura#readme">Full reference</a> in the repository: every rule, the module formats, and the benchmarks.</li>
+				<li><a target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura#notes-on-previous-and-current-versions">Release notes</a> of every version.</li>
+				<li><a href="../#extensions">Extensions</a> built on the core: HTTP client, SPA routing, reactivity, DOM, events, components, and SQLite.</li>
+			</ul>
+		</section>
+	</main>
+</div>
+	<footer class="site-footer">
+		<div class="site-footer-inner">
+			<nav aria-label="Site map">
+				<div>
+					<h2>Documentation</h2>
+					<ul>
+					<li><a href="../guide/">Guide</a></li>
+					<li><a href="../#import">Import</a></li>
+					<li><a href="../examples/auth-multiuser-interface/">Authentication</a></li>
+					<li><a href="../examples/pos-services-and-products/">Point of sale</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Extensions</h2>
+					<ul>
+					<li><a href="../extensions/dom/">DOM</a></li>
+					<li><a href="../extensions/events/">Events</a></li>
+					<li><a href="../extensions/reactive/">Reactive</a></li>
+					<li><a href="../extensions/components/">Components</a></li>
+					<li><a href="../extensions/handlers/">Handlers</a></li>
+					<li><a href="../extensions/routing/">Routing</a></li>
+					<li><a href="../extensions/http/">HTTP</a></li>
+					<li><a href="../extensions/sqlite.frontend/">SQLite Frontend</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Project</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/estructura" target="_blank" rel="noopener noreferrer">Core repository</a></li>
+					<li><a href="https://github.com/estructura-js/estructura-js.github.io" target="_blank" rel="noopener noreferrer">Website repository</a></li>
+					<li><a href="https://npmjs.com/estructura-js" target="_blank" rel="noopener noreferrer">npm package</a></li>
+					<li><a href="https://github.com/okzgn/estructura#notes-on-previous-and-current-versions" target="_blank" rel="noopener noreferrer">Release notes</a></li>
+					<li><a href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/" target="_blank" rel="noopener noreferrer">Rationale (article)</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Original prototypes</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/emerald-prototype-2024-js" target="_blank" rel="noopener noreferrer">Emerald (2016–2024)</a></li>
+					<li><a href="https://okzgn.github.io/emerald-prototype-2024-js/" target="_blank" rel="noopener noreferrer">Emerald: website</a></li>
+					<li><a href="https://github.com/okzgn/componentes-prototype-2025-js" target="_blank" rel="noopener noreferrer">Componentes (2025)</a></li>
+					</ul>
+				</div>
+			</nav>
+			<p class="site-footer-legal">&copy; 2026 <a href="https://okzgn.com">OKZGN</a>. Core: MIT license. Extensions: AGPL v3 or commercial license.</p>
+		</div>
+	</footer>
+</div>
+</body>
+</html>

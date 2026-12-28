@@ -54,6 +54,23 @@
     }
 
     T.check('Control: elements keep their "Node.<TAG>" subtype', types(document.createElement('div')) === 'Object, HTMLDivElement, Node, Node.DIV', types(document.createElement('div')));
+    // Every tag of the HTML standard; <time>, <data>, and <selectedcontent> were missing
+    var missing = ('a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em embed ' +
+      'fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark menu meta meter nav noscript object ol optgroup ' +
+      'option output p picture pre progress q rp rt ruby s samp script search section select selectedcontent slot small source span strong style sub summary sup table tbody td template textarea tfoot th thead time ' +
+      'title tr track u ul var video wbr').split(' ').filter(function (tag) {
+      return !new RegExp(', Node, Node\\.' + tag.toUpperCase() + '$').test(types(document.createElement(tag)));
+    });
+    T.check('X-NUC-1: every element of the HTML standard is a "Node" with its "Node.<TAG>"', missing.length === 0, missing);
+
+    // Circular references with several branches: reported and followed by the next call, it would practically never end
+    var circle = { name: 'circle' }, calls = 0, thrown;
+    circle.left = circle.right = circle;
+    instance.fn({ Object: { walk: function (args) { calls++; instance(args[0].left).walk(); instance(args[0].right).walk(); } } });
+    try { instance(circle).walk(); }
+    catch (e) { thrown = e; }
+    T.check('X-NUC-2: a stack overflow is thrown, also with errors: "console"', thrown instanceof Error && /call stack|recursion/i.test(thrown.message) && calls < 1e5, [String(thrown), calls]);
+
     T.check('Control: collections are "Nodes"', types(document.querySelectorAll('script')) === 'Object, NodeList, Nodes' && types(document.getElementsByTagName('script')) === 'Object, HTMLCollection, Nodes',
       [types(document.querySelectorAll('script')), types(document.getElementsByTagName('script'))]);
     T.check('Control: null, undefined and NaN', types(null) === 'Null' && types(undefined) === 'Undefined' && types(NaN) === 'NaN', [types(null), types(undefined), types(NaN)]);

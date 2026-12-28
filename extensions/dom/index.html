@@ -1,22 +1,22 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 
 <html lang="en">
 
 <head>
-	<title>DOM</title>
+	<meta charset="UTF-8">
+	<title>DOM | Estructura</title>
 
 	<link rel="icon" href="../../estructura.icon.png">
 	<link rel="canonical" href="https://estructura.okzgn.com/extensions/dom/">
 	<link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/dom/">
 	<link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/dom/">
 	<link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/dom/">
-	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="description" content="Manipulates the DOM. Runs queries, and gets and sets properties (including style and dataset) in a unified way, through CSS selectors, single nodes, or node lists.">
 	<meta name="author" content="OKZGN">
-	<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
-	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/ https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
+	<meta name="theme-color" content="#fbf8ef" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#15130d" media="(prefers-color-scheme: dark)">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; font-src 'self'; child-src 'none'; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
 
 	<meta property="og:title" content="Estructura DOM">
 	<meta property="og:description" content="Manipulates the DOM. Runs queries, and gets and sets properties (including style and dataset) in a unified way, through CSS selectors, single nodes, or node lists.">
@@ -32,7 +32,15 @@
 	<meta name="twitter:description" content="Manipulates the DOM. Runs queries, and gets and sets properties (including style and dataset) in a unified way, through CSS selectors, single nodes, or node lists.">
 	<meta name="twitter:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 
-	<link href="../../shared/docs.css" rel="stylesheet" />
+	<link rel="preload" href="../../fb.ttf" as="font" type="font/ttf" crossorigin>
+	<link rel="preload" href="../../fr.ttf" as="font" type="font/ttf" crossorigin>
+	<link href="../../shared/docs.css" rel="stylesheet">
+	<link rel="preload" href="../../shared/docs.tokens.css" as="style">
+	<link rel="preload" href="../../shared/docs.base.css" as="style">
+	<link rel="preload" href="../../shared/docs.layout.css" as="style">
+	<link rel="preload" href="../../shared/docs.components.css" as="style">
+	<link rel="preload" href="../../shared/docs.nav.css" as="style">
+	<link rel="preload" href="../../shared/docs.home.css" as="style">
 	<script src="../../estructura.umd.js" defer></script>
 	<script src="estructura.dom.js" defer></script>
 	<script src="../events/estructura.events.js" defer></script>
@@ -41,77 +49,106 @@
 </head>
 
 <body>
-<div class="docs-shell">
-	<header class="site-header site-bar">
+<div class="docs-shell is-docs">
+	<header class="site-bar">
 		<div class="site-bar-inner">
-			<a class="site-brand" href="../../" aria-label="Estructura: home"><img class="site-brand-logo" src="../../estructura.logo.svg" alt="Estructura"></a>
+			<a class="site-brand" href="../../" aria-label="Estructura: home"><img class="site-brand-logo" src="../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
+			<span class="site-version" title="Core version">v1.24.2</span>
 			<nav class="site-links" aria-label="Site">
-				<a href="../../#get_started">Guide</a>
-				<a href="../../#extensions">Extensions</a>
-				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-				<span class="site-version" title="Core version">v1.24.1</span>
-				<a class="site-lang" href="../../es/extensions/dom/" hreflang="es" lang="es">Español</a>
+				<a href="../../guide/">Guide</a>
+				<a href="../../#extensions" aria-current="true">Extensions</a>
+				<a class="is-wide" href="../../#examples">Examples</a>
 			</nav>
+			<div class="site-tools">
+				<button type="button" class="site-search"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span>Search</span> <kbd>Ctrl K</kbd></button>
+				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura" aria-label="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+				<a class="site-lang" href="../../es/extensions/dom/" hreflang="es" lang="es"><span>Español</span> <abbr>ES</abbr></a>
+			</div>
 		</div>
 	</header>
-<div class="docs-container">
-	<nav class="docs-nav docs-sidebar" aria-label="Extensions">
-		<p class="docs-sidebar-title">Extensions</p>
-		<ul>
-			<li><a href="../http/">HTTP</a></li>
-			<li><a href="./" aria-current="page">DOM</a></li>
-			<li><a href="../events/">Events</a></li>
-			<li><a href="../components/">Components</a></li>
-			<li><a href="../handlers/">Handlers</a></li>
-			<li><a href="../reactive/">Reactive</a></li>
-			<li><a href="../routing/">Routing</a></li>
-			<li><a href="../sqlite.frontend/">SQLite Frontend</a></li>
-		</ul>
+<div class="docs-container docs-page">
+	<div class="docs-subbar">
+		<button type="button" aria-expanded="false" aria-controls="docs_nav">Menu</button>
+		<button type="button" aria-expanded="false" aria-controls="docs_toc">On this page</button>
+	</div>
+	<nav class="docs-nav docs-sidebar" id="docs_nav" aria-label="Documentation">
+		<div class="docs-panel">
+			<p class="docs-nav-title">Core</p>
+			<ul>
+				<li><a href="../../guide/">Guide</a></li>
+			</ul>
+			<p class="docs-nav-title">DOM and reactivity</p>
+			<ul>
+				<li><a href="./" aria-current="page">DOM</a></li>
+				<li><a href="../../extensions/events/">Events</a></li>
+				<li><a href="../../extensions/reactive/">Reactive</a></li>
+			</ul>
+			<p class="docs-nav-title">Architecture</p>
+			<ul>
+				<li><a href="../../extensions/components/">Components</a></li>
+				<li><a href="../../extensions/handlers/">Handlers</a></li>
+				<li><a href="../../extensions/routing/">Routing</a></li>
+			</ul>
+			<p class="docs-nav-title">Network and storage</p>
+			<ul>
+				<li><a href="../../extensions/http/">HTTP</a></li>
+				<li><a href="../../extensions/sqlite.frontend/">SQLite Frontend</a></li>
+			</ul>
+			<p class="docs-nav-title">Examples</p>
+			<ul class="is-outside">
+				<li><a href="../../examples/auth-multiuser-interface/">Authentication</a></li>
+				<li><a href="../../examples/pos-services-and-products/">Point of sale</a></li>
+			</ul>
+		</div>
 	</nav>
 
 	<main class="docs-main">
-		<h1 class="title">DOM</h1>
-		<section class="margin-y">
-			<h2 id="description">Description</h2>
-			<div class="padding">Manipulates the DOM. Runs queries, and gets and sets properties (including <code>style</code> and <code>dataset</code>) in a unified way, through CSS selectors (<code>DOMQuery</code>), single nodes (<code>Node</code>), or node lists (<code>Nodes</code>).</div>
-			<div class="docs-meta">
-				<p class="padding-y docs-meta-item">
-				    <b>Library:</b> <a target="_blank" href="estructura.dom.js">estructura.dom.js</a>
-				</p>
-				<p class="padding-y docs-meta-item">
-					<b>Compatibility:</b> <a target="_blank" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-dom-events-templating">ES5+</a>
-				</p>
-				<p class="padding-y docs-meta-item">
-					<b>Status:</b> RC4
-				</p>
-				<p class="padding-y docs-meta-item">
-					<b>License:</b> <a target="_blank" href="../LICENSE">AGPL v3</a>
-				</p>
-			</div>
-<div class="padding-y">
-				<b>Import:</b><pre><code>&lt;!-- EXTENSION: Estructura / DOM --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/dom/estructura.dom.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copy</button></pre>
-			</div>
+		<header id="description">
+			<div class="docs-title"><h1 class="title">DOM</h1><span class="docs-badge" title="Release candidate">RC5</span></div>
+			<p class="docs-lead">Manipulates the DOM. Runs queries, and gets and sets properties (including <code>style</code> and <code>dataset</code>) in a unified way, through CSS selectors (<code>DOMQuery</code>), single nodes (<code>Node</code>), or node lists (<code>Nodes</code>).</p>
+			<ul class="docs-facts">
+				<li><b>Global:</b> <code>_dom</code></li>
+				<li><b>Compatibility:</b> <a target="_blank" rel="noopener noreferrer" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-dom-events-templating">ES5+</a></li>
+				<li><b>License:</b> <a target="_blank" rel="noopener noreferrer" href="../LICENSE">AGPL v3</a></li>
+				<li><b>Source:</b> <a target="_blank" rel="noopener noreferrer" href="estructura.dom.js">estructura.dom.js</a></li>
+			</ul>
+		</header>
+		<section>
+			<h2 id="install">Import</h2>
+			<p>The core is loaded first, as a UMD script: the extension uses the global variable <code>_e</code>.</p>
+			<pre><code class="language-html">&lt;!-- Core --&gt;
+&lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
+&lt;!-- DOM --&gt;
+&lt;script src="https://estructura.okzgn.com/extensions/dom/estructura.dom.js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>Several extensions, a pinned version, bundlers, and ES modules: <a href="../../#import">Import</a>, on the home page.</p>
 		</section>
 
-		<section class="margin-y">
+		<section>
+			<h2 id="quick_start">Quick start</h2>
+			<p>Write a CSS selector after <code>&gt;</code>. What you chain applies to every element it finds, and a read returns one value per element:</p>
+			<pre><code class="language-javascript">_dom('&gt; .card')
+	.set('title', 'Updated')
+	.style('color', 'darkgoldenrod')
+	.data('state', 'ready');
+
+var states = _dom('&gt; .card').data('state'); // ['ready', 'ready', …]</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+		</section>
+
+		<section>
 			<h2 id="demo">Live demo</h2>
-			<div class="padding">
-				<p>Click, double-click, or right-click any element on the page. The demo reads the element’s color and background with <code>.style()</code>, copies them to the box below, and shows the event type and the element’s tag name.</p>
-				<p class="docs-demo"><span id="test">Last event:<b id="test_node"> none</b></span></p>
-			</div>
+			<p>Click, double-click, or right-click any element on the page. The demo reads the element’s color and background with <code>.style()</code>, copies them to the box below, and shows the event type and the element’s tag name.</p>
+			<p class="docs-demo"><span id="test">Last event:<b id="test_node"> none</b></span></p>
 		</section>
 
-		<section class="margin-y">
-			<h2 id="docs">Documentation</h2>
-			<div class="padding">
-				<h3 id="basic_usage">1. Basic usage</h3>
-				<p>Select DOM elements with a CSS selector in a <code>String</code> that starts with <code>&gt;</code> (<code>DOMQuery</code>), a node (<code>Node</code>), or a list of nodes (<code>NodeList</code> or <code>HTMLCollection</code>). The <code>&gt;</code> prefix tells the library that the text is a CSS selector that it should use to search the document. The search is repeated on every method call, so it reflects the current state of the document. A live list (<code>getElementsByClassName()</code>, <code>children</code>…) is copied when each method starts: all the elements it had at that moment are processed, even if the write itself or the callback changes the list.</p>
-				<ul>
-					<li>These are not valid targets: a <code>String</code> without <code>&gt;</code>, <code>null</code>, <code>document</code>, <code>window</code>, or an array. The result has no methods, and calling one throws a <code>TypeError</code>.</li>
-					<li>When a node is passed directly, any element is recognized (HTML, SVG such as <code>&lt;path&gt;</code>, custom elements…), as well as text and comment nodes.</li>
-				</ul>
-<pre><code>// Select elements and apply changes
+		<section id="docs">
+			<h2 id="basic_usage">1. Basic usage</h2>
+			<p>Select DOM elements with a CSS selector in a <code>String</code> that starts with <code>&gt;</code> (<code>DOMQuery</code>), a node (<code>Node</code>), or a list of nodes (<code>NodeList</code> or <code>HTMLCollection</code>). The <code>&gt;</code> prefix tells the library that the text is a CSS selector that it should use to search the document.</p>
+			<p>The search is repeated on every method call, so it reflects the current state of the document. A live list (<code>getElementsByClassName()</code>, <code>children</code>…) is copied when each method starts: all the elements it had at that moment are processed, even if the write itself or the callback changes the list.</p>
+			<ul>
+				<li>These are not valid targets: a <code>String</code> without <code>&gt;</code>, <code>null</code>, <code>document</code>, <code>window</code>, or an array. The result has no methods, and calling one throws a <code>TypeError</code>.</li>
+				<li>When a node is passed directly, any element is recognized (HTML, SVG such as <code>&lt;path&gt;</code>, custom elements…), as well as text and comment nodes.</li>
+			</ul>
+			<pre><code class="language-javascript">// Select elements and apply changes
 _dom('> .my-class').set('id', 'new-id');
 _dom('> div').style('backgroundColor', 'red');
 
@@ -122,53 +159,52 @@ var ids = _dom('> #my_element_with_id').get('id');
 _dom(document.body).each(function(element, index){ console.log('Body:', element); });
 
 // With Nodes
-var classes = _dom(document.getElementsByClassName('myClass')).get('className');
-</code><button aria-live="polite" class="copy">Copy</button></pre>
-				<h3 id="main_methods">2. Main methods</h3>
-				<p><b>Chaining:</b> <code>.each()</code> and writes (<code>.set()</code>, and <code>.style()</code>/<code>.data()</code> when they receive <code>value</code>) return the same object, so they can be chained. Reads (<code>.get()</code>, and <code>.style()</code>/<code>.data()</code> without <code>value</code>) return an array (<code>Array</code>) with one value per element. <code>.set()</code> without <code>value</code> (or with <code>undefined</code>) also behaves as a read and returns an array.</p>
-<pre><code>_dom('> .box')
+var classes = _dom(document.getElementsByClassName('myClass')).get('className');</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h2 id="main_methods">2. Main methods</h2>
+			<p><b>Chaining:</b> <code>.each()</code> and writes (<code>.set()</code>, and <code>.style()</code>/<code>.data()</code> when they receive <code>value</code>) return the same object, so they can be chained. Reads (<code>.get()</code>, and <code>.style()</code>/<code>.data()</code> without <code>value</code>) return an array (<code>Array</code>) with one value per element. <code>.set()</code> without <code>value</code> (or with <code>undefined</code>) also behaves as a read and returns an array.</p>
+			<pre><code class="language-javascript">_dom('> .box')
 	.set('title', 'Box')
 	.style('color', 'blue')
 	.data('state', 'active')
-	.each(function(element, index){ console.log(index, element); });
-</code><button aria-live="polite" class="copy">Copy</button></pre>
-				<h4 id="each"><code>.each(callback)</code></h4>
-				<p>Iterates over each selected DOM element. The callback receives the element and its index. Returns the same object for chaining.</p>
-<pre><code>_dom('> li').each(function(element, index){
+	.each(function(element, index){ console.log(index, element); });</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h3 id="each"><code>.each(callback)</code></h3>
+			<p>Iterates over each selected DOM element. The callback receives the element and its index. Returns the same object for chaining.</p>
+			<pre><code class="language-javascript">_dom('> li').each(function(element, index){
 	console.log('Element ' + index + ':', element);
-});</code><button aria-live="polite" class="copy">Copy</button></pre>
-				<h4 id="get"><code>.get(property)</code></h4>
-				<p>Gets the value of a property from all the selected DOM elements. Supports nested access with dots. Returns an array (<code>Array</code>) with the results. <code>style.*</code> paths follow the same read rule as <code>.style()</code>.</p>
-<pre><code>var values = _dom('> input').get('value'); // One value per input
+});</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h3 id="get"><code>.get(property)</code></h3>
+			<p>Gets the value of a property from all the selected DOM elements. Supports nested access with dots. Returns an array (<code>Array</code>) with the results. <code>style.*</code> paths follow the same read rule as <code>.style()</code>.</p>
+			<pre><code class="language-javascript">var values = _dom('> input').get('value'); // One value per input
 var firstValue = values[0];
 var classes = _dom('> div').get('className');
-var styles = _dom('> main').get('style.color');
-</code><button aria-live="polite" class="copy">Copy</button></pre>
-				<h4 id="set"><code>.set(property, value)</code></h4>
-				<p>Sets the value of a property on all the selected DOM elements. Supports nested access with dots. The value first goes through <code>_dom.sanitize</code> (see <a href="#sanitization">Sanitization</a>). Returns the same object for chaining.</p>
-<pre><code>_dom('> input').set('value', 'Hello World');
-_dom('> body').set('style.background', 'yellow');
-</code><button aria-live="polite" class="copy">Copy</button></pre>
-				<h4 id="style"><code>.style(property, value)</code></h4>
-				<p>Manipulates CSS styles. With <code>value</code>, it applies the value as an <i>inline</i> style and returns the same object for chaining. Without <code>value</code>, it returns an array (<code>Array</code>) with each element’s <i>inline</i> style; if the <i>inline</i> style is empty, the computed value (<code>getComputedStyle</code>) is used. It accepts property names in camelCase (e.g., <code>backgroundColor</code>) and in kebab-case (e.g., <code>background-color</code>); in kebab-case, case does not matter, and vendor prefixes keep their initial dash (<code>-moz-orient</code> is written as <code>MozOrient</code>). CSS custom properties (<code>--my-variable</code>) are not supported: use <code>style.setProperty()</code> and <code>getPropertyValue()</code> inside <code>.each()</code>.</p>
-<pre><code>_dom('> .box').style('color', 'blue');
-var colors = _dom('> .box').style('color'); // Array: inline style or, if it is empty, the computed one</code><button aria-live="polite" class="copy">Copy</button></pre>
-				<h4 id="data"><code>.data(property, value)</code></h4>
-				<p>Manipulates the <code>dataset</code>. Lets you read and write <code>dataset</code> properties with or without the <code>data-</code> prefix; hyphenated names are converted with the same rule as <code>dataset</code>: each dash followed by a lowercase letter becomes that letter in uppercase (<code>user-id</code> is <code>userId</code>, and <code>a--b</code> is <code>a-B</code>). With <code>value</code>, it writes (the value is stored as text, just as in <code>dataset</code>) and returns the same object for chaining. Without <code>value</code>, it returns an array (<code>Array</code>) with each element’s value.</p>
-<pre><code>_dom('> div').data('user-id', '456');
-var ids = _dom('> div').data('user-id'); // Array with the value of each div</code><button aria-live="polite" class="copy">Copy</button></pre>
-				<h3 id="sanitization">3. Sanitization</h3>
-				<p>Every write with <code>.set()</code> goes through the <code>_dom.sanitize(value, ctx)</code> function before it is assigned, where <code>ctx</code> is <code>{ type: 'property', name, element, target, path }</code>: <code>name</code> is the final key of the path, <code>target</code> is the object that receives the value, and <code>path</code> is the full list of keys. The function returns the value that is finally written. Writes with <code>.style()</code>/<code>.data()</code> (or <code>style.*</code>/<code>dataset.*</code> paths) do not go through it.</p>
-				<p><b>What is filtered by default:</b></p>
-				<ul>
-					<li>In URL properties (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>xlink:href</code>, <code>poster</code>, <code>cite</code>, <code>background</code>, <code>location</code>, and <code>data</code> in <code>&lt;object&gt;</code>), the <code>javascript:</code> and <code>vbscript:</code> schemes are neutralized: <code>''</code> is written and a <code>console.warn</code> is emitted.</li>
-					<li><code>data:</code> is allowed only in <code>src</code> and <code>poster</code>, and only for <code>data:image/</code>, <code>data:video/</code>, or <code>data:audio/</code>; otherwise, it is neutralized in the same way. In <code>&lt;iframe&gt;</code>, <code>&lt;frame&gt;</code>, <code>&lt;embed&gt;</code>, and <code>&lt;object&gt;</code> no <code>data:</code> URL is allowed, not even an image one: these elements load it as a full document, where an SVG image runs its scripts.</li>
-					<li>Nested paths are checked by what they change: <code>href.baseVal</code> (SVG links) counts as <code>href</code>, and <code>attributes.href.value</code> as the <code>href</code> attribute of its element. A blocked URL is not written to a <code>location</code> at all, because writing <code>''</code> there would reload the page. Only these patterns are recognized: do not write untrusted values to other objects through other paths.</li>
-					<li>To compare the scheme (without changing the value that is written), spaces and control characters are removed and the text is lowercased, since browsers accept variants such as <code>java\tscript:</code>.</li>
-				</ul>
-				<p><b>What is not filtered, and why:</b> <code>textContent</code> (already safe), <code>value</code> and <code>checked</code>, boolean attributes, <code>className</code>, <code>id</code>, <code>style.*</code>, <code>dataset.*</code>, and <code>aria-*</code>, because they do not execute code. HTML <i>sinks</i> (<code>innerHTML</code>, <code>outerHTML</code>, <code>srcdoc</code>) pass through unchanged: filtering HTML reliably requires a full parser, so that is left to a specialized library.</p>
-				<p><b>Replace or extend:</b> assign your own function to <code>_dom.sanitize</code>. To keep the default rules, save the original and call it from the new one. Assigning a function that returns <code>value</code> unchanged disables the filter.</p>
-<pre><code>// Connect DOMPurify (loaded earlier on the page) for the HTML sinks,
+var styles = _dom('> main').get('style.color');</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h3 id="set"><code>.set(property, value)</code></h3>
+			<p>Sets the value of a property on all the selected DOM elements. Supports nested access with dots. The value first goes through <code>_dom.sanitize</code> (see <a href="#sanitization">Sanitization</a>). Returns the same object for chaining.</p>
+			<pre><code class="language-javascript">_dom('> input').set('value', 'Hello World');
+_dom('> body').set('style.background', 'yellow');</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h3 id="style"><code>.style(property, value)</code></h3>
+			<p>Manipulates CSS styles. With <code>value</code>, it applies the value as an <i>inline</i> style and returns the same object for chaining. Without <code>value</code>, it returns an array (<code>Array</code>) with each element’s <i>inline</i> style; if the <i>inline</i> style is empty, the computed value (<code>getComputedStyle</code>) is used.</p>
+			<p>It accepts property names in camelCase (e.g., <code>backgroundColor</code>) and in kebab-case (e.g., <code>background-color</code>); in kebab-case, case does not matter, and vendor prefixes keep their initial dash (<code>-moz-orient</code> is written as <code>MozOrient</code>).</p>
+			<p>CSS custom properties (<code>--my-variable</code>) are not supported: use <code>style.setProperty()</code> and <code>getPropertyValue()</code> inside <code>.each()</code>.</p>
+			<pre><code class="language-javascript">_dom('> .box').style('color', 'blue');
+var colors = _dom('> .box').style('color'); // Array: inline style or, if it is empty, the computed one</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h3 id="data"><code>.data(property, value)</code></h3>
+			<p>Manipulates the <code>dataset</code>. Lets you read and write <code>dataset</code> properties with or without the <code>data-</code> prefix; hyphenated names are converted with the same rule as <code>dataset</code>: each dash followed by a lowercase letter becomes that letter in uppercase (<code>user-id</code> is <code>userId</code>, and <code>a--b</code> is <code>a-B</code>).</p>
+			<p>With <code>value</code>, it writes (the value is stored as text, just as in <code>dataset</code>) and returns the same object for chaining. Without <code>value</code>, it returns an array (<code>Array</code>) with each element’s value.</p>
+			<pre><code class="language-javascript">_dom('> div').data('user-id', '456');
+var ids = _dom('> div').data('user-id'); // Array with the value of each div</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h2 id="sanitization">3. Sanitization</h2>
+			<p>Every write with <code>.set()</code> goes through the <code>_dom.sanitize(value, ctx)</code> function before it is assigned, where <code>ctx</code> is <code>{ type: 'property', name, element, target, path }</code>: <code>name</code> is the final key of the path, <code>target</code> is the object that receives the value, and <code>path</code> is the full list of keys. The function returns the value that is finally written. Writes with <code>.style()</code>/<code>.data()</code> (or <code>style.*</code>/<code>dataset.*</code> paths) do not go through it.</p>
+			<h3 id="what_is_filtered_by_default">What is filtered by default</h3>
+			<ul>
+				<li>In URL properties (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>xlink:href</code>, <code>poster</code>, <code>cite</code>, <code>background</code>, <code>location</code>, and <code>data</code> in <code>&lt;object&gt;</code>), the <code>javascript:</code> and <code>vbscript:</code> schemes are neutralized: <code>''</code> is written and a <code>console.warn</code> is emitted.</li>
+				<li><code>data:</code> is allowed only in <code>src</code> and <code>poster</code>, and only for <code>data:image/</code>, <code>data:video/</code>, or <code>data:audio/</code>; otherwise, it is neutralized in the same way. In <code>&lt;iframe&gt;</code>, <code>&lt;frame&gt;</code>, <code>&lt;embed&gt;</code>, and <code>&lt;object&gt;</code> no <code>data:</code> URL is allowed, not even an image one: these elements load it as a full document, where an SVG image runs its scripts.</li>
+				<li>Nested paths are checked by what they change: <code>href.baseVal</code> (SVG links) counts as <code>href</code>, and <code>attributes.href.value</code> as the <code>href</code> attribute of its element, also if what is passed to <code>_dom()</code> is the attribute itself (<code>Attr</code>). A blocked URL is not written to a <code>location</code> at all, because writing <code>''</code> there would reload the page. Only these patterns are recognized: do not write untrusted values to other objects through other paths.</li>
+				<li>To compare the scheme (without changing the value that is written), spaces and control characters are removed and the text is lowercased, since browsers accept variants such as <code>java\tscript:</code>.</li>
+			</ul>
+			<p><b>What is not filtered, and why:</b> <code>textContent</code> (already safe), <code>value</code> and <code>checked</code>, boolean attributes, <code>className</code>, <code>id</code>, <code>style.*</code>, <code>dataset.*</code>, and <code>aria-*</code>, because they do not execute code. HTML <i>sinks</i> (<code>innerHTML</code>, <code>outerHTML</code>, <code>srcdoc</code>) pass through unchanged: filtering HTML reliably requires a full parser, so that is left to a specialized library.</p>
+			<p><b>Replace or extend:</b> assign your own function to <code>_dom.sanitize</code>. To keep the default rules, save the original and call it from the new one. Assigning a function that returns <code>value</code> unchanged disables the filter.</p>
+			<pre><code class="language-javascript">// Connect DOMPurify (loaded earlier on the page) for the HTML sinks,
 // keeping the default rules
 var sanitizeDefault = _dom.sanitize;
 var htmlSinks = { innerHTML: true, outerHTML: true, srcdoc: true };
@@ -180,22 +216,64 @@ _dom.sanitize = function(value, ctx){
 
 var userHtml = '&lt;img src="x" onerror="alert(1)"&gt;';
 _dom('> #content').set('innerHTML', userHtml); // Writes the image without onerror
-_dom('> a').set('href', 'javascript:alert(1)'); // Writes '' and logs a warning to the console
-</code><button aria-live="polite" class="copy">Copy</button></pre>
-				<h3 id="technical_details">4. Technical details</h3>
-				<div class="features">
-				<p><strong>Computed style only when needed:</strong> when a style is read, the <i>inline</i> value is returned first, and <code>getComputedStyle</code> is called only when that value is empty.</p>
-				<p><strong>Path normalization:</strong> all spaces in the path are removed, as are dots at the start or end (<code>' style.color. '</code> is equivalent to <code>'style.color'</code>).</p>
-				<p><strong>Nonexistent paths:</strong> if an intermediate segment of the path does not exist or has a falsy value (such as <code>null</code>, <code>0</code>, or <code>''</code>), a read returns <code>undefined</code> for that element and a write does nothing.</p>
-				<p><strong>Errors:</strong> they do not reach the caller as exceptions. The Estructura core catches them and shows them in the console at once, and the method returns the methods object instead of an array. They occur with an empty property (including one that becomes empty once its name is cleaned up, such as <code>.data('data-')</code>) or one that is not a <code>String</code> (when writing too: it is not converted to text), with an invalid CSS selector, with a <code>style</code>/<code>dataset</code> path that does not have exactly one more level (<code>'style.color'</code> is valid; <code>'style'</code> and <code>'style.a.b'</code> are not), when writing to a path that has <code>__proto__</code> in any segment, or <code>constructor</code> or <code>prototype</code> before the last one (it would change objects that all the others share), when the DOM itself rejects the read or the write (the message shows the property), and when the <code>.each()</code> callback throws an error, which also stops the iteration. The console shows the class and the message of the error, without its stack; with <code>_dom.config({ errors: 'throw' })</code> the error does reach the caller: the one from the <code>.each()</code> callback as it is, with its stack, and the one from a read or a write that the DOM rejects, with the original in its <code>cause</code> property.</p>
-				</div>
-			</div>
+_dom('> a').set('href', 'javascript:alert(1)'); // Writes '' and logs a warning to the console</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h2 id="technical_details">4. Technical details</h2>
+			<p><strong>Computed style only when needed:</strong> when a style is read, the <i>inline</i> value is returned first, and <code>getComputedStyle</code> is called only when that value is empty.</p>
+			<p><strong>Path normalization:</strong> all spaces in the path are removed, as are dots at the start or end (<code>' style.color. '</code> is equivalent to <code>'style.color'</code>).</p>
+			<p><strong>Nonexistent paths:</strong> if an intermediate segment of the path does not exist or has a falsy value (such as <code>null</code>, <code>0</code>, or <code>''</code>), a read returns <code>undefined</code> for that element and a write does nothing.</p>
+			<p><strong>Errors:</strong> they do not reach the caller as exceptions. The Estructura core catches them and shows them in the console at once, and the method returns the methods object instead of an array.</p>
+			<p>They occur with an empty property (including one that becomes empty once its name is cleaned up, such as <code>.data('data-')</code>) or one that is not a <code>String</code> (when writing too: it is not converted to text), with an invalid CSS selector, with a <code>style</code>/<code>dataset</code> path that does not have exactly one more level (<code>'style.color'</code> is valid; <code>'style'</code> and <code>'style.a.b'</code> are not), when writing to a path that has <code>__proto__</code> in any segment, or <code>constructor</code> or <code>prototype</code> before the last one (it would change objects that all the others share), when the DOM itself rejects the read or the write (the message shows the property), and when the <code>.each()</code> callback throws an error, which also stops the iteration.</p>
+			<p>The console shows the class and the message of the error, without its stack; with <code>_dom.config({ errors: 'throw' })</code> the error does reach the caller: the one from the <code>.each()</code> callback as it is, with its stack, and the one from a read or a write that the DOM rejects, with the original in its <code>cause</code> property.</p>
 		</section>
 	</main>
-
-	<footer class="center-y padding docs-footer">
-		<p>&copy; 2026 <a href="https://okzgn.com">OKZGN</a></p>
+</div>
+	<footer class="site-footer">
+		<div class="site-footer-inner">
+			<nav aria-label="Site map">
+				<div>
+					<h2>Documentation</h2>
+					<ul>
+					<li><a href="../../guide/">Guide</a></li>
+					<li><a href="../../#import">Import</a></li>
+					<li><a href="../../examples/auth-multiuser-interface/">Authentication</a></li>
+					<li><a href="../../examples/pos-services-and-products/">Point of sale</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Extensions</h2>
+					<ul>
+					<li><a href="../../extensions/dom/">DOM</a></li>
+					<li><a href="../../extensions/events/">Events</a></li>
+					<li><a href="../../extensions/reactive/">Reactive</a></li>
+					<li><a href="../../extensions/components/">Components</a></li>
+					<li><a href="../../extensions/handlers/">Handlers</a></li>
+					<li><a href="../../extensions/routing/">Routing</a></li>
+					<li><a href="../../extensions/http/">HTTP</a></li>
+					<li><a href="../../extensions/sqlite.frontend/">SQLite Frontend</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Project</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/estructura" target="_blank" rel="noopener noreferrer">Core repository</a></li>
+					<li><a href="https://github.com/estructura-js/estructura-js.github.io" target="_blank" rel="noopener noreferrer">Website repository</a></li>
+					<li><a href="https://npmjs.com/estructura-js" target="_blank" rel="noopener noreferrer">npm package</a></li>
+					<li><a href="https://github.com/okzgn/estructura#notes-on-previous-and-current-versions" target="_blank" rel="noopener noreferrer">Release notes</a></li>
+					<li><a href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/" target="_blank" rel="noopener noreferrer">Rationale (article)</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Original prototypes</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/emerald-prototype-2024-js" target="_blank" rel="noopener noreferrer">Emerald (2016–2024)</a></li>
+					<li><a href="https://okzgn.github.io/emerald-prototype-2024-js/" target="_blank" rel="noopener noreferrer">Emerald: website</a></li>
+					<li><a href="https://github.com/okzgn/componentes-prototype-2025-js" target="_blank" rel="noopener noreferrer">Componentes (2025)</a></li>
+					</ul>
+				</div>
+			</nav>
+			<p class="site-footer-legal">&copy; 2026 <a href="https://okzgn.com">OKZGN</a>. Core: MIT license. Extensions: AGPL v3 or commercial license.</p>
+		</div>
 	</footer>
-</div></div>
+</div>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /*!
-Estructura / HTTP extension v1.24.1
+Estructura / HTTP extension v1.24.2
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -188,6 +188,51 @@ For commercial licensing, please visit one of the following:
     return result;
   }
 
+  // Maximum time, in whole milliseconds. Only 0 means no limit: a decimal is rounded up, because the browser would take
+  // 0.5 as 0
+  function read_timeout(value) {
+    var timeout = -1, text = typeof value;
+    // Neither a Symbol nor an object without prototype can be converted
+    try {
+      text = String(value);
+      timeout = value ? Math.ceil(Number(value)) : 0;
+    } catch (e) {}
+    if (timeout >= 0) {
+      return timeout;
+    }
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('_http: Invalid timeout "' + text + '": it must be a number of milliseconds (0 for no limit). The request has no limit.');
+    }
+    return 0;
+  }
+
+  // What a request uses until it ends, as it is when it starts: the caller can change its object, or use it for another
+  // request, before the response arrives. "this" is still that object in the callbacks.
+  function read_options(source) {
+    var
+      options = {
+        method: source.method,
+        url: source.url,
+        timeout: source.timeout,
+        headers: source.headers,
+        data: source.data,
+        responseType: source.responseType,
+        withCredentials: source.withCredentials
+      },
+      callbacks = ['onSuccess', 'onError', 'onAbort', 'onTimeout', 'onHeadersReceived', 'onReadyStateChange', 'onProgress', 'onUploadProgress'];
+
+    function keep(name, callback) {
+      if (callback) {
+        options[name] = function () { return callback.apply(source, arguments); };
+      }
+    }
+
+    for (var i = 0; i < callbacks.length; i++) {
+      keep(callbacks[i], source[callbacks[i]]);
+    }
+    return options;
+  }
+
   _http.fn(function (options) {
     if (!options || typeof options !== 'object') {
       throw new Error('Options is not an Object.');
@@ -201,11 +246,14 @@ For commercial licensing, please visit one of the following:
       throw new Error('Options.url is an empty String.');
     }
 
+    options = read_options(options);
+
     var
       xhr = new XMLHttpRequest(),
-      method = options.method || 'GET',
+      // The browser converts the other methods to upper case, but sends "patch" as it is, and servers reject it
+      method = /^patch$/i.test(options.method) ? 'PATCH' : (options.method || 'GET'),
       url = options.url,
-      timeout = options.timeout || 0,
+      timeout = read_timeout(options.timeout),
       headers = options.headers || {},
       // GET/HEAD send no body: "data" is not even handed to send(), which converts it to text before ignoring it
       // (an object without prototype would throw there); no JSON serialization nor Content-Type (CORS preflight)
@@ -355,6 +403,11 @@ For commercial licensing, please visit one of the following:
             options.onReadyStateChange(xhr.readyState, status, xhr);
           } catch (e) {
             setTimeout(function () { throw e; }, 0);
+          }
+          // The XHR itself aborted there, once the response is complete: the browser does not dispatch "abort"
+          if (xhr.readyState === 0) {
+            on_abort();
+            return;
           }
         }
 

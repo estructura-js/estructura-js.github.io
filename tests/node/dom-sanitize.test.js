@@ -84,6 +84,22 @@ test('H-03.3: nested paths are checked by the attribute they change', () => {
   });
 });
 
+test('X-DOM-1: an attribute given as the target is checked by its name', () => {
+  quiet(() => {
+    for (const property of ['value', 'nodeValue', 'textContent']) {
+      const attr = { nodeType: 2, name: 'href', nodeName: 'href', ownerElement: element('A') };
+      assert.equal(_dom.sanitize('java\tscript:alert(1)', { type: 'property', name: property, element: attr, target: attr, path: [property] }), '', property);
+      assert.equal(_dom.sanitize('#top', { type: 'property', name: property, element: attr, target: attr, path: [property] }), '#top', property);
+      const title = { nodeType: 2, name: 'title', ownerElement: element('A') };
+      assert.equal(_dom.sanitize('javascript: is a scheme', { type: 'property', name: property, element: title, target: title, path: [property] }), 'javascript: is a scheme', property);
+    }
+    // One that has no element yet, and an image in the "src" of another one
+    assert.equal(_dom.sanitize('javascript:x', { type: 'property', name: 'value', element: { nodeType: 2, name: 'src', ownerElement: null } }), '');
+    assert.equal(_dom.sanitize(SVG, { type: 'property', name: 'value', element: { nodeType: 2, name: 'src', ownerElement: element('IFRAME') } }), '');
+    assert.equal(_dom.sanitize(SVG, { type: 'property', name: 'value', element: { nodeType: 2, name: 'src', ownerElement: element('IMG') } }), SVG);
+  });
+});
+
 test('T-DOM-1: the prefix of an attribute or an element does not hide it, as in Reactive', () => {
   quiet(() => {
     for (const name of ['xlink:href', 'x:href', 'X:HREF']) {

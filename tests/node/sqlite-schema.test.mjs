@@ -68,6 +68,25 @@ test('H-11.4c: column types keep signs, decimal points and underscores', async (
   assert.ok((await columnsOf('typed')).includes('owner INTEGER'));
 });
 
+test('X-SQL-7: a text after DEFAULT keeps its case', async () => {
+  await send({ table: 'defaults' });
+  const types = [
+    ['status', 'text default Pending', 'TEXT DEFAULT Pending'],
+    ['code', 'TEXT NOT NULL DEFAULT aB_1 collate nocase', 'TEXT NOT NULL DEFAULT aB_1 COLLATE NOCASE'],
+    ['active', 'integer default true', 'INTEGER DEFAULT true'],
+    ['empty', 'text default null', 'TEXT DEFAULT null']
+  ];
+  for (const [name, type, expected] of types) {
+    const column = await send({ column: { name, type } });
+    assert.deepEqual([column.error, column.column.type], [undefined, expected]);
+  }
+  await send({ column: 'line' });
+  await send({ row: { line: 'x' } });
+  const [row] = plain((await send({ get: { '*': true } })).get['*']);
+  assert.deepEqual([row.status, row.code, row.active, row.empty], ['Pending', 'aB_1', 1, null]);
+  assert.equal(plain((await send({ get: { line: { where: { status: 'Pending' } } } })).get.line).length, 1);
+});
+
 test('H-11.4c: other characters in the type are an error, and "--" does not start a comment', async () => {
   await send({ table: 'typed_errors' });
   const unsupported = ["TEXT DEFAULT 'x'", 'TEXT DEFAULT "x"', 'INTEGER; DROP TABLE typed', 'INTEGER CHECK (bad > 0)', 'INTEGER /* x */', 'TEXT COLLATE `x`'];

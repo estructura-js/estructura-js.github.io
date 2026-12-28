@@ -1,22 +1,22 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 
 <html lang="en">
 
 <head>
-	<title>HTTP</title>
+	<meta charset="UTF-8">
+	<title>HTTP | Estructura</title>
 
 	<link rel="icon" href="../../estructura.icon.png">
 	<link rel="canonical" href="https://estructura.okzgn.com/extensions/http/">
 	<link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/http/">
 	<link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/http/">
 	<link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/http/">
-	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="description" content="Low-level library for asynchronous HTTP requests based on XMLHttpRequest. It lets you control the lifecycle of each request: timeout, headers, cross-origin credentials, upload and download progress, cancellation, and use with callbacks or promises.">
 	<meta name="author" content="OKZGN">
-	<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
-	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/ https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
+	<meta name="theme-color" content="#fbf8ef" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#15130d" media="(prefers-color-scheme: dark)">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; font-src 'self'; child-src 'none'; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
 
 	<meta property="og:title" content="Estructura HTTP">
 	<meta property="og:description" content="Low-level library for asynchronous HTTP requests based on XMLHttpRequest. It lets you control the lifecycle of each request: timeout, headers, cross-origin credentials, upload and download progress, cancellation, and use with callbacks or promises.">
@@ -32,7 +32,15 @@
 	<meta name="twitter:description" content="Low-level library for asynchronous HTTP requests based on XMLHttpRequest. It lets you control the lifecycle of each request: timeout, headers, cross-origin credentials, upload and download progress, cancellation, and use with callbacks or promises.">
 	<meta name="twitter:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 
-	<link href="../../shared/docs.css" rel="stylesheet" />
+	<link rel="preload" href="../../fb.ttf" as="font" type="font/ttf" crossorigin>
+	<link rel="preload" href="../../fr.ttf" as="font" type="font/ttf" crossorigin>
+	<link href="../../shared/docs.css" rel="stylesheet">
+	<link rel="preload" href="../../shared/docs.tokens.css" as="style">
+	<link rel="preload" href="../../shared/docs.base.css" as="style">
+	<link rel="preload" href="../../shared/docs.layout.css" as="style">
+	<link rel="preload" href="../../shared/docs.components.css" as="style">
+	<link rel="preload" href="../../shared/docs.nav.css" as="style">
+	<link rel="preload" href="../../shared/docs.home.css" as="style">
 	<script src="../../estructura.umd.js" defer></script>
 	<script src="../dom/estructura.dom.js" defer></script>
 	<script src="../events/estructura.events.js" defer></script>
@@ -42,73 +50,84 @@
 </head>
 
 <body>
-<div class="docs-shell">
-	<header class="site-header site-bar">
+<div class="docs-shell is-docs">
+	<header class="site-bar">
 		<div class="site-bar-inner">
-			<a class="site-brand" href="../../" aria-label="Estructura: home"><img class="site-brand-logo" src="../../estructura.logo.svg" alt="Estructura"></a>
+			<a class="site-brand" href="../../" aria-label="Estructura: home"><img class="site-brand-logo" src="../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
+			<span class="site-version" title="Core version">v1.24.2</span>
 			<nav class="site-links" aria-label="Site">
-				<a href="../../#get_started">Guide</a>
-				<a href="../../#extensions">Extensions</a>
-				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-				<span class="site-version" title="Core version">v1.24.1</span>
-				<a class="site-lang" href="../../es/extensions/http/" hreflang="es" lang="es">Español</a>
+				<a href="../../guide/">Guide</a>
+				<a href="../../#extensions" aria-current="true">Extensions</a>
+				<a class="is-wide" href="../../#examples">Examples</a>
 			</nav>
+			<div class="site-tools">
+				<button type="button" class="site-search"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span>Search</span> <kbd>Ctrl K</kbd></button>
+				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura" aria-label="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+				<a class="site-lang" href="../../es/extensions/http/" hreflang="es" lang="es"><span>Español</span> <abbr>ES</abbr></a>
+			</div>
 		</div>
 	</header>
-<div class="docs-container">
-	<nav class="docs-nav docs-sidebar" aria-label="Extensions">
-		<p class="docs-sidebar-title">Extensions</p>
-		<ul>
-			<li><a href="./" aria-current="page">HTTP</a></li>
-			<li><a href="../dom/">DOM</a></li>
-			<li><a href="../events/">Events</a></li>
-			<li><a href="../components/">Components</a></li>
-			<li><a href="../handlers/">Handlers</a></li>
-			<li><a href="../reactive/">Reactive</a></li>
-			<li><a href="../routing/">Routing</a></li>
-			<li><a href="../sqlite.frontend/">SQLite Frontend</a></li>
-		</ul>
+<div class="docs-container docs-page">
+	<div class="docs-subbar">
+		<button type="button" aria-expanded="false" aria-controls="docs_nav">Menu</button>
+		<button type="button" aria-expanded="false" aria-controls="docs_toc">On this page</button>
+	</div>
+	<nav class="docs-nav docs-sidebar" id="docs_nav" aria-label="Documentation">
+		<div class="docs-panel">
+			<p class="docs-nav-title">Core</p>
+			<ul>
+				<li><a href="../../guide/">Guide</a></li>
+			</ul>
+			<p class="docs-nav-title">DOM and reactivity</p>
+			<ul>
+				<li><a href="../../extensions/dom/">DOM</a></li>
+				<li><a href="../../extensions/events/">Events</a></li>
+				<li><a href="../../extensions/reactive/">Reactive</a></li>
+			</ul>
+			<p class="docs-nav-title">Architecture</p>
+			<ul>
+				<li><a href="../../extensions/components/">Components</a></li>
+				<li><a href="../../extensions/handlers/">Handlers</a></li>
+				<li><a href="../../extensions/routing/">Routing</a></li>
+			</ul>
+			<p class="docs-nav-title">Network and storage</p>
+			<ul>
+				<li><a href="./" aria-current="page">HTTP</a></li>
+				<li><a href="../../extensions/sqlite.frontend/">SQLite Frontend</a></li>
+			</ul>
+			<p class="docs-nav-title">Examples</p>
+			<ul class="is-outside">
+				<li><a href="../../examples/auth-multiuser-interface/">Authentication</a></li>
+				<li><a href="../../examples/pos-services-and-products/">Point of sale</a></li>
+			</ul>
+		</div>
 	</nav>
 
-<main class="docs-main">
-	<h1 class="title">HTTP</h1>
-	<section class="margin-y">
-		<h2 id="description">Description</h2>
-		<div class="padding">Low-level library for asynchronous HTTP requests based on the native <code>XMLHttpRequest</code> object. It lets you control the lifecycle of each request: timeout, custom headers, cross-origin credentials, upload and download progress, and cancellation. It can be used with callbacks or with promises (<code>async/await</code>).</div>
-		<div class="docs-meta">
-			<p class="padding-y docs-meta-item">
-				<b>Library:</b> <a target="_blank" href="estructura.http.js">estructura.http.js</a>
-			</p>
-			<p class="padding-y docs-meta-item">
-				<b>Compatibility:</b> <a target="_blank" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-asynchronous-orchestration">ES3/ES5+</a>
-			</p>
-			<p class="padding-y docs-meta-item">
-				<b>Status:</b> RC4
-			</p>
-			<p class="padding-y docs-meta-item">
-				<b>License:</b> <a target="_blank" href="../LICENSE">AGPL v3</a>
-			</p>
-		</div>
-<div class="padding-y">
-			<b>Import:</b><pre><code>&lt;!-- EXTENSION: Estructura / HTTP --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/http/estructura.http.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copy</button></pre>
-		</div>
-	</section>
+	<main class="docs-main">
+		<header id="description">
+			<div class="docs-title"><h1 class="title">HTTP</h1><span class="docs-badge" title="Release candidate">RC5</span></div>
+			<p class="docs-lead">Low-level library for asynchronous HTTP requests based on the native <code>XMLHttpRequest</code> object. It lets you control the lifecycle of each request: timeout, custom headers, cross-origin credentials, upload and download progress, and cancellation. It can be used with callbacks or with promises (<code>async/await</code>).</p>
+			<ul class="docs-facts">
+				<li><b>Global:</b> <code>_http</code></li>
+				<li><b>Compatibility:</b> <a target="_blank" rel="noopener noreferrer" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-asynchronous-orchestration">ES3/ES5+</a></li>
+				<li><b>License:</b> <a target="_blank" rel="noopener noreferrer" href="../LICENSE">AGPL v3</a></li>
+				<li><b>Source:</b> <a target="_blank" rel="noopener noreferrer" href="estructura.http.js">estructura.http.js</a></li>
+			</ul>
+		</header>
+		<section>
+			<h2 id="install">Import</h2>
+			<p>The core is loaded first, as a UMD script: the extension uses the global variable <code>_e</code>.</p>
+			<pre><code class="language-html">&lt;!-- Core --&gt;
+&lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
+&lt;!-- HTTP --&gt;
+&lt;script src="https://estructura.okzgn.com/extensions/http/estructura.http.js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>Several extensions, a pinned version, bundlers, and ES modules: <a href="../../#import">Import</a>, on the home page.</p>
+		</section>
 
-	<section class="margin-y">
-		<h2 id="demo">Live demo</h2>
-		<div class="padding">
-			<p>When the page loads, the demo requests the <code>./test/req</code> file with <code>_http</code> and shows its content here. If the request fails, the error type is shown.</p>
-			<p class="docs-demo"><span id="test">Loading…</span></p>
-		</div>
-	</section>
-
-	<section class="margin-y">
-		<h2 id="docs">Documentation</h2>
-		<div class="padding">
-			<h3 id="quick_start">Quick start</h3>
+		<section>
+			<h2 id="quick_start">Quick start</h2>
 			<p>A GET request that receives the JSON response already parsed; any failure (HTTP, network, timeout, or invalid JSON) reaches <code>onError</code>.</p>
-<pre><code>_http({
+			<pre><code class="language-javascript">_http({
 	url: '/api/users',
 	responseType: 'json',
 	onSuccess: function(users) {
@@ -117,96 +136,182 @@
 	onError: function(err) {
 		console.error('Failure (' + err.type + '):', err.message);
 	}
-});
-</code><button aria-live="polite" class="copy">Copy</button></pre>
+});</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+		</section>
 
-			<h3 id="usage">1. Usage and return value</h3>
+		<section>
+			<h2 id="demo">Live demo</h2>
+			<p>When the page loads, the demo requests the <code>./test/req</code> file with <code>_http</code> and shows its content here. If the request fails, the error type is shown.</p>
+			<p class="docs-demo"><span id="test">Loading…</span></p>
+		</section>
+
+		<section id="docs">
+			<h2 id="usage">1. Usage and return value</h2>
 			<p>The library exposes a single global function, <code>_http</code>.</p>
-			<p><b><code>_http(options)</code>:</b></p>
+			<h3 id="http"><code>_http(options)</code></h3>
 			<p>Starts a request configured according to the <code>options</code> object.</p>
-			<p><b>Syntax:</b></p>
-			<pre><code>var req = _http({ url: './config.json' });
+			<p class="docs-label">Syntax</p>
+			<pre><code class="language-javascript">var req = _http({ url: './config.json' });
 // req.abort();
 // req.getXHR();
-// var res = await req; // inside an async function; or req.then(...), req.catch(...), req.finally(...)</code><button aria-live="polite" class="copy">Copy</button></pre>
+// var res = await req; // inside an async function; or req.then(...), req.catch(...), req.finally(...)</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<p>Synchronously returns a control object with the following methods:</p>
-			<ul>
-				<li><code>abort()</code>: Cancels the request in progress and, if defined, invokes <code>onAbort</code>.</li>
-				<li><code>getXHR()</code>: Returns the underlying <code>XMLHttpRequest</code> object, to inspect or manipulate it at a low level. For example, <code>req.getXHR().responseType = 'blob'</code>, right after the call, allows downloading a binary file: <code>onSuccess</code> and <code>data</code> then receive <code>xhr.response</code> (the <code>Blob</code>), <code>text</code> is <code>null</code>, and the <code>responseType: 'json'</code> option does not apply.</li>
-				<li><code>then(onFulfilled, onRejected)</code>, <code>catch(onRejected)</code>, and <code>finally(fn)</code>: Present only if the environment has <code>Promise</code>. They make the control object a <em>thenable</em>, so it can be used directly with <code>await</code>. They return a native promise, not the control object: keep the latter if you need <code>abort()</code>. The internal promise is created only when one of these methods is invoked (if the request has already finished, it settles immediately with that outcome); that is why, if only callbacks are used, no <em>unhandled rejection</em> warnings occur.</li>
+			<ul class="docs-api">
+				<li id="usage_abort">
+					<p class="docs-term"><code>abort()</code></p>
+					<p>Cancels the request in progress and, if defined, invokes <code>onAbort</code>.</p>
+				</li>
+				<li id="usage_getxhr">
+					<p class="docs-term"><code>getXHR()</code></p>
+					<p>Returns the underlying <code>XMLHttpRequest</code> object, to inspect or manipulate it at a low level. For example, <code>req.getXHR().responseType = 'blob'</code>, right after the call, allows downloading a binary file: <code>onSuccess</code> and <code>data</code> then receive <code>xhr.response</code> (the <code>Blob</code>), <code>text</code> is <code>null</code>, and the <code>responseType: 'json'</code> option does not apply.</p>
+				</li>
+				<li id="usage_then">
+					<p class="docs-term"><code>then(onFulfilled, onRejected)</code>, <code>catch(onRejected)</code>, and <code>finally(fn)</code></p>
+					<p>Present only if the environment has <code>Promise</code>. They make the control object a <em>thenable</em>, so it can be used directly with <code>await</code>. They return a native promise, not the control object: keep the latter if you need <code>abort()</code>.</p>
+					<p>The internal promise is created only when one of these methods is invoked (if the request has already finished, it settles immediately with that outcome); that is why, if only callbacks are used, no <em>unhandled rejection</em> warnings occur.</p>
+				</li>
 			</ul>
 			<p>In environments without <code>Promise</code> (ES3/ES5), the control object only has <code>abort()</code> and <code>getXHR()</code>. Callbacks receive the same arguments with or without <code>Promise</code>, and they can be combined with <code>then</code> or <code>await</code> in the same request.</p>
 			<p><b>Resolution value:</b> <code>{ data, text, status, headers, xhr }</code>.</p>
-			<ul>
-				<li><code>data</code>: The body parsed as JSON if <code>responseType</code> is <code>'json'</code> or if the response’s <code>Content-Type</code> header is JSON (for example, <code>application/json</code> or <code>application/problem+json</code>); an empty body produces <code>null</code>. In the second case, if parsing fails, it contains the raw text.</li>
-				<li><code>text</code>: The raw response text (<code>responseText</code>), always untransformed. It is <code>null</code> if the <code>responseType</code> of the XHR was changed (see <code>getXHR()</code>).</li>
-				<li><code>status</code>: The HTTP status code.</li>
-				<li><code>headers</code>: An object with the response headers, with lowercase names (repeated values are joined with <code>", "</code>). It is a plain object: to check whether a header exists, use <code>Object.prototype.hasOwnProperty.call(headers, name)</code>.</li>
-				<li><code>xhr</code>: The <code>XMLHttpRequest</code> instance.</li>
+			<ul class="docs-api">
+				<li id="usage_data">
+					<p class="docs-term"><code>data</code></p>
+					<p>The body parsed as JSON if <code>responseType</code> is <code>'json'</code> or if the response’s <code>Content-Type</code> header is JSON (for example, <code>application/json</code> or <code>application/problem+json</code>); an empty body produces <code>null</code>. In the second case, if parsing fails, it contains the raw text.</p>
+				</li>
+				<li id="usage_text">
+					<p class="docs-term"><code>text</code></p>
+					<p>The raw response text (<code>responseText</code>), always untransformed. It is <code>null</code> if the <code>responseType</code> of the XHR was changed (see <code>getXHR()</code>).</p>
+				</li>
+				<li id="usage_status">
+					<p class="docs-term"><code>status</code></p>
+					<p>The HTTP status code.</p>
+				</li>
+				<li id="usage_headers">
+					<p class="docs-term"><code>headers</code></p>
+					<p>An object with the response headers, with lowercase names (repeated values are joined with <code>", "</code>). It is a plain object: to check whether a header exists, use <code>Object.prototype.hasOwnProperty.call(headers, name)</code>.</p>
+				</li>
+				<li id="usage_xhr">
+					<p class="docs-term"><code>xhr</code></p>
+					<p>The <code>XMLHttpRequest</code> instance.</p>
+				</li>
 			</ul>
 			<p><b>Rejection value:</b> An <code>Error</code> instance with the properties <code>type</code> (<code>'http'</code>, <code>'network'</code>, <code>'timeout'</code>, <code>'abort'</code>, <code>'parse'</code>, or <code>'start'</code>), <code>status</code>, and <code>xhr</code>. It is the same kind of object that <code>onError</code> receives. With <code>type: 'http'</code>, the body of the error response is in <code>error.xhr.responseText</code>, or in <code>error.xhr.response</code> if the <code>responseType</code> of the XHR was changed (reading <code>responseText</code> then throws an exception).</p>
-			<p><em><b>Note:</b> If the options are not valid (they are not an object, or <code>url</code> is not a non-empty <code>String</code>), the extension throws an exception that the Estructura core catches and shows in the console at once; the call still returns an object, but without methods (<code>abort</code>, <code>getXHR</code>, <code>then</code>...). In that case there is no request, no callbacks, and no promise, and an <code>await</code> on that object does not throw: it returns the empty object itself. By contrast, if the options are valid but preparing the request fails, for example with an invalid <code>method</code> or a <code>data</code> value with circular references, the call returns the complete control object, nothing is written to the console, and the failure reaches <code>onError</code> and the promise with <code>type: 'start'</code>. <code>_http.config()</code> does not change this behavior (the <code>errors</code> option stays <code>'console'</code>), because other extensions depend on it.</em></p>
-
-			<h3 id="options">2. Options</h3>
-			<p>The <code>options</code> object accepts the following properties:</p>
-			<p><b>Syntax:</b></p>
-			<pre><code>_http({
+			<p class="docs-note"><b>Note:</b> If the options are not valid (they are not an object, or <code>url</code> is not a non-empty <code>String</code>), the extension throws an exception that the Estructura core catches and shows in the console at once; the call still returns an object, but without methods (<code>abort</code>, <code>getXHR</code>, <code>then</code>...).</p>
+			<p class="docs-note">In that case there is no request, no callbacks, and no promise, and an <code>await</code> on that object does not throw: it returns the empty object itself.</p>
+			<p class="docs-note">By contrast, if the options are valid but preparing the request fails, for example with an invalid <code>method</code> or a <code>data</code> value with circular references, the call returns the complete control object, nothing is written to the console, and the failure reaches <code>onError</code> and the promise with <code>type: 'start'</code>.</p>
+			<p class="docs-note"><code>_http.config()</code> does not change this behavior (the <code>errors</code> option stays <code>'console'</code>), because other extensions depend on it.</p>
+			<h2 id="options">2. Options</h2>
+			<p>The <code>options</code> object accepts the following properties. It is read when the request starts: changing it later, or using it for another request, does not affect the ones in progress. In the callbacks, <code>this</code> is that object.</p>
+			<p class="docs-label">Syntax</p>
+			<pre><code class="language-javascript">_http({
 	url: 'https://backend.com/api/v1/setData',
 	method: 'POST',
 	data: { 'a': '1', 'N': '...' }
-});</code><button aria-live="polite" class="copy">Copy</button></pre>
-			<ul>
-				<li><code>url</code> (<code>String</code>): The address of the resource. Required. <em><b>Note:</b> If it is omitted, is not a <code>String</code>, or is empty, an exception is thrown before the request is opened (see the note on invalid options in section 1).</em></li>
-				<li><code>method</code> (<code>String</code>): The HTTP method (e.g., <code>"GET"</code>, <code>"POST"</code>, <code>"PUT"</code>, <code>"DELETE"</code>). Default: <code>"GET"</code>.</li>
-				<li><code>headers</code> (<code>Object</code>): Key-value pairs with the headers that are added to the request through <code>setRequestHeader</code>.</li>
-				<li><code>data</code> (<code>Any</code>): The request body. If omitted, the request is sent without a body (<code>null</code>). It accepts strings, plain objects and arrays, <code>FormData</code> instances, <code>URLSearchParams</code>, <code>Blob</code> objects, documents, and binary buffers (<code>ArrayBuffer</code> and its views). <em><b>Note:</b> Except with <code>GET</code> and <code>HEAD</code> (which send no body; this also means the JSON header, which would force a CORS preflight request, is not added), if <code>JSON</code> is available, plain objects and arrays are serialized with <code>JSON.stringify()</code>, and the <code>Content-Type: application/json;charset=UTF-8</code> header is added, unless <code>headers</code> already defines a <code>Content-Type</code> (the comparison is case-insensitive). All other types, including already serialized strings, are passed untransformed to the native <code>send()</code> method; if you send a JSON string, define the <code>Content-Type</code> in <code>headers</code> yourself. With <code>FormData</code>, it is best not to define <code>Content-Type</code> in <code>headers</code>, so that the browser adds the multipart type with its boundary. <code>data</code> is not added to the URL: with <code>GET</code> or <code>HEAD</code> no body is sent (the library does not even pass <code>data</code> to <code>send()</code>), so the parameters must go in <code>url</code>.</em></li>
-				<li><code>responseType</code> (<code>String</code>): With the value <code>'json'</code>, the body of a successful response is parsed as JSON before it is delivered: <code>onSuccess</code> receives the parsed value (an empty body produces <code>null</code>) and, if parsing fails, <code>onError</code> is invoked with an error of type <code>'parse'</code> instead of <code>onSuccess</code>. It does not modify the native <code>xhr.responseType</code> property, so <code>xhr.responseText</code> remains available. If omitted, <code>onSuccess</code> receives the raw text. Any other value is ignored: the response is read as text. For a binary download, change the <code>responseType</code> of the XHR (see <code>getXHR()</code>).</li>
-				<li><code>timeout</code> (<code>Number</code>): Time limit in milliseconds. With <code>0</code> (the default), there is no limit.</li>
-				<li><code>withCredentials</code> (<code>Boolean</code>): With <code>true</code>, sends credentials (cookies, authorization headers) in cross-origin requests (CORS).</li>
+});</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<ul class="docs-api">
+				<li id="options_url">
+					<p class="docs-term"><code>url</code> <span class="docs-type">String</span></p>
+					<p>The address of the resource. Required.</p>
+					<p class="docs-note"><b>Note:</b> If it is omitted, is not a <code>String</code>, or is empty, an exception is thrown before the request is opened (see the note on invalid options in section 1).</p>
+				</li>
+				<li id="options_method">
+					<p class="docs-term"><code>method</code> <span class="docs-type">String</span></p>
+					<p>The HTTP method (e.g., <code>"GET"</code>, <code>"POST"</code>, <code>"PUT"</code>, <code>"PATCH"</code>, <code>"DELETE"</code>). Default: <code>"GET"</code>. The usual ones can be written in lowercase: they are sent in uppercase, which is what servers expect.</p>
+				</li>
+				<li id="options_headers">
+					<p class="docs-term"><code>headers</code> <span class="docs-type">Object</span></p>
+					<p>Key-value pairs with the headers that are added to the request through <code>setRequestHeader</code>.</p>
+				</li>
+				<li id="options_data">
+					<p class="docs-term"><code>data</code> <span class="docs-type">Any</span></p>
+					<p>The request body. If omitted, the request is sent without a body (<code>null</code>). It accepts strings, plain objects and arrays, <code>FormData</code> instances, <code>URLSearchParams</code>, <code>Blob</code> objects, documents, and binary buffers (<code>ArrayBuffer</code> and its views).</p>
+					<p class="docs-note"><b>Note:</b> Except with <code>GET</code> and <code>HEAD</code> (which send no body; this also means the JSON header, which would force a CORS preflight request, is not added), if <code>JSON</code> is available, plain objects and arrays are serialized with <code>JSON.stringify()</code>, and the <code>Content-Type: application/json;charset=UTF-8</code> header is added, unless <code>headers</code> already defines a <code>Content-Type</code> (the comparison is case-insensitive).</p>
+					<p class="docs-note">All other types, including already serialized strings, are passed untransformed to the native <code>send()</code> method; if you send a JSON string, define the <code>Content-Type</code> in <code>headers</code> yourself. With <code>FormData</code>, it is best not to define <code>Content-Type</code> in <code>headers</code>, so that the browser adds the multipart type with its boundary.</p>
+					<p class="docs-note"><code>data</code> is not added to the URL: with <code>GET</code> or <code>HEAD</code> no body is sent (the library does not even pass <code>data</code> to <code>send()</code>), so the parameters must go in <code>url</code>.</p>
+				</li>
+				<li id="options_responsetype">
+					<p class="docs-term"><code>responseType</code> <span class="docs-type">String</span></p>
+					<p>With the value <code>'json'</code>, the body of a successful response is parsed as JSON before it is delivered: <code>onSuccess</code> receives the parsed value (an empty body produces <code>null</code>) and, if parsing fails, <code>onError</code> is invoked with an error of type <code>'parse'</code> instead of <code>onSuccess</code>.</p>
+					<p>It does not modify the native <code>xhr.responseType</code> property, so <code>xhr.responseText</code> remains available. If omitted, <code>onSuccess</code> receives the raw text. Any other value is ignored: the response is read as text. For a binary download, change the <code>responseType</code> of the XHR (see <code>getXHR()</code>).</p>
+				</li>
+				<li id="options_timeout">
+					<p class="docs-term"><code>timeout</code> <span class="docs-type">Number</span></p>
+					<p>Time limit in milliseconds. With <code>0</code> (the default), there is no limit. A decimal is rounded up, and a value that is not a valid number is ignored, with a warning in the console.</p>
+				</li>
+				<li id="options_withcredentials">
+					<p class="docs-term"><code>withCredentials</code> <span class="docs-type">Boolean</span></p>
+					<p>With <code>true</code>, sends credentials (cookies, authorization headers) in cross-origin requests (CORS).</p>
+				</li>
 			</ul>
-
-			<h3 id="callbacks">3. Callbacks</h3>
+			<h2 id="callbacks">3. Callbacks</h2>
 			<p>Callbacks are also defined in <code>options</code> and are invoked at different stages of the request:</p>
-			<p><b>Status and completion:</b></p>
-			<ul>
-				<li><code>onSuccess(response, xhr)</code>: Invoked when the request finishes with a status code between <code>200</code> and <code>299</code>. It receives as its first argument the response text or, with <code>responseType: 'json'</code>, the already parsed value (for example, an object), and as its second argument the XHR instance. Without <code>responseType: 'json'</code>, it receives the text even if the response has a JSON <code>Content-Type</code>: automatic parsing based on that header applies only to <code>data</code> in the promise.</li>
-				<li><code>onError(error, xhr)</code>: Invoked on network failures or requests blocked by the browser (CORS, status <code>0</code>), responses with a status outside the <code>2xx</code> range (including <code>3xx</code> responses that the browser has not followed, and <code>4xx</code> and <code>5xx</code> responses), parsing failures with <code>responseType: 'json'</code>, timeouts if <code>onTimeout</code> is not defined, and requests that the browser refuses to start. It receives as its first argument an <code>Error</code> instance with the properties <code>type</code> (<code>'http'</code>, <code>'network'</code>, <code>'timeout'</code>, <code>'parse'</code>, or <code>'start'</code>), <code>status</code>, and <code>xhr</code>, and as its second argument the XHR instance.</li>
-				<li><code>onHeadersReceived(headersString, xhr)</code>: Invoked when the response headers are received (<code>readyState === 2</code>). It receives the raw string returned by <code>getAllResponseHeaders()</code>.</li>
-				<li><code>onReadyStateChange(readyState, status, xhr)</code>: A low-level listener invoked on every <code>readyState</code> change after the request is opened: <code>2</code>, <code>3</code> (it can repeat while the response arrives), and <code>4</code>. <code>status</code> is <code>0</code> when the engine does not allow reading it (Internet Explorer 9 after <code>abort()</code>). If it throws an exception, the exception reaches the console and the request goes on until its outcome.</li>
+			<h3 id="status_and_completion">Status and completion</h3>
+			<ul class="docs-api">
+				<li id="callbacks_onsuccess">
+					<p class="docs-term"><code>onSuccess(response, xhr)</code></p>
+					<p>Invoked when the request finishes with a status code between <code>200</code> and <code>299</code>. It receives as its first argument the response text or, with <code>responseType: 'json'</code>, the already parsed value (for example, an object), and as its second argument the XHR instance. Without <code>responseType: 'json'</code>, it receives the text even if the response has a JSON <code>Content-Type</code>: automatic parsing based on that header applies only to <code>data</code> in the promise.</p>
+				</li>
+				<li id="callbacks_onerror">
+					<p class="docs-term"><code>onError(error, xhr)</code></p>
+					<p>Invoked on network failures or requests blocked by the browser (CORS, status <code>0</code>), responses with a status outside the <code>2xx</code> range (including <code>3xx</code> responses that the browser has not followed, and <code>4xx</code> and <code>5xx</code> responses), parsing failures with <code>responseType: 'json'</code>, timeouts if <code>onTimeout</code> is not defined, and requests that the browser refuses to start.</p>
+					<p>It receives as its first argument an <code>Error</code> instance with the properties <code>type</code> (<code>'http'</code>, <code>'network'</code>, <code>'timeout'</code>, <code>'parse'</code>, or <code>'start'</code>), <code>status</code>, and <code>xhr</code>, and as its second argument the XHR instance.</p>
+				</li>
+				<li id="callbacks_onheadersreceived">
+					<p class="docs-term"><code>onHeadersReceived(headersString, xhr)</code></p>
+					<p>Invoked when the response headers are received (<code>readyState === 2</code>). It receives the raw string returned by <code>getAllResponseHeaders()</code>.</p>
+				</li>
+				<li id="callbacks_onreadystatechange">
+					<p class="docs-term"><code>onReadyStateChange(readyState, status, xhr)</code></p>
+					<p>A low-level listener invoked on every <code>readyState</code> change after the request is opened: <code>2</code>, <code>3</code> (it can repeat while the response arrives), and <code>4</code>. <code>status</code> is <code>0</code> when the engine does not allow reading it (Internet Explorer 9 after <code>abort()</code>). If it throws an exception, the exception reaches the console and the request goes on until its outcome.</p>
+				</li>
 			</ul>
-			<p><b>Progress and cancellation:</b></p>
-			<ul>
-				<li><code>onProgress(loaded, total, percent)</code>: Invoked while the response is downloading, when the total size is known (the event’s <code>lengthComputable</code> property). It receives the bytes received, the total bytes, and the percentage. <em><b>Note:</b> <code>lengthComputable</code> depends on the response including the <code>Content-Length</code> header; without it, the callback is not invoked.</em></li>
-				<li><code>onUploadProgress(loaded, total, percent)</code>: Same as <code>onProgress</code>, but for uploading the request body. It is registered on <code>xhr.upload</code> if the browser provides it. <em><b>Note:</b> Registering listeners on <code>xhr.upload</code> forces the browser to send a CORS preflight request for cross-origin requests, so the server must respond to <code>OPTIONS</code>.</em></li>
-				<li><code>onTimeout(xhr)</code>: Invoked when the <code>timeout</code> limit is exceeded. If omitted, the error is delivered to <code>onError</code> with <code>type: 'timeout'</code>.</li>
-				<li><code>onAbort(xhr)</code>: Invoked when the request is canceled with the control object’s <code>abort()</code> method.</li>
+			<h3 id="progress_and_cancellation">Progress and cancellation</h3>
+			<ul class="docs-api">
+				<li id="callbacks_onprogress">
+					<p class="docs-term"><code>onProgress(loaded, total, percent)</code></p>
+					<p>Invoked while the response is downloading, when the total size is known (the event’s <code>lengthComputable</code> property). It receives the bytes received, the total bytes, and the percentage.</p>
+					<p class="docs-note"><b>Note:</b> <code>lengthComputable</code> depends on the response including the <code>Content-Length</code> header; without it, the callback is not invoked.</p>
+				</li>
+				<li id="callbacks_onuploadprogress">
+					<p class="docs-term"><code>onUploadProgress(loaded, total, percent)</code></p>
+					<p>Same as <code>onProgress</code>, but for uploading the request body. It is registered on <code>xhr.upload</code> if the browser provides it.</p>
+					<p class="docs-note"><b>Note:</b> Registering listeners on <code>xhr.upload</code> forces the browser to send a CORS preflight request for cross-origin requests, so the server must respond to <code>OPTIONS</code>.</p>
+				</li>
+				<li id="callbacks_ontimeout">
+					<p class="docs-term"><code>onTimeout(xhr)</code></p>
+					<p>Invoked when the <code>timeout</code> limit is exceeded. If omitted, the error is delivered to <code>onError</code> with <code>type: 'timeout'</code>.</p>
+				</li>
+				<li id="callbacks_onabort">
+					<p class="docs-term"><code>onAbort(xhr)</code></p>
+					<p>Invoked when the request is canceled with the control object’s <code>abort()</code> method, with the one of the XHR, or by the browser (for example, when the user stops the page load).</p>
+				</li>
 			</ul>
-
-			<h3 id="outcome_and_errors">4. Outcome and errors</h3>
-
-			<p><b>Warning when combining callbacks:</b></p>
+			<h2 id="outcome_and_errors">4. Outcome and errors</h2>
+			<h3 id="warning_when_combining_callbacks">Warning when combining callbacks</h3>
 			<p>If <code>onReadyStateChange</code> is defined together with <code>onSuccess</code>, <code>onError</code>, or <code>onHeadersReceived</code>, the library shows a warning in the console. It is informational only: all callbacks are still invoked independently, so it is best not to handle the same states in both.</p>
-			<p><b>Single outcome:</b></p>
+			<h3 id="single_outcome">Single outcome</h3>
 			<p>Each request has a single outcome: success, error, timeout, or cancellation. The first one to occur is recorded, and later native events are ignored. Therefore, only one of <code>onSuccess</code>, <code>onError</code>, <code>onTimeout</code>, and <code>onAbort</code> is invoked, and only once; the promise resolves or rejects with that same outcome. <code>onReadyStateChange</code>, <code>onHeadersReceived</code>, and the progress callbacks are not part of the outcome and are still invoked normally.</p>
 			<ul>
 				<li><b>Status 200–299:</b> <code>onSuccess</code>; the promise resolves.</li>
 				<li><b>Status other than 2xx and greater than 0:</b> <code>onError</code>; rejection with <code>type: 'http'</code>.</li>
 				<li><b>Network failure, CORS, or blocked request (status 0):</b> <code>onError</code>; rejection with <code>type: 'network'</code>.</li>
 				<li><b>Timeout:</b> <code>onTimeout</code> (or <code>onError</code> if it is not defined); rejection with <code>type: 'timeout'</code>.</li>
-				<li><b>Cancellation with <code>abort()</code>:</b> <code>onAbort</code>; rejection with <code>type: 'abort'</code>.</li>
+				<li><b>Cancellation with <code>abort()</code> or by the browser:</b> <code>onAbort</code>; rejection with <code>type: 'abort'</code>.</li>
 				<li><b>Invalid JSON with <code>responseType: 'json'</code>:</b> <code>onError</code>; rejection with <code>type: 'parse'</code>.</li>
 				<li><b>Request that the browser refuses to start (a URL that it cannot parse, an invalid method or header, or a body that cannot be converted to JSON):</b> <code>onError</code>, after the call has returned; rejection with <code>type: 'start'</code>.</li>
 			</ul>
-			<p><b>Status 0:</b></p>
-			<p>Requests that do not complete their communication with the server (DNS failure, lost connection, CORS block, or other browser restrictions) end with <code>status</code> equal to <code>0</code>. According to the <code>XMLHttpRequest</code> specification, the native <code>error</code>, <code>timeout</code>, and <code>abort</code> events fire after the change to <code>readyState === 4</code>. That is why, when the library detects that state with code <code>0</code>, it defers the decision with <code>setTimeout(0)</code>: if one of those events has already determined the request’s outcome in that interval, that outcome is respected (network failure, timeout, or cancellation); if not, <code>onError</code> is invoked with the error <code>'Request failed with status 0 (network/CORS/blocked): ' + url</code>. This way, every failure with status <code>0</code> is reported exactly once. <em><b>Note:</b> Some browsers return status <code>0</code> for successful requests to <code>file://</code> URLs; the library still treats them as a network error.</em></p>
-			<p><b>Cancellation:</b></p>
-			<p>The <code>abort()</code> method stops the request in progress. Although cancellation leaves the native status at <code>0</code>, the <code>abort</code> event is recorded before the deferred status-<code>0</code> check runs; if the browser does not dispatch that event synchronously, the <code>abort()</code> method itself records the cancellation. In both cases only <code>onAbort</code> is invoked, never <code>onError</code>. Calling <code>abort()</code> on a request that has already finished does not change its outcome, although the browser resets the XHR object (<code>status</code> becomes <code>0</code> and <code>responseText</code> is emptied). The promise’s resolution value is not affected: the text, the status, and the headers are saved at the moment of success.</p>
-
-			<h3 id="examples">5. Examples</h3>
-
-			<p><b>GET request with a JSON response</b></p>
+			<h3 id="status_0">Status 0</h3>
+			<p>Requests that do not complete their communication with the server (DNS failure, lost connection, CORS block, or other browser restrictions) end with <code>status</code> equal to <code>0</code>. According to the <code>XMLHttpRequest</code> specification, the native <code>error</code>, <code>timeout</code>, and <code>abort</code> events fire after the change to <code>readyState === 4</code>.</p>
+			<p>That is why, when the library detects that state with code <code>0</code>, it defers the decision with <code>setTimeout(0)</code>: if one of those events has already determined the request’s outcome in that interval, that outcome is respected (network failure, timeout, or cancellation); if not, <code>onError</code> is invoked with the error <code>'Request failed with status 0 (network/CORS/blocked): ' + url</code>. This way, every failure with status <code>0</code> is reported exactly once.</p>
+			<p class="docs-note"><b>Note:</b> Some browsers return status <code>0</code> for successful requests to <code>file://</code> URLs; the library still treats them as a network error.</p>
+			<h3 id="cancellation">Cancellation</h3>
+			<p>The <code>abort()</code> method stops the request in progress. Although cancellation leaves the native status at <code>0</code>, the <code>abort</code> event is recorded before the deferred status-<code>0</code> check runs; if the browser does not dispatch that event synchronously, the <code>abort()</code> method itself records the cancellation.</p>
+			<p>In both cases only <code>onAbort</code> is invoked, never <code>onError</code>. Calling <code>abort()</code> on a request that has already finished does not change its outcome, although the browser resets the XHR object (<code>status</code> becomes <code>0</code> and <code>responseText</code> is emptied).</p>
+			<p>The promise’s resolution value is not affected: the text, the status, and the headers are saved at the moment of success.</p>
+			<h2 id="examples">5. Examples</h2>
+			<h3 id="get_request_with_a_json_response">GET request with a JSON response</h3>
 			<p>With <code>responseType: 'json'</code>, <code>onSuccess</code> receives the parsed value, and invalid JSON reaches <code>onError</code> as <code>type: 'parse'</code>. Without <code>responseType</code>, <code>onSuccess</code> receives the raw text: this is the right choice for responses that are not JSON, or when you want to parse it yourself and handle invalid JSON without going through <code>onError</code>.</p>
-<pre><code>_http({
+			<pre><code class="language-javascript">_http({
 	url: 'https://api.example.com/v1/users',
 	method: 'GET',
 	responseType: 'json',
@@ -217,11 +322,9 @@
 		// err.type: 'http' | 'network' | 'timeout' | 'parse' | 'start'
 		console.error('Failure (' + err.type + '):', err.message);
 	}
-});
-</code><button aria-live="polite" class="copy">Copy</button></pre>
-
-			<p><b>POST upload with progress and timeout</b></p>
-<pre><code>var uploadControl = _http({
+});</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h3 id="post_upload_with_progress_and_timeout">POST upload with progress and timeout</h3>
+			<pre><code class="language-javascript">var uploadControl = _http({
 	url: 'https://api.example.com/v1/files',
 	method: 'POST',
 	headers: {
@@ -242,11 +345,9 @@
 	onError: function(err, xhr) {
 		console.error('The upload could not be completed:', err.message);
 	}
-});
-</code><button aria-live="polite" class="copy">Copy</button></pre>
-
-			<p><b>Canceling a request</b></p>
-<pre><code>var request = _http({
+});</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h3 id="canceling_a_request">Canceling a request</h3>
+			<pre><code class="language-javascript">var request = _http({
 	url: 'https://api.example.com/v1/data-stream',
 	onSuccess: function(response, xhr) {
 		console.log('Data received:', response);
@@ -259,12 +360,10 @@
 // Cancel the request when the user clicks a button
 document.querySelector('#cancel-action').addEventListener('click', function() {
 	request.abort();
-});
-</code><button aria-live="polite" class="copy">Copy</button></pre>
-
-			<p><b>Usage with promises and <code>async/await</code> (ES6+)</b></p>
+});</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h3 id="usage_with_promises_and_async_await">Usage with promises and <code>async/await</code> (ES6+)</h3>
 			<p>In environments with <code>Promise</code>, the control object returned by <code>_http()</code> can be awaited directly. Callbacks remain optional and compatible with this usage:</p>
-<pre><code>async function getUserData() {
+			<pre><code class="language-javascript">async function getUserData() {
 	try {
 		var response = await _http({
 			url: 'https://api.example.com/v1/profile',
@@ -285,21 +384,60 @@ request
 	.then(function(response) { console.log(response.text); })
 	.catch(function(error) { console.error(error.type); })
 	.finally(function() { console.log('Done'); });
-// request.abort();
-</code><button aria-live="polite" class="copy">Copy</button></pre>
-
-			<h3 id="technical_details">6. Technical details</h3>
-			<div class="features">
-				<p><strong>Own properties only:</strong> Only the own properties of the <code>headers</code> object are sent; properties inherited from the prototype are ignored.</p>
-				<p><strong>Untransformed body:</strong> Except for plain objects and arrays, which are serialized as JSON, <code>data</code> is passed as is to <code>send()</code>, so the browser determines the associated headers (for example, the <code>multipart/form-data</code> boundary with <code>FormData</code>).</p>
-			</div>
+// request.abort();</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h2 id="technical_details">6. Technical details</h2>
+			<p><strong>Own properties only:</strong> Only the own properties of the <code>headers</code> object are sent; properties inherited from the prototype are ignored.</p>
+			<p><strong>Untransformed body:</strong> Except for plain objects and arrays, which are serialized as JSON, <code>data</code> is passed as is to <code>send()</code>, so the browser determines the associated headers (for example, the <code>multipart/form-data</code> boundary with <code>FormData</code>).</p>
+		</section>
+	</main>
+</div>
+	<footer class="site-footer">
+		<div class="site-footer-inner">
+			<nav aria-label="Site map">
+				<div>
+					<h2>Documentation</h2>
+					<ul>
+					<li><a href="../../guide/">Guide</a></li>
+					<li><a href="../../#import">Import</a></li>
+					<li><a href="../../examples/auth-multiuser-interface/">Authentication</a></li>
+					<li><a href="../../examples/pos-services-and-products/">Point of sale</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Extensions</h2>
+					<ul>
+					<li><a href="../../extensions/dom/">DOM</a></li>
+					<li><a href="../../extensions/events/">Events</a></li>
+					<li><a href="../../extensions/reactive/">Reactive</a></li>
+					<li><a href="../../extensions/components/">Components</a></li>
+					<li><a href="../../extensions/handlers/">Handlers</a></li>
+					<li><a href="../../extensions/routing/">Routing</a></li>
+					<li><a href="../../extensions/http/">HTTP</a></li>
+					<li><a href="../../extensions/sqlite.frontend/">SQLite Frontend</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Project</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/estructura" target="_blank" rel="noopener noreferrer">Core repository</a></li>
+					<li><a href="https://github.com/estructura-js/estructura-js.github.io" target="_blank" rel="noopener noreferrer">Website repository</a></li>
+					<li><a href="https://npmjs.com/estructura-js" target="_blank" rel="noopener noreferrer">npm package</a></li>
+					<li><a href="https://github.com/okzgn/estructura#notes-on-previous-and-current-versions" target="_blank" rel="noopener noreferrer">Release notes</a></li>
+					<li><a href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/" target="_blank" rel="noopener noreferrer">Rationale (article)</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Original prototypes</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/emerald-prototype-2024-js" target="_blank" rel="noopener noreferrer">Emerald (2016–2024)</a></li>
+					<li><a href="https://okzgn.github.io/emerald-prototype-2024-js/" target="_blank" rel="noopener noreferrer">Emerald: website</a></li>
+					<li><a href="https://github.com/okzgn/componentes-prototype-2025-js" target="_blank" rel="noopener noreferrer">Componentes (2025)</a></li>
+					</ul>
+				</div>
+			</nav>
+			<p class="site-footer-legal">&copy; 2026 <a href="https://okzgn.com">OKZGN</a>. Core: MIT license. Extensions: AGPL v3 or commercial license.</p>
 		</div>
-	</section>
-</main>
-
-	<footer class="center-y padding docs-footer">
-		<p>&copy; 2026 <a href="https://okzgn.com">OKZGN</a></p>
 	</footer>
-</div></div>
+</div>
 </body>
 </html>

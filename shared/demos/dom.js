@@ -14,13 +14,16 @@ _events(document).ready(function () {
   var domElements = _dom('>a');
   console.log('Getting & setting some style properties:');
 
-  domElements.set('style.textDecoration', 'underline');
-  domElements.style('text-decoration', 'none');
+  domElements.set('style.textDecoration', 'none');
+  domElements.style('text-decoration', 'underline');
   domElements.data('data-cookie', 'something');
 
   console.log(domElements.get('style.text-decoration'));
   console.log(domElements.data('cookie'));
   console.log(domElements.style('color'));
+
+  // An empty value removes the property: the links have the style of the page again
+  domElements.style('text-decoration', '');
 
   var test_events = 'click, dblclick, contextmenu';
   console.log('Estructura Events, DOM test events set:', test_events);

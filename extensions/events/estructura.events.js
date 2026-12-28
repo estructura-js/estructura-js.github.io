@@ -1,5 +1,5 @@
 /*!
-Estructura / Events extension v1.24.1
+Estructura / Events extension v1.24.2
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -317,6 +317,7 @@ For commercial licensing, please visit one of the following:
 
     args = [have_event_names, event_from].concat(args);
 
+    var errors = [];
     for (var element = 0; element < elements.length; element++) {
       iterator = 0;
       do {
@@ -325,9 +326,18 @@ For commercial licensing, please visit one of the following:
           args[2] = { name: _event_name(events_list[iterator].name, elements[element]), id: events_list[iterator].id };
           iterator++;
         }
-        iteration_fn.apply(elements[element], args);
+        // An error in one element does not leave out the ones that follow
+        try { iteration_fn.apply(elements[element], args); }
+        catch (e) { errors.push(e); }
       }
       while (iterator < events_list.length);
+    }
+
+    if (errors.length === 1) { throw errors[0]; }
+    if (errors.length) {
+      // Each message once: the same callback can fail in every element
+      _error(errors.map(_error_message).filter(function (message, i, messages) { return messages.indexOf(message) === i; }).join('\n'), true,
+        _is_object(errors[0]) && 'cause' in errors[0] ? errors[0].cause : errors[0]);
     }
     return this;
   }
@@ -395,24 +405,21 @@ For commercial licensing, please visit one of the following:
     var _event_library = _return_event_library(event_from, this);
     if (!_event_library) { return; }
 
-    if (!_is_object(_event_library[event.name])) {
-      _event_library[event.name] = Object.create(null);
-    }
-
     event.mode = _event_mode(data);
 
     // Each mode keeps its native listener and its namespace ids apart. Ids are stored in a prototype-less
     // object (not as properties of the listener function) so names like "name" or "length" are valid ids.
-    var _event_mode_library = _event_library[event.name][event.mode];
+    var _event_mode_library = _is_object(_event_library[event.name]) ? _event_library[event.name][event.mode] : null;
     if (!_is_object(_event_mode_library) || !_is_function(_event_mode_library.listener)) {
       // The listener keeps only the name, the mode and "once" of the registration that creates it: it does not
       // read that config again, so a later change to the object (or a "resume" in it) does not affect the mode.
       var _listener_name = event.name, _listener_mode = event.mode, _listener_once = !!data.once;
-      _event_mode_library = _event_library[event.name][event.mode] = {
+      _event_mode_library = {
         listener: function (event_data) {
           return _dispatch.call(this, event_from, { name: _listener_name, mode: _listener_mode, id: '' }, event_data, { once: _listener_once });
         },
         ids: Object.create(null),
+        signal: data.signal,
         // Removes the "abort" listener of its signal, if any
         release: null
       };
@@ -422,26 +429,28 @@ For commercial licensing, please visit one of the following:
       var _native_options = simple_object_copy({}, data);
       delete _native_options.once;
 
-      // Without support for the options object, only "capture" reaches the browser (see _supports_listener_options)
-      this.addEventListener(event.name, _event_mode_library.listener, _supports_listener_options ? _native_options : !!data.capture);
+      // Noted before: a target can register its own callback, with this library too, when it gets its first listener
+      if (!_is_object(_event_library[event.name])) { _event_library[event.name] = Object.create(null); }
+      _event_library[event.name][event.mode] = _event_mode_library;
+
+      try {
+        // Without support for the options object, only "capture" reaches the browser (see _supports_listener_options)
+        this.addEventListener(event.name, _event_mode_library.listener, _supports_listener_options ? _native_options : !!data.capture);
+      }
+      catch (e) {
+        // The browser does not accept the options ("signal: null"): without a native listener, the callbacks that are
+        // registered later with the same ones would never run. A target of the page can throw after keeping it.
+        _forget_mode(_event_library, event.name, event.mode);
+        try { this.removeEventListener(event.name, _event_mode_library.listener, !!data.capture); }
+        catch (not_added) {}
+        throw e;
+      }
 
       // The browser removes the native listener when the signal aborts; drop its entry too,
       // so a later registration with a new signal adds a listener again.
       if (data.signal && _is_function(data.signal.addEventListener)) {
-        var _signal_name = event.name, _signal_mode = event.mode, _signal_mode_library = _event_mode_library, _signal_target = this;
-        var _signal = data.signal, _on_abort = function () {
-          var _name_library = _event_library[_signal_name];
-          if (!_name_library || _name_library[_signal_mode] !== _signal_mode_library) { return; }
-          // Without the options object the browser never got the signal, so the library removes the listener
-          if (!_supports_listener_options) {
-            _signal_target.removeEventListener(_signal_name, _signal_mode_library.listener, _signal_mode.indexOf('_capture') !== -1);
-          }
-          delete _name_library[_signal_mode];
-          for (var _mode in _name_library) { return; }
-          delete _event_library[_signal_name];
-        };
+        var _signal = data.signal, _on_abort = _abort_listener(_weak_reference(this), event_from, event.name, event.mode);
         _signal.addEventListener('abort', _on_abort, { once: true });
-        // Without it, a signal that outlives the registration would keep the element
         _event_mode_library.release = function () {
           if (_is_function(_signal.removeEventListener)) { _signal.removeEventListener('abort', _on_abort); }
         };
@@ -456,6 +465,30 @@ For commercial licensing, please visit one of the following:
 
     if (data.overwrite === true) { _event_ids[event.id] = [fn]; }
     else { _event_ids[event.id].push(fn); }
+  }
+
+  function _forget_mode(library, name, mode) {
+    var modes = library[name];
+    if (!modes) { return; }
+    delete modes[mode];
+    for (var other_mode in modes) { return; }
+    delete library[name];
+  }
+
+  // A signal can outlive the elements (one for the whole page), so its "abort" listener does not keep them in memory.
+  // It is made apart from _on(), whose variables it would keep. Without WeakRef they stay until .off() or the abort.
+  function _weak_reference(target) {
+    return typeof WeakRef === 'function' ? new WeakRef(target) : { deref: function () { return target; } };
+  }
+
+  function _abort_listener(target_reference, event_from, name, mode) {
+    return function () {
+      var target = target_reference.deref(), library = target && _return_event_library(event_from, target, true), modes = library && library[name];
+      if (!modes || !modes[mode]) { return; }
+      // Without the options object the browser never got the signal, so the library removes the listener
+      if (!_supports_listener_options) { target.removeEventListener(name, modes[mode].listener, mode.indexOf('_capture') !== -1); }
+      _forget_mode(library, name, mode);
+    };
   }
 
   // Each AbortSignal gets its own mode (and native listener), so aborting one signal does not
@@ -493,48 +526,88 @@ For commercial licensing, please visit one of the following:
     return _dispatch.call(this, event_from, event, event_data, data);
   }
 
-  // Runs the callbacks that match "event" (name, mode and namespace). Used by the native listeners and by
-  // manual triggers. Each namespace runs a copy of its callbacks, as the DOM does with its listeners: a callback
-  // added during the dispatch waits for the next one, and the dispatch of a namespace stops when a previous
-  // callback removes, replaces or pauses it.
+  // Runs the callbacks that match "event" (name, mode and namespace). Used by the native listeners and by manual
+  // triggers. Those that are registered when it begins run, as the DOM does with its listeners: one that is added during
+  // the dispatch waits for the next one, and the ones that a previous callback removes (also with its signal), replaces
+  // or pauses do not run.
   function _dispatch(event_from, event, event_data, data) {
     if (!_events_on || !_return_event_library(event_from, this, true)) { return; }
 
-    var have_errors = [], first_cause;
-    _event_libraries_iteration.call(this, event_from, event, function (event_id_library, id, name, mode) {
-      if (event_id_library[id].paused && !data.resume) { return; }
+    var queue = [], have_errors = [], first_cause;
+    _event_libraries_iteration.call(this, event_from, event, function (event_id_library, id, name, mode, mode_library) {
+      var live_fns = event_id_library[id];
+      if (data.resume) { delete live_fns.paused; }
+      if (data.resume && !data.execute) { return; }
+      queue.push({ library: event_id_library, id: id, name: name, is_once: !!data.once && mode.indexOf('_once') === 0, signal: mode_library.signal, live_fns: live_fns, fns: live_fns.slice() });
+    });
 
-      if (data.resume) {
-        delete event_id_library[id].paused;
-        if (!data.execute) { return; }
-      }
+    // With a single callback there is nothing to stop
+    var stop = _note_stop(queue.length > 1 || (queue.length && queue[0].fns.length > 1) ? event_data : null);
 
-      var
-      live_fns = event_id_library[id],
-      current_fns = live_fns.slice(),
-      is_once = !!data.once && mode.indexOf('_once') === 0;
+    for (var i = 0; i < queue.length && _events_on && !stop.is_called; i++) {
+      var entry = queue[i];
 
-      // A "once" registration is removed before its callbacks run, so they can register it again.
-      if (is_once) { delete event_id_library[id]; }
+      for (var fn = 0; fn < entry.fns.length && _events_on && !stop.is_called; fn++) {
+        if (entry.library[entry.id] !== entry.live_fns || entry.live_fns.paused || (entry.signal && entry.signal.aborted)) { break; }
 
-      for (var fn = 0; fn < current_fns.length; fn++) {
-        if (!is_once && (event_id_library[id] !== live_fns || (live_fns.paused && !data.resume))) { break; }
+        // A "once" callback is removed just before it runs, so it can register itself again. One that does not get to
+        // run waits for the next event, and one that has run in a dispatch started by another callback is not here.
+        if (entry.is_once) {
+          var live_fn = entry.live_fns.indexOf(entry.fns[fn]);
+          if (live_fn === -1) { continue; }
+          entry.live_fns.splice(live_fn, 1);
+          if (!entry.live_fns.length) { delete entry.library[entry.id]; }
+        }
 
         try {
-          if (!_is_function(current_fns[fn])) { _error('Not a function, internal unexpected change.'); }
-          current_fns[fn].call(this, event_data);
+          if (!_is_function(entry.fns[fn])) { _error('Not a function, internal unexpected change.'); }
+          entry.fns[fn].call(this, event_data);
         }
         catch (e) {
           // What the first callback that failed threw is the "cause" of the error thrown at the end
           if (!have_errors.length) { first_cause = e; }
-          have_errors.push('Error from: ' + event_from + ': ' + name + '.' + id + ': ' + fn + ': ' + _error_message(e));
+          have_errors.push('Error from: ' + event_from + ': ' + entry.name + '.' + entry.id + ': ' + fn + ': ' + _error_message(e));
         }
       }
-    }, data.once ? _prune_event_name : null);
+    }
+
+    stop.end();
+    if (data.once) { _event_libraries_iteration.call(this, event_from, event, null, _prune_event_name); }
 
     if (have_errors.length) {
       _error(have_errors.join("\n"), true, first_cause);
     }
+  }
+
+  // stopImmediatePropagation() stops the other listeners of the browser, and the callbacks of a dispatch share one: the
+  // call is noted while it lasts, since the event does not tell whether it was made. The {} of a manual trigger has none.
+  function _note_stop(event_data) {
+    var stop = { is_called: false, end: function () {} }, name = 'stopImmediatePropagation', native_stop, own_stop;
+    function noted_stop() {
+      // The page can call it for another event
+      if (this === event_data) { stop.is_called = true; }
+      return native_stop.apply(this, arguments);
+    }
+    // An event that cannot be read or changed (of a target that is not of the browser, or that a callback has frozen)
+    // stays as it is
+    try {
+      native_stop = event_data && event_data[name];
+      if (!_is_function(native_stop)) { return stop; }
+      own_stop = Object.getOwnPropertyDescriptor(event_data, name);
+      // Not enumerable, like the one of the browser: a copy of the event does not include it
+      Object.defineProperty(event_data, name, { value: noted_stop, writable: true, enumerable: !!own_stop && own_stop.enumerable, configurable: true });
+      stop.end = function () {
+        try {
+          // The page can have put its own one meanwhile
+          if (event_data[name] !== noted_stop) { return; }
+          if (own_stop) { Object.defineProperty(event_data, name, own_stop); }
+          else { delete event_data[name]; }
+        }
+        catch (frozen) {}
+      };
+    }
+    catch (e) {}
+    return stop;
   }
 
   // Limits the operation to one mode if the options include any of the ones that define it
@@ -619,7 +692,7 @@ For commercial licensing, please visit one of the following:
         for (var registered_event_id in registered_event_ids) {
           if (!verify_own_property_fn.call(registered_event_ids, registered_event_id) || (event.id && event.id !== registered_event_id)) { continue; }
 
-          event_id_fn.call(this, registered_event_ids, registered_event_id, registered_event_name, registered_event_mode);
+          if (event_id_fn) { event_id_fn.call(this, registered_event_ids, registered_event_id, registered_event_name, registered_event_mode, _event_library[registered_event_name][registered_event_mode]); }
         }
       }
 

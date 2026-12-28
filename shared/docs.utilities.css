@@ -1,6 +1,0 @@
-/* shared/docs.utilities.css — utilities + legacy aliases (do not duplicate, only map). */
-.margin-y { margin-block: var(--docs-space-3); }
-.padding { padding: var(--docs-space-3); }
-.padding-y { padding: var(--docs-space-2) var(--docs-space-3); }
-.center-y { display: flex; justify-content: center; flex-direction: column; gap: var(--docs-space-2); color: var(--docs-muted); }
-.center-y > * { align-self: center; }

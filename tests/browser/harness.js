@@ -18,7 +18,9 @@
       return new Promise(function (resolve) { setTimeout(resolve, ms); });
     },
     done: function (fatal) {
-      var body = fatal ? { fatal: String((fatal && fatal.stack) || fatal) } : { cases: cases };
+      // The stack of Firefox does not have the message
+      var stack = String((fatal && fatal.stack) || '');
+      var body = fatal ? { fatal: stack.indexOf(String(fatal)) === -1 ? fatal + '\n' + stack : stack } : { cases: cases };
       fetch('/result', { method: 'POST', body: JSON.stringify(body) });
     }
   };

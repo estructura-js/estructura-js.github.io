@@ -1,0 +1,129 @@
+/* shared/docs.home.css — the home page: what Estructura does, how to start, and where to go next. */
+.home { width: 100%; max-width: var(--docs-measure); margin-inline: auto; padding-inline: var(--docs-gutter); }
+.home > section { padding-block: var(--docs-space-7) 0; }
+.home > section:last-child { padding-bottom: var(--docs-space-7); }
+.home h2 { font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem); }
+.home h2 + p { max-width: 44rem; margin-top: var(--docs-space-2); color: var(--docs-muted); font-size: 1.08rem; }
+
+/* ---------- Hero: the idea on the left and the proof, running, on the right ---------- */
+.home-hero {
+  display: grid; align-items: center; gap: var(--docs-space-6);
+  padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem) var(--docs-space-3);
+}
+.home-hero > * { min-width: 0; }
+@media screen and (min-width: 64em) {
+  .home-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 34rem); gap: clamp(2.5rem, 5vw, 5rem); }
+}
+.home-hero h1 { font-size: clamp(2.2rem, 1.5rem + 3vw, 3.4rem); line-height: 1.06; letter-spacing: -0.035em; }
+.home-lead { max-width: 34rem; margin-top: var(--docs-space-3); color: var(--docs-muted); font-size: 1.15rem; line-height: 1.55; }
+.home-lead code { color: var(--docs-ink); }
+.home-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: var(--docs-space-4); }
+.site-install { display: inline-flex; align-items: center; gap: var(--docs-space-2); max-width: 100%; margin-top: var(--docs-space-4); color: var(--docs-muted); }
+.site-install code { padding: 0; background: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media screen and (max-width: 22.49em) { .site-install { gap: 0; } .site-install code { font-size: var(--docs-font-xs); } }
+.site-install code::before { content: '$ '; color: var(--docs-accent); }
+.site-install button.copy:not(.is-copied) { color: var(--docs-muted); }
+.site-install button.copy:not(.is-copied):is(:hover, :focus-visible) { background: var(--docs-chip); color: var(--docs-ink); }
+.home-traits { display: flex; flex-wrap: wrap; gap: var(--docs-space-1) var(--docs-space-4); margin-top: var(--docs-space-2); color: var(--docs-muted); font-size: var(--docs-font-s); }
+
+/* The rules (code) and the calls (buttons): the chosen call lights the rule that answers it */
+.home-try { border-radius: var(--docs-radius-l); background: var(--docs-code-bg); color: var(--docs-code-ink); box-shadow: inset 0 0 0 1px var(--docs-code-line), var(--docs-shadow-m); overflow: hidden; }
+.home-try pre { border-radius: 0; background: none; box-shadow: none; }
+.home-try pre::before { display: none; }
+.home-try pre code { padding: 1.25rem 0 1rem; }
+.home-try pre span[data-rule], .home-try pre .home-line { display: block; padding-inline: 1.4rem; }
+.home-try pre span[data-rule] { transition: background-color var(--docs-transition), box-shadow var(--docs-transition); }
+.home-try pre span[data-rule].is-match { background: var(--docs-code-mark); box-shadow: inset 3px 0 0 var(--docs-mustard); }
+.home-hint { padding: 0.85rem 1.4rem 0.35rem; border-top: 1px solid var(--docs-code-line); color: var(--docs-code-comment); font-size: var(--docs-font-s); }
+.home-calls { padding: 0 0.5rem 0.5rem; }
+/* Without JavaScript, the calls and the import are only an example */
+@media (scripting: none) {
+  .home-hint, .home-choose, .home-import form { display: none; }
+}
+.home-calls button {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem;
+  width: 100%; padding: 0.5rem 0.9rem;
+  border-radius: var(--docs-radius-m);
+  color: var(--docs-code-ink); text-align: left; font-weight: 400;
+}
+.home-calls code { padding: 0; background: none; font-size: 0.8125rem; }
+.home-calls button:hover { background: var(--docs-code-hover); }
+.home-calls button[aria-pressed="true"] { background: var(--docs-code-mark); }
+.home-calls button:focus-visible { outline-color: var(--docs-mustard); outline-offset: -0.125rem; }
+.home-result { color: var(--docs-code-string); }
+.home-result::before { content: '→ '; color: var(--docs-code-comment); }
+
+/* ---------- Quick start ---------- */
+.home-steps { counter-reset: step; }
+.home-steps > li { display: grid; gap: var(--docs-space-3); padding-block: var(--docs-space-5); border-bottom: 1px solid var(--docs-line); }
+.home-steps > li:last-child { border-bottom: 0; }
+.home-steps > li > * { min-width: 0; }
+.home-steps h3 { counter-increment: step; font-size: 1.25rem; }
+.home-steps h3::before { content: counter(step) '. '; color: var(--docs-accent); }
+.home-steps p { margin-top: var(--docs-space-2); color: var(--docs-muted); }
+.home-steps .docs-tabpanel > * + * { margin-top: var(--docs-space-2); }
+@media screen and (min-width: 64em) {
+  .home-steps > li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: clamp(2rem, 5vw, 5rem); }
+}
+
+/* ---------- API of the core ---------- */
+.home-api { margin-top: var(--docs-space-4); border-top: 1px solid var(--docs-line); }
+.home-api a {
+  display: grid; gap: 0 var(--docs-space-5); padding: 0.85rem 0.75rem;
+  border-bottom: 1px solid var(--docs-line);
+  color: var(--docs-muted); text-decoration: none !important;
+}
+.home-api a:hover { background: var(--docs-chip); color: var(--docs-ink); }
+.home-api code { padding: 0; background: none; color: var(--docs-accent-ink); font-size: 0.95rem; font-weight: 700; }
+@media screen and (min-width: 48em) {
+  .home-api a { grid-template-columns: 17rem minmax(0, 1fr); align-items: baseline; }
+}
+
+/* ---------- Extensions: one column per area ---------- */
+.ext-groups { display: grid; gap: var(--docs-space-5) var(--docs-space-6); margin-top: var(--docs-space-5); }
+@media screen and (min-width: 48em) { .ext-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ext-groups h3 { padding-bottom: var(--docs-space-2); border-bottom: 2px solid var(--docs-mustard); font-size: 1.05rem; }
+.ext-item { position: relative; padding-block: var(--docs-space-3); border-bottom: 1px solid var(--docs-line); }
+.ext-item-head { display: flex; align-items: center; gap: var(--docs-space-2); }
+/* The whole item is the link (the title extends over it) */
+.ext-item-title { color: var(--docs-ink); font-size: 1.1rem; font-weight: 700; }
+.ext-item-title::after { content: ''; position: absolute; inset: 0; }
+.ext-item:hover .ext-item-title { color: var(--docs-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.ext-item p { margin-top: var(--docs-space-1); color: var(--docs-muted); font-size: var(--docs-font-m); line-height: 1.55; }
+.ext-item .ext-item-meta { font-size: var(--docs-font-s); }
+
+/* ---------- Import: the extensions, the version, and the resulting scripts ---------- */
+.home-import { display: grid; gap: var(--docs-space-4) var(--docs-space-6); margin-top: var(--docs-space-4); }
+.home-import > * { min-width: 0; }
+@media screen and (min-width: 64em) { .home-import { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }
+@media (scripting: none) { .home-import { display: block; } }
+.home-import fieldset { border: 0; min-width: 0; }
+.home-import fieldset + fieldset { margin-top: var(--docs-space-4); }
+.home-import legend { margin-bottom: var(--docs-space-2); font-weight: 700; }
+.home-options { display: flex; flex-wrap: wrap; gap: var(--docs-space-2); }
+.home-options label {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  min-height: 2.25rem; padding: 0.25rem 0.85rem;
+  border: 1px solid var(--docs-line-strong); border-radius: var(--docs-radius-pill);
+  font-size: var(--docs-font-m); cursor: pointer;
+  transition: border-color var(--docs-transition), background-color var(--docs-transition);
+}
+.home-options label:hover { border-color: var(--docs-accent); }
+.home-options label:has(:checked) { border-color: var(--docs-mustard); background: var(--docs-accent-soft); color: var(--docs-accent-ink); font-weight: 700; }
+.home-options label.is-needed { border-style: dashed; border-color: var(--docs-accent); }
+.home-options label:has(:focus-visible) { outline: 0.125rem solid var(--docs-accent-ink); outline-offset: 0.125rem; }
+.home-options input { accent-color: var(--docs-accent); }
+.home-options input:focus-visible { outline: none; }
+.home-details { margin-top: var(--docs-space-4); max-width: 52rem; }
+
+/* ---------- Example applications and news ---------- */
+.home-pair { display: grid; gap: var(--docs-space-5) var(--docs-space-6); margin-top: var(--docs-space-4); }
+@media screen and (min-width: 48em) { .home-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.home-pair h3 + * { margin-top: var(--docs-space-2); }
+.home-pair p { color: var(--docs-muted); }
+.home-pair p + p { margin-top: var(--docs-space-2); }
+.home-pair li { position: relative; padding-left: 1.25rem; }
+.home-pair li + li { margin-top: var(--docs-space-2); }
+.home-pair li::before { content: ''; position: absolute; left: 0.2rem; top: 0.65em; width: 0.35rem; height: 0.35rem; border-radius: var(--docs-radius-pill); background: var(--docs-line-strong); }
+.home-pair .home-links { display: flex; flex-wrap: wrap; gap: var(--docs-space-2) var(--docs-space-4); }
+.home-more { margin-top: var(--docs-space-4); }

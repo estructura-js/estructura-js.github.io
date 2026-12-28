@@ -22,15 +22,18 @@ body {
   color: var(--docs-ink);
   font-family: var(--docs-font);
   font-size: 1rem;
-  line-height: 1.7;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   accent-color: var(--docs-accent);
-  scrollbar-color: var(--docs-muted) var(--docs-paper);
+  scrollbar-color: var(--docs-line-strong) var(--docs-paper);
   scrollbar-width: thin;
 }
 
-/* Accessible focus: fixes the legacy global outline:0 without breaking the design */
+/* It also applies to what has a display of its own */
+[hidden] { display: none !important; }
+
+/* Accessible focus */
 :focus { outline: none; }
 :focus-visible {
   outline: 0.125rem solid var(--docs-accent-ink);
@@ -38,8 +41,8 @@ body {
   border-radius: var(--docs-radius-s);
 }
 
-::selection { background: var(--docs-accent); color: var(--docs-card); }
-::placeholder { color: var(--docs-ink); opacity: 0.5; }
+::selection { background: var(--docs-mustard); color: var(--docs-on-mustard); }
+::placeholder { color: var(--docs-muted); opacity: 1; }
 
 a, summary, button {
   color: var(--docs-accent);
@@ -53,45 +56,50 @@ a, summary, button {
 }
 /* Form controls change state with the same rhythm as links and buttons */
 input, select, textarea {
+  font: inherit;
   transition-property: var(--docs-transition-props);
   transition-duration: var(--docs-dur-2);
   transition-timing-function: var(--docs-ease);
 }
-button { border: 0; }
-a:hover, summary:hover, button:hover,
-a:focus-visible, summary:focus-visible, button:focus-visible {
-  color: var(--docs-accent-ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-/* Links within text: subtle underline so they stand out without relying on color alone */
-main :is(p, li, .padding) > a:not(.docs-button) {
+button { border: 0; font-weight: 700; }
+a:hover, a:focus-visible { color: var(--docs-accent-ink); }
+/* Links within text: underlined, so they stand out without relying on color alone */
+main :is(p, li, dd) > a:not(.docs-button) {
   text-decoration: underline;
   text-decoration-color: var(--docs-line-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
-main :is(p, li, .padding) > a:not(.docs-button):hover { text-decoration-color: currentColor; }
-button { font-weight: 700; }
+main :is(p, li, dd) > a:not(.docs-button):hover { text-decoration-color: currentColor; }
 
-ul { list-style: none; }
+ul, ol { list-style: none; }
 img { max-width: 100%; }
 
 h1, h2, h3, h4 { line-height: 1.25; text-wrap: balance; }
-/* Jumps to a section are not hidden under the fixed top bar */
-:target, section[id], :is(h1, h2, h3, h4)[id] { scroll-margin-top: calc(var(--docs-bar-h, 3.5rem) + var(--docs-space-3)); }
-code { font-family: var(--docs-mono); font-size: 0.92em; }
+p { text-wrap: pretty; }
+/* A part of the page that is gone to, and what takes the focus, are not hidden under the bar (--docs-sticky: what stays on
+   top; see docs.layout.css). scroll-padding is not used: it would also move the page when the focus goes to the bar */
+:target, :is(main, .site-footer) :is([id], [tabindex], a, button, input, summary) { scroll-margin-top: calc(var(--docs-sticky, var(--docs-bar-h)) + var(--docs-space-3)); }
+code, kbd { font-family: var(--docs-mono); font-size: 0.875em; }
 /* No ligatures: fonts such as Cascadia Code draw `<!--` and `-->` as arrows */
 code, pre, kbd, samp { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
-/* Tabs in the examples at 4 columns (the default, 8, indents the code too far) */
-pre, code { tab-size: 4; -moz-tab-size: 4; }
+/* Tabs in the examples at 2 columns: on a narrow screen, more code fits without scrolling sideways */
+pre, code { tab-size: 2; -moz-tab-size: 2; }
+@media screen and (min-width: 40em) {
+  pre, code { tab-size: 4; -moz-tab-size: 4; }
+}
 /* Inline code must not break the line height or force a block */
-p code, li code, span code, h3 code, h4 code { display: inline; overflow-wrap: anywhere; }
+:is(p, li, span, h2, h3, h4) code { overflow-wrap: anywhere; }
 /* An address or a file name wider than a small screen breaks instead of overflowing */
 p a, li a { overflow-wrap: break-word; }
 
-/* Skip link (injected by Docs.js; hidden until focused) */
+/* Text for screen readers only */
+.docs-hidden {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Skip link (injected by docs.js; hidden until focused) */
 .docs-skip {
   position: fixed; left: var(--docs-space-3); top: var(--docs-space-2);
   background: var(--docs-ink); color: var(--docs-card);
@@ -99,21 +107,16 @@ p a, li a { overflow-wrap: break-word; }
   border-radius: var(--docs-radius-s); z-index: 100;
   transform: translateY(calc(-100% - var(--docs-space-3)));
 }
-.docs-skip:hover, .docs-skip:focus-visible { color: var(--docs-card); text-decoration: none; }
+.docs-skip:hover, .docs-skip:focus-visible { color: var(--docs-card); }
 .docs-skip:focus-visible { transform: none; }
 
-/* Gentle fade-in of blocks (home page, tab panels). The offset comes from a token: with reduced motion it is zero */
-@keyframes docs-rise {
-  from { opacity: 0; transform: translateY(var(--docs-rise)); }
-  to { opacity: 1; transform: none; }
-}
 @keyframes docs-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* Reduced motion (a system setting): nothing moves, grows, or slides, but color and opacity fades stay.
    A fade is not motion, and without it every hover or state change is an abrupt jump.
-   Travel distances drop to zero through the tokens (--docs-lift, --docs-nudge, --docs-rise) */
+   The hover lift drops to zero through its token (--docs-lift) */
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  html, .docs-toc { scroll-behavior: auto !important; }
   *, *::after, *::before {
     transition-property: color, background-color, border-color, outline-color, text-decoration-color, box-shadow, opacity, visibility !important;
   }
@@ -121,10 +124,28 @@ p a, li a { overflow-wrap: break-word; }
   .docs-demo, .docs-demo * { animation: none !important; }
 }
 
+/* On paper: only the text, with every tab, one after another. The code has dark letters, since printers leave its
+   background out */
 @media print {
-  .site-bar, .docs-nav, .docs-toc, .docs-pager, .docs-anchor, .code-bar, button.copy, .collapsed-links,
-  .docs-progress, .docs-top, .docs-tablist, .site-install button { display: none !important; }
+  :root {
+    --docs-code-bg: transparent;
+    --docs-code-ink: #1e1a11;
+    --docs-code-comment: #665d49;
+    --docs-code-keyword: #80620f;
+    --docs-code-string: #4c6420;
+    --docs-code-number: #8f4a12;
+    --docs-code-name: #4a3806;
+    --docs-code-line: #d8c998;
+  }
+  .site-bar, .docs-skip, .docs-nav, .docs-toc, .docs-subbar, .docs-pager, .docs-anchor, .docs-top, .docs-tablist, button.copy, .site-footer nav, .home-hint, .home-choose, .home-import form { display: none !important; }
   .docs-tabpanel[hidden] { display: block !important; }
-  .docs-shell { background: #fff; }
-  .entirely.collapsed { display: block !important; opacity: 1 !important; transform: none !important; }
+  .docs-tabpanel::before { content: attr(data-name); font-weight: 700; }
+  .home-import { display: block !important; }
+  /* Nor the background of the words in code, whose margin would look like spaces, nor that of the chosen rule */
+  :not(pre) > code { padding: 0 !important; }
+  .home-try span[data-rule] { background: none !important; box-shadow: none !important; }
+  /* A heading goes with what follows it, and a block of code or a row of the reference is not cut, unless it is longer than the page */
+  :is(h2, h3, .docs-term) { break-after: avoid; }
+  pre, .docs-api > li { break-inside: avoid; }
+  pre code { overflow: visible !important; white-space: pre-wrap !important; overflow-wrap: anywhere; }
 }

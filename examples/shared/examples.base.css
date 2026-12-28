@@ -38,7 +38,7 @@
     outline-offset: 0.125rem;
 }
 ::selection { background: var(--docs-accent); color: var(--docs-card); }
-::placeholder { color: var(--docs-muted); opacity: 0.8; }
+::placeholder { color: var(--docs-muted); opacity: 1; }
 
 html { color-scheme: light dark; -webkit-tap-highlight-color: transparent; }
 html, body {
@@ -80,7 +80,7 @@ input[type="text"], input[type="password"], input[type="search"], input[type="nu
     width: var(--input);
     min-height: var(--control);
     padding: 0.3rem 0.75rem;
-    border: 1px solid var(--docs-line-strong);
+    border: 1px solid var(--docs-field-line);
     border-radius: var(--docs-radius-s);
     background: var(--docs-card);
     color: var(--docs-ink);
@@ -115,17 +115,18 @@ button:hover, button:focus-visible {
 }
 button:active { transform: none; box-shadow: none; }
 button[type="submit"], button[data-primary] {
-    border-color: var(--docs-ink);
-    background: var(--docs-ink);
-    color: var(--docs-card);
+    border-color: var(--docs-mustard);
+    background: var(--docs-mustard);
+    color: var(--docs-on-mustard);
 }
 button[type="submit"]:hover, button[type="submit"]:focus-visible,
 button[data-primary]:hover, button[data-primary]:focus-visible {
-    border-color: var(--docs-ink);
-    background: var(--docs-ink);
-    box-shadow: var(--docs-shadow-m);
+    border-color: var(--docs-mustard-hover);
+    background: var(--docs-mustard-hover);
 }
 button[type="submit"]:active, button[data-primary]:active { box-shadow: none; }
+/* The form waits for the response: another click does nothing */
+form[aria-busy="true"] button[type="submit"] { opacity: 0.6; cursor: progress; }
 
 /* ---------- Status messages (set by the notification handler): the callout of the documentation,
    with its marker in the color of the status ---------- */
@@ -286,6 +287,9 @@ legend + [data-box] {
 [data-box] > *:last-child {
     margin-bottom: 0;
 }
+/* The region of the notices is always there, for the screen readers: it only takes room with one */
+[data-box] > [role="status"] { margin-bottom: 0; }
+[data-box] > [role="status"] > * { margin-bottom: var(--space); }
 fieldset strong, fieldset div label {
     margin-bottom: var(--half-space);
 }
@@ -293,6 +297,8 @@ fieldset div label:last-child { margin-bottom: 0; }
 fieldset label { cursor: pointer; }
 @media (max-width: 960px) {
     *, *::after, *::before { font-size: 0.9rem; }
+    /* Below 16px, a phone enlarges the page when a field gets the focus */
+    input { font-size: 1rem; }
     main {
         flex-flow: column;
         flex-grow: 1;

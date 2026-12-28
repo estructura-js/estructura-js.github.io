@@ -18,6 +18,10 @@
         new page.win.ReportingObserver(function (reports) {
           reports.forEach(function (report) { page.blocked.push(report.body.effectiveDirective + ' ' + (report.body.blockedURL || 'inline')); });
         }, { types: ['csp-violation'], buffered: true }).observe();
+        // Firefox does not have those reports, only the event: what it blocks before the page has loaded is not known
+        if (/Firefox/.test(navigator.userAgent)) {
+          page.doc.addEventListener('securitypolicyviolation', function (event) { page.blocked.push(event.effectiveDirective + ' ' + event.blockedURI); });
+        }
         page.win.console.error = function () { page.errors.push([].slice.call(arguments).map(String).join(' ')); };
         resolve(page);
       };
@@ -37,11 +41,12 @@
   // What the demo of each page shows, given its document; true or the text that is there
   var DEMOS = {
     http: function (doc) { return /test\/req: \S/.test(doc.getElementById('test').textContent) || doc.getElementById('test').textContent; },
-    // R-SIT-5: the demo runs once Docs.init() has added its links, so it reaches every link of the page
+    // R-SIT-5: the demo runs once Docs.init() has added its links, so it reaches every link of the page, and it leaves
+    // all of them with the style of the page
     dom: function (doc) {
       doc.querySelector('h1, h2').click();
-      var untouched = doc.querySelectorAll('a:not([data-cookie])').length;
-      return (/click: H\d/.test(doc.getElementById('test_node').textContent) && untouched === 0) || (doc.getElementById('test_node').textContent + ' / links without data-cookie: ' + untouched);
+      var untouched = doc.querySelectorAll('a:not([data-cookie])').length, changed = doc.querySelectorAll('a[style*="decoration"]').length;
+      return (/click: H\d/.test(doc.getElementById('test_node').textContent) && untouched === 0 && changed === 0) || (doc.getElementById('test_node').textContent + ' / links without data-cookie: ' + untouched + ' / with a style of their own: ' + changed);
     },
     events: function (doc) { doc.querySelector('h1, h2').click(); return /^: H\d$/.test(doc.getElementById('test_output').textContent) || doc.getElementById('test_output').textContent; },
     components: function (doc) { return doc.getElementById('test').children.length > 0 || doc.getElementById('test').outerHTML; },
@@ -62,7 +67,7 @@
 
     var urls = [];
     ['/', '/es/'].forEach(function (root) {
-      urls.push(root, root + 'examples/auth-multiuser-interface/', root + 'examples/pos-services-and-products/');
+      urls.push(root, root + 'guide/', root + 'examples/auth-multiuser-interface/', root + 'examples/pos-services-and-products/');
       NAMES.forEach(function (name) { urls.push(root + 'extensions/' + name + '/'); });
       // R-SIT-4: its demo is run by sqlite-cases.js (it needs an isolated page); here, its policy and its metadata
       urls.push(root + 'extensions/sqlite.frontend/');
@@ -104,7 +109,7 @@
     button.click();
     await T.wait(20);
     T.check('SIT-1: when the browser does not allow it, the button says so and the code is selected',
-      button.textContent === 'No se copió: el código queda seleccionado' && String(http.win.getSelection()).trim() === code.textContent.trim(), { button: button.textContent, selected: String(http.win.getSelection()) });
+      button.textContent === 'No se copió: el código queda seleccionado' && String(http.win.getSelection()).replace(/\r/g, '').trim() === code.textContent.trim(), { button: button.textContent, selected: String(http.win.getSelection()) });
     // R-SIT-2: the fallback selects a temporary textarea; the focus goes back to the button
     button.focus();
     button.click();
@@ -163,17 +168,29 @@
     var cut = [], narrow, links;
     for (var url of ['/index.html', '/es/index.html', '/extensions/http/index.html', '/es/extensions/http/index.html']) {
       narrow = await open(url);
-      narrow.frame.style.width = '320px';
-      links = [].slice.call(narrow.doc.querySelectorAll('.site-bar a'));
-      await until(function () { return narrow.win.innerWidth === 320; });
       await narrow.doc.fonts.ready;
-      links.forEach(function (link) {
-        var box = link.getBoundingClientRect();
-        if (!box.width || box.left < 0 || box.right > 320) { cut.push(url + ' ' + link.className + ' ' + Math.round(box.left) + '-' + Math.round(box.right)); }
-      });
+      // The widths of the phones that are used the most, the ones around each change of the bar, and with larger letters
+      for (var setting of ['320 100', '340 100', '360 100', '375 100', '390 100', '399 100', '400 100', '479 100', '480 100', '767 100', '768 100', '1024 100', '360 150', '600 150', '800 150']) {
+        var width = +setting.split(' ')[0];
+        narrow.frame.style.width = width + 'px';
+        narrow.doc.documentElement.style.fontSize = setting.split(' ')[1] + '%';
+        // The scroll bar of a window with 400% zoom is only 4 pixels wide, and phones have none
+        narrow.doc.documentElement.style.scrollbarWidth = width < 360 ? 'none' : '';
+        await until(function () { return narrow.win.innerWidth === width; });
+        // At least the logo, the guide, the extensions, the search, and the language. The others are in the menu and the footer
+        var bar = narrow.doc.querySelector('.site-links').getBoundingClientRect();
+        links = [].slice.call(narrow.doc.querySelectorAll('.site-bar :is(a, button)')).filter(function (link) { return narrow.win.getComputedStyle(link).display !== 'none'; });
+        links.forEach(function (link) {
+          var box = link.getBoundingClientRect();
+          // With larger letters, a link that has no room is in a second line, out of sight until it takes the focus
+          if (/ 150$/.test(setting) && link.closest('.site-links') && box.top >= bar.bottom) { return; }
+          if (!box.width || box.left < 0 || box.right > width || box.top >= bar.bottom) { cut.push(url + ' ' + setting + ' ' + link.className + ' ' + Math.round(box.left) + '-' + Math.round(box.right)); }
+        });
+        if (links.length < 5) { cut.push(url + ' ' + setting + ': ' + links.length); }
+      }
       narrow.frame.remove();
     }
-    T.check('T-SIT-1: every link of the top bar fits in 320 pixels (also an ordinary window with 400% zoom)', links.length === 5 && cut.length === 0, cut);
+    T.check('T-SIT-1: every link and button of the top bar fits in it, from 320 pixels (also an ordinary window with 400% zoom)', cut.length === 0, cut);
 
     T.done();
   }

@@ -7,6 +7,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./_load.js');
 
+// gc() for the test that checks that the elements are not kept
+require('node:v8').setFlagsFromString('--expose-gc');
+const gc = require('node:vm').runInNewContext('gc');
+
 const { events: _events } = load('events');
 
 const fire = (target, type) => target.dispatchEvent(new Event(type));
@@ -375,6 +379,263 @@ test('EVT-3: removing the callbacks of a signal also removes its "abort" listene
     _events(target).off('click');
   }
   assert.equal(listeners, 0);
+});
+
+test('X-EVT-6: a "once" callback is removed when it runs, not with the others of its registration', () => {
+  const click = (fns) => {
+    const target = new EventTarget(), ran = [], left = [];
+    fns.forEach((fn, i) => { _events(target).on('click', (e) => { ran.push(i); fn(e, target); }, { once: true }); });
+    for (let events = 0; events < 4; events++) { fire(target, 'click'); left.push(ran.splice(0).join('')); }
+    return left.join();
+  };
+  const none = () => {}, stop = (e) => { e.stopImmediatePropagation(); };
+  // One that stops the event leaves the others for the next one
+  assert.equal(click([stop, stop, none, none]), '0,1,23,');
+  // Paused in the middle, they wait until .resume()
+  const paused = new EventTarget(), ran = [];
+  _events(paused).on('click', () => { ran.push('a'); _events.pause(); }, { once: true });
+  _events(paused).on('click', () => { ran.push('b'); }, { once: true });
+  fire(paused, 'click');
+  _events.resume();
+  assert.deepEqual(ran, ['a']);
+  fire(paused, 'click');
+  fire(paused, 'click');
+  assert.deepEqual(ran, ['a', 'b']);
+  // What the first one removes neither runs nor comes back, also if it stops the event
+  assert.equal(click([(e, target) => { _events(target).off('click'); }, none]), '0,,,');
+  assert.equal(click([(e, target) => { _events(target).off('click'); stop(e); }, none]), '0,,,');
+  // An event of the same type inside a callback runs the others, which are not run again
+  assert.equal(click([(e, target) => { fire(target, 'click'); }, none, none]), '012,,,');
+  // The same function twice, which registers itself again
+  const target = new EventTarget();
+  let runs = 0;
+  function again() { runs++; _events(target).on('click', again, { once: true }); }
+  _events(target).on('click', again, { once: true });
+  _events(target).on('click', again, { once: true });
+  fire(target, 'click');
+  assert.equal(runs, 2);
+  fire(target, 'click');
+  assert.equal(runs, 4);
+});
+
+test('X-EVT-1: stopImmediatePropagation() stops the callbacks that follow, which share one native listener', () => {
+  const target = new EventTarget(), ran = [];
+  let stop = true;
+  _events(target).on('click.check', (e) => { ran.push('check'); if (stop) { e.stopImmediatePropagation(); } });
+  _events(target).on('click.check', () => { ran.push('check 2'); });
+  _events(target).on('click.pay', () => { ran.push('pay'); });
+  _events(target).on('click.pay', () => { ran.push('once'); }, { once: true });
+  _events(target).on('click.pay', () => { ran.push('capture'); }, { capture: true });
+  const event = new Event('click', { cancelable: true });
+  target.dispatchEvent(event);
+  // In Node, as in the browsers, the listeners of the capture phase run before the others also in the target
+  assert.deepEqual(ran.filter((name) => name !== 'capture'), ['check']);
+  assert.equal(Object.hasOwn(event, 'stopImmediatePropagation'), false, 'the event is left as it was');
+
+  // What has not run is still there, also the "once" one
+  stop = false;
+  ran.length = 0;
+  fire(target, 'click');
+  assert.deepEqual(ran.filter((name) => name !== 'capture').sort(), ['check', 'check 2', 'once', 'pay']);
+
+  // stopPropagation() is not it, nor is a call once the dispatch has ended
+  const other = new EventTarget(), later = [];
+  let kept;
+  _events(other).on('click', (e) => { kept = e; e.stopPropagation(); later.push('a'); });
+  _events(other).on('click', () => { later.push('b'); });
+  fire(other, 'click');
+  kept.stopImmediatePropagation();
+  fire(other, 'click');
+  assert.deepEqual(later, ['a', 'b', 'a', 'b']);
+
+  // The property that the event had is there again, and an event that cannot be changed is dispatched as before
+  const emitter = { addEventListener(name, fn) { this.fn = fn; }, removeEventListener() {} }, seen = [];
+  _events(emitter).on('data', (e) => { seen.push(e.stopImmediatePropagation()); });
+  _events(emitter).on('data', () => { seen.push('second'); });
+  const own = { stopImmediatePropagation() { return 'own'; } }, method = own.stopImmediatePropagation;
+  emitter.fn(own);
+  emitter.fn(Object.freeze({ stopImmediatePropagation() { return 'frozen'; } }));
+  assert.deepEqual([seen, own.stopImmediatePropagation === method], [['own', 'frozen', 'second'], true]);
+});
+
+test('X-EVT-7: the event that the callbacks share can be copied, frozen or changed by one of them', () => {
+  const emitter = { addEventListener(name, fn) { this.dispatch = fn; }, removeEventListener() {} }, ran = [];
+  class Message { stopImmediatePropagation() { ran.push(this.name || 'stop'); } }
+  const listen = (...fns) => {
+    ran.length = 0;
+    _events(emitter).off('data');
+    fns.forEach((fn) => { _events(emitter).on('data', fn); });
+  };
+
+  // Its own properties are the ones that it had
+  listen((e) => { ran.push(Object.keys(e).join()); }, () => { ran.push('b'); });
+  emitter.dispatch(Object.assign(new Message(), { items: 2 }));
+  emitter.dispatch({ items: 2, stopImmediatePropagation() {} });
+  assert.deepEqual(ran, ['items', 'b', 'items,stopImmediatePropagation', 'b']);
+
+  // Frozen or sealed: the others run, and the error of one of them is the one that is thrown
+  for (const change of [Object.freeze, Object.seal]) {
+    listen((e) => { change(e); ran.push('a'); }, () => { ran.push('b'); }, () => { ran.push('c'); });
+    emitter.dispatch(new Message());
+    assert.deepEqual(ran, ['a', 'b', 'c'], change.name);
+    listen((e) => { change(e); }, () => { throw new Error('mine'); }, () => { ran.push('c'); });
+    assert.throws(() => { emitter.dispatch(new Message()); }, /data\.: 1: mine/, change.name);
+    assert.deepEqual(ran, ['c'], change.name);
+  }
+
+  // A page that puts its own method in the event has it after the dispatch
+  const event = new Message();
+  listen((e) => {
+    const native = e.stopImmediatePropagation;
+    e.stopImmediatePropagation = function () { ran.push('noted'); return native.apply(this, arguments); };
+  }, () => { ran.push('b'); });
+  emitter.dispatch(event);
+  event.stopImmediatePropagation();
+  assert.deepEqual(ran, ['b', 'noted', 'stop']);
+
+  // The method can be called for another event
+  listen((e) => { e.stopImmediatePropagation.call(Object.assign(new Message(), { name: 'other' })); }, () => { ran.push('b'); });
+  emitter.dispatch(new Message());
+  assert.deepEqual(ran, ['other', 'b']);
+
+  // One that cannot even be read, or not any longer
+  listen(() => { ran.push('a'); }, () => { ran.push('b'); });
+  emitter.dispatch(new Proxy({}, { get() { throw new Error('unknown'); } }));
+  assert.deepEqual(ran, ['a', 'b']);
+  const revocable = Proxy.revocable(new Message(), {});
+  listen(() => { revocable.revoke(); throw new Error('mine'); }, () => { ran.push('b'); });
+  assert.throws(() => { emitter.dispatch(revocable.proxy); }, /data\.: 0: mine/);
+  assert.deepEqual(ran, ['b']);
+});
+
+test('X-EVT-8: a target that registers its own callback when it gets its first listener keeps both', () => {
+  class Feed extends EventTarget {
+    addEventListener(type, fn, options) {
+      if (!this.started) { this.started = true; _events(this).on(type, () => { ran.push('feed'); }); }
+      super.addEventListener(type, fn, options);
+    }
+  }
+  const feed = new Feed(), ran = [];
+  _events(feed).on('data', () => { ran.push('page'); });
+  fire(feed, 'data');
+  assert.deepEqual(ran.sort(), ['feed', 'page']);
+  _events(feed).off('data');
+  fire(feed, 'data');
+  assert.equal(ran.length, 2, 'and .off() removes both');
+});
+
+test('X-EVT-2: a registration that the browser rejects leaves nothing: the ones that follow work', () => {
+  const target = new EventTarget(), ran = [];
+  _events(target).on('click', () => { ran.push('wrong'); }, { signal: null });
+  _events(target).on('click', () => { ran.push('valid'); });
+  _events(target).on('click', () => { ran.push('valid once'); }, { once: true });
+  fire(target, 'click');
+  assert.deepEqual(ran, ['valid', 'valid once']);
+});
+
+test('X-EVT-9: a target whose addEventListener() throws after it has kept the listener does not run the callbacks twice', () => {
+  class Late extends EventTarget {
+    constructor() { super(); this.added = this.removed = 0; }
+    addEventListener(...args) { super.addEventListener(...args); if (++this.added === 1) { throw new Error('late'); } }
+    removeEventListener(...args) { super.removeEventListener(...args); this.removed++; }
+  }
+  const error = console.error, reported = [];
+  console.error = (...args) => { reported.push(args.map(String).join(' ')); };
+  try {
+    for (const options of [{}, { capture: true }, { once: true }]) {
+      const target = new Late(), ran = [];
+      _events(target).on('data', () => { ran.push('failed'); }, options);
+      _events(target).on('data', () => { ran.push('valid'); }, options);
+      fire(target, 'data');
+      assert.deepEqual(ran, ['valid'], JSON.stringify(options));
+      _events(target).off('data');
+      fire(target, 'data');
+      assert.deepEqual([ran.length, target.added, target.removed], [1, 2, 2], JSON.stringify(options));
+    }
+  }
+  finally { console.error = error; }
+  assert.match(reported.join('\n'), /late/);
+});
+
+test('X-EVT-3: a signal that lasts more than the elements does not keep them in memory', async () => {
+  const controller = new AbortController(), refs = [];
+  (() => {
+    for (let i = 0; i < 5; i++) {
+      const target = new EventTarget();
+      _events(target).on('click', () => { target.used = true; }, { signal: controller.signal });
+      refs.push(new WeakRef(target));
+    }
+  })();
+  for (let i = 0; i < 5 && refs.some((ref) => ref.deref()); i++) {
+    await new Promise((resolve) => { setTimeout(resolve, 10); });
+    gc();
+  }
+  assert.equal(refs.filter((ref) => ref.deref()).length, 0);
+
+  // One that is in use loses its registration with the abort, and can have another one
+  const target = new EventTarget(), ran = [];
+  _events(target).on('click.a', () => { ran.push('a'); }, { signal: controller.signal });
+  _events(target).on('click.b', () => { ran.push('b'); });
+  controller.abort();
+  fire(target, 'click');
+  _events(target).on('click.a', () => { ran.push('a2'); }, { signal: new AbortController().signal });
+  fire(target, 'click');
+  assert.deepEqual(ran, ['b', 'b', 'a2']);
+});
+
+test('X-EVT-4: what changes during a dispatch, also in the namespaces that follow', () => {
+  // A callback that is registered waits for the next event, in any namespace
+  const target = new EventTarget(), ran = [];
+  _events(target).on('click.a', () => { ran.push('a'); if (ran.length < 9) { _events(target).on('click.b', () => { ran.push('new'); }); _events(target).on('click.c', () => { ran.push('c'); }); } });
+  _events(target).on('click.b', () => { ran.push('b'); });
+  fire(target, 'click');
+  assert.deepEqual(ran, ['a', 'b']);
+  fire(target, 'click');
+  assert.deepEqual(ran, ['a', 'b', 'a', 'b', 'new', 'c']);
+
+  // An aborted signal, in its namespace and in the others, with "once" too
+  for (const once of [false, true]) {
+    const aborted = new EventTarget(), controller = new AbortController(), options = { signal: controller.signal, once }, left = [];
+    _events(aborted).on('click.a', () => { left.push('a'); controller.abort(); }, options);
+    _events(aborted).on('click.a', () => { left.push('a2'); }, options);
+    _events(aborted).on('click.b', () => { left.push('b'); }, options);
+    _events(aborted).on('click.b', () => { left.push('other mode'); });
+    fire(aborted, 'click');
+    assert.deepEqual(left, ['a', 'other mode'], 'once: ' + once);
+  }
+
+  // _events.pause()
+  const paused = new EventTarget(), order = [];
+  _events(paused).on('click', () => { order.push('1'); _events.pause(); });
+  _events(paused).on('click', () => { order.push('2'); });
+  _events(paused).on('click.b', () => { order.push('3'); });
+  try { fire(paused, 'click'); }
+  finally { _events.resume(); }
+  assert.deepEqual(order, ['1']);
+
+  // A manual trigger that resumes everything: what a callback pauses again does not run
+  const resumed = new EventTarget(), again = [];
+  _events(resumed).on('click.a', () => { again.push('a'); _events(resumed).off('click.b', { pause: true }); });
+  _events(resumed).on('click.b', () => { again.push('b'); });
+  _events(resumed).off('click', { pause: true });
+  _events(resumed).on('click', { resume: true, execute: true });
+  assert.deepEqual(again, ['a']);
+});
+
+test('X-EVT-5: in a list, or with several events, an error does not leave out what follows', () => {
+  const list = [new EventTarget(), new EventTarget(), new EventTarget()], ran = [];
+  const nodes = Object.assign({ [Symbol.toStringTag]: 'NodeList', length: 3 }, list);
+  const reported = [], error = console.error;
+  console.error = (...args) => { reported.push(args.map(String).join(' ')); };
+  try {
+    _events(nodes).on('sync other', function () { if (this === list[0]) { throw new Error('boom'); } ran.push(list.indexOf(this)); });
+    _events(nodes).on('sync, other');
+  }
+  finally { console.error = error; }
+  assert.deepEqual(ran, [1, 1, 2, 2]);
+  const text = reported.join('\n');
+  assert.match(text, /sync\.: 0: boom/);
+  assert.match(text, /other\.: 0: boom/);
 });
 
 test('EVT-4, EVT-5: "passive: false" is a mode of its own, and an unknown option is not a mode', () => {

@@ -1,7 +1,10 @@
 // CMP-8: the policy that the documentation of Components gives as the minimum is enough to load a component.
 (async function () {
   var blocked = [];
-  document.addEventListener('securitypolicyviolation', function (event) { blocked.push(event.effectiveDirective); });
+  document.addEventListener('securitypolicyviolation', function (event) {
+    // Not the icon of the page, which Firefox asks for on its own
+    if (!/\/favicon\.ico$/.test(event.blockedURI)) { blocked.push(event.effectiveDirective); }
+  });
 
   try {
     var element = document.createElement('div');

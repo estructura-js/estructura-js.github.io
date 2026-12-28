@@ -1,5 +1,5 @@
 /**
- * Estructura v1.24.1
+ * Estructura v1.24.2
  * A lightweight dependency-free JavaScript framework that lets you assign functions to be automatically attached to custom or extended data types, based on one or multiple arguments.
  * 2025 (c) OKZGN
  * @license MIT
@@ -82,12 +82,14 @@
 	flush_timer = null,
 	flush_timer_time = 0,
 	flush_timer_count = 0,
+	// The same definition for every instance, so registering the set again does not add another one (see add_subtype_definition).
+	object_constructors = { 'Object': function(input){ return get_primitive_type_fn.call(input).slice(8, -1); } },
 	predefined_subtypes = {
-		'object-constructors': function(){ return { 'Object': function(input){ return get_primitive_type_fn.call(input).slice(8, -1); } } },
+		'object-constructors': function(){ return object_constructors; },
 		'browser-dom': function(){
 			if(!predefined_subtypes['browser-dom'].cache){
 				predefined_subtypes['browser-dom'].cache = {
-					'HTMLDocument': 'Document', 'XMLDocument': 'Document', 'HTMLCollection': 'Nodes', 'HTMLAllCollection': 'Nodes', 'HTMLFormControlsCollection': 'Nodes', 'HTMLOptionsCollection': 'Nodes', 'NodeList': 'Nodes', 'RadioNodeList': 'Nodes', 'HTMLHtmlElement': 'Node', 'HTMLHeadElement': 'Node', 'HTMLTitleElement': 'Node', 'HTMLBaseElement': 'Node', 'HTMLLinkElement': 'Node', 'HTMLMetaElement': 'Node', 'HTMLStyleElement': 'Node', 'HTMLScriptElement': 'Node', 'HTMLModElement': 'Node', 'HTMLBodyElement': 'Node', 'HTMLHeadingElement': 'Node', 'HTMLDivElement': 'Node', 'HTMLElement': 'Node', 'HTMLParagraphElement': 'Node', 'HTMLAnchorElement': 'Node', 'HTMLSpanElement': 'Node', 'HTMLBRElement': 'Node', 'HTMLHRElement': 'Node', 'HTMLPreElement': 'Node', 'HTMLQuoteElement': 'Node', 'HTMLOListElement': 'Node', 'HTMLUListElement': 'Node', 'HTMLLIElement': 'Node', 'HTMLDListElement': 'Node', 'HTMLMenuElement': 'Node', 'HTMLImageElement': 'Node', 'HTMLIFrameElement': 'Node', 'HTMLEmbedElement': 'Node', 'HTMLObjectElement': 'Node', 'HTMLParamElement': 'Node', 'HTMLVideoElement': 'Node', 'HTMLAudioElement': 'Node', 'HTMLSourceElement': 'Node', 'HTMLTrackElement': 'Node', 'HTMLCanvasElement': 'Node', 'HTMLMapElement': 'Node', 'HTMLAreaElement': 'Node', 'HTMLPictureElement': 'Node', 'HTMLTableElement': 'Node', 'HTMLTableCaptionElement': 'Node', 'HTMLTableColElement': 'Node', 'HTMLTableSectionElement': 'Node', 'HTMLTableRowElement': 'Node', 'HTMLTableCellElement': 'Node', 'HTMLFormElement': 'Node', 'HTMLLabelElement': 'Node', 'HTMLInputElement': 'Node', 'HTMLButtonElement': 'Node', 'HTMLSelectElement': 'Node', 'HTMLDataListElement': 'Node', 'HTMLOptGroupElement': 'Node', 'HTMLOptionElement': 'Node', 'HTMLTextAreaElement': 'Node', 'HTMLOutputElement': 'Node', 'HTMLProgressElement': 'Node', 'HTMLMeterElement': 'Node', 'HTMLFieldSetElement': 'Node', 'HTMLLegendElement': 'Node', 'HTMLKeygenElement': 'Node', 'HTMLDetailsElement': 'Node', 'HTMLDialogElement': 'Node', 'HTMLSummaryElement': 'Node', 'HTMLSlotElement': 'Node', 'HTMLTemplateElement': 'Node', 'HTMLMarqueeElement': 'Node', 'HTMLFrameSetElement': 'Node', 'HTMLFrameElement': 'Node', 'HTMLDirectoryElement': 'Node', 'HTMLFontElement': 'Node', 'SVGSVGElement': 'Node', 'SVGElement': 'Node', 'MathMLMathElement': 'Node', 'MathMLElement': 'Node', 'HTMLUnknownElement': 'Node', 'Text': 'Node', 'Comment': 'Node', 'CDATASection': 'Node', 'DocumentFragment': 'Node', 'ShadowRoot': 'Node', 'Attr': 'Node',
+					'HTMLDocument': 'Document', 'XMLDocument': 'Document', 'HTMLCollection': 'Nodes', 'HTMLAllCollection': 'Nodes', 'HTMLFormControlsCollection': 'Nodes', 'HTMLOptionsCollection': 'Nodes', 'NodeList': 'Nodes', 'RadioNodeList': 'Nodes', 'HTMLHtmlElement': 'Node', 'HTMLHeadElement': 'Node', 'HTMLTitleElement': 'Node', 'HTMLBaseElement': 'Node', 'HTMLLinkElement': 'Node', 'HTMLMetaElement': 'Node', 'HTMLStyleElement': 'Node', 'HTMLScriptElement': 'Node', 'HTMLModElement': 'Node', 'HTMLBodyElement': 'Node', 'HTMLHeadingElement': 'Node', 'HTMLDivElement': 'Node', 'HTMLElement': 'Node', 'HTMLParagraphElement': 'Node', 'HTMLAnchorElement': 'Node', 'HTMLSpanElement': 'Node', 'HTMLBRElement': 'Node', 'HTMLHRElement': 'Node', 'HTMLPreElement': 'Node', 'HTMLQuoteElement': 'Node', 'HTMLOListElement': 'Node', 'HTMLUListElement': 'Node', 'HTMLLIElement': 'Node', 'HTMLDListElement': 'Node', 'HTMLMenuElement': 'Node', 'HTMLImageElement': 'Node', 'HTMLIFrameElement': 'Node', 'HTMLEmbedElement': 'Node', 'HTMLObjectElement': 'Node', 'HTMLParamElement': 'Node', 'HTMLVideoElement': 'Node', 'HTMLAudioElement': 'Node', 'HTMLSourceElement': 'Node', 'HTMLTrackElement': 'Node', 'HTMLCanvasElement': 'Node', 'HTMLMapElement': 'Node', 'HTMLAreaElement': 'Node', 'HTMLPictureElement': 'Node', 'HTMLTableElement': 'Node', 'HTMLTableCaptionElement': 'Node', 'HTMLTableColElement': 'Node', 'HTMLTableSectionElement': 'Node', 'HTMLTableRowElement': 'Node', 'HTMLTableCellElement': 'Node', 'HTMLFormElement': 'Node', 'HTMLLabelElement': 'Node', 'HTMLInputElement': 'Node', 'HTMLButtonElement': 'Node', 'HTMLSelectElement': 'Node', 'HTMLSelectedContentElement': 'Node', 'HTMLDataListElement': 'Node', 'HTMLOptGroupElement': 'Node', 'HTMLOptionElement': 'Node', 'HTMLTextAreaElement': 'Node', 'HTMLOutputElement': 'Node', 'HTMLProgressElement': 'Node', 'HTMLMeterElement': 'Node', 'HTMLFieldSetElement': 'Node', 'HTMLLegendElement': 'Node', 'HTMLKeygenElement': 'Node', 'HTMLDetailsElement': 'Node', 'HTMLDialogElement': 'Node', 'HTMLSummaryElement': 'Node', 'HTMLSlotElement': 'Node', 'HTMLTemplateElement': 'Node', 'HTMLTimeElement': 'Node', 'HTMLDataElement': 'Node', 'HTMLMarqueeElement': 'Node', 'HTMLFrameSetElement': 'Node', 'HTMLFrameElement': 'Node', 'HTMLDirectoryElement': 'Node', 'HTMLFontElement': 'Node', 'SVGSVGElement': 'Node', 'SVGElement': 'Node', 'MathMLMathElement': 'Node', 'MathMLElement': 'Node', 'HTMLUnknownElement': 'Node', 'Text': 'Node', 'Comment': 'Node', 'CDATASection': 'Node', 'DocumentFragment': 'Node', 'ShadowRoot': 'Node', 'Attr': 'Node',
 					// For any input identified as a 'Node', create a more specific hierarchical subtype.
 					// e.g., A <div> element becomes 'Node.DIV'. A node without a `tagName` string (e.g., a text node) gets none.
 					'Node': function(input, subtype){ var tag_name = input.tagName; return (typeof tag_name === typeof_str_value && tag_name ? subtype + '.' + tag_name : null); },
@@ -101,7 +103,7 @@
 	},
 	incorrect_fns_and_subtypes_names = {
 		// Object/Function prototype properties
-		'hasOwnProperty': true, 'toString': true, 'valueOf': true, 'constructor': true, 'isPrototypeOf': true, 'propertyIsEnumerable': true, 'toLocaleString': true, 'name': true, 'arguments': true, 'caller': true, 'apply': true, 'bind': true, 'call': true, '__defineGetter__': true, '__defineSetter__': true, '__lookupGetter__': true, '__lookupSetter__': true, '__proto__': true, 'prototype': true, 'length': true,
+		'hasOwnProperty': true, 'toString': true, 'valueOf': true, 'constructor': true, 'isPrototypeOf': true, 'propertyIsEnumerable': true, 'toLocaleString': true, 'name': true, 'arguments': true, 'caller': true, 'apply': true, 'bind': true, 'call': true, '__defineGetter__': true, '__defineSetter__': true, '__lookupGetter__': true, '__lookupSetter__': true, 'prototype': true, 'length': true,
 		// JavaScript reserved keywords
 		'await': true, 'break': true, 'case': true, 'catch': true, 'class': true, 'const': true, 'continue': true, 'debugger': true, 'default': true, 'delete': true, 'do': true, 'else': true, 'enum': true, 'export': true, 'extends': true, 'false': true, 'finally': true, 'for': true, 'function': true, 'if': true, 'implements': true, 'import': true, 'in': true, 'instanceof': true, 'interface': true, 'let': true, 'new': true, 'null': true, 'package': true, 'private': true, 'protected': true, 'public': true, 'return': true, 'static': true, 'super': true, 'switch': true, 'this': true, 'throw': true, 'true': true, 'try': true, 'typeof': true, 'var': true, 'void': true, 'while': true, 'with': true, 'yield': true,
 		// Internal framework properties
@@ -138,10 +140,19 @@
 				// A negative time is a clock that was set back: the message is written.
 				if(elapsed >= 0 && elapsed < 1000){ return; }
 				this.messages[message] = now;
-				// Without a timer, one is set. One that is a second late never fired (cleared by other code, or simulated by a
-				// test that discarded it) or the page was asleep: the memory is freed here and another one is set.
-				elapsed = now - flush_timer_time;
-				if(flush_timer === null || elapsed < 0 || elapsed >= 2000){ flush_messages(); }
+				try {
+					// Without a timer, one is set. One that is a second late never fired (cleared by other code, or simulated by a
+					// test that discarded it) or the page was asleep: the memory is freed here and another one is set.
+					elapsed = now - flush_timer_time;
+					if(flush_timer === null || elapsed < 0 || elapsed >= 2000){ flush_messages(); }
+					console[message_type](message);
+				}
+				catch(error){
+					// It was not written (e.g., no stack was left for the console), so the next one is not a repetition.
+					delete this.messages[message];
+					throw error;
+				}
+				return;
 			}
 			console[message_type](message);
 		}
@@ -171,8 +182,10 @@
 		}
 		if(is_any_left){
 			flush_timer_time = now;
-			// A timer that another one has replaced does nothing when it fires.
-			flush_timer = setTimeout(function(){ if(count === flush_timer_count){ flush_messages(true); } }, 1000);
+			// A timer that another one has replaced does nothing when it fires. Some runtimes forbid timers while the modules
+			// load (e.g., Cloudflare Workers): the next message tries again.
+			try { flush_timer = setTimeout(function(){ if(count === flush_timer_count){ flush_messages(true); } }, 1000); }
+			catch(no_timer){ flush_timer = null; }
 			// In Node.js the timer does not keep the process alive.
 			if(flush_timer && flush_timer.unref){ flush_timer.unref(); }
 		}
@@ -202,31 +215,44 @@
 	}
 
 	/**
-	 * Reports that a subtype definition returned the name of a native member of the array of types. One text per
-	 * definition and name, built once.
+	 * Reports that a subtype definition returned the name of a native member of the array of types. The text is not
+	 * kept: the names that an evaluator function returns are not bounded.
 	 * @private
 	 * @this EstructuraInstance
 	 */
-	function native_name_warning(subtype_definition, subtype_name){
-		var texts = subtype_definition.native_texts || (subtype_definition.native_texts = {}), text = texts[subtype_name];
-		if(typeof text !== typeof_str_value){
-			text = texts[subtype_name] = 'Estructura (' + (this.name || 'Default') + '): Subtype name "' + subtype_name + '" cannot be used because it is a native property of the array of types. It was ignored.';
-		}
-		deliver_message.call(this, 'warn', text);
+	function native_name_warning(subtype_name){
+		message.call(this, 'warn', 'Subtype name "' + subtype_name + '" cannot be used because it is a native property of the array of types. It was ignored.');
 	}
 
 	/**
 	 * Handles an error thrown by a user-provided function (a method, a handler or a subtype definition).
 	 * options.errors = 'console' (default): the error is reported through the message handler and the flow continues.
 	 * options.errors = 'throw': the original error is rethrown, so it keeps its stack and its class.
+	 * A stack overflow is rethrown in both modes: every pending call would continue after it and could overflow again, so
+	 * an endless recursion with several branches (e.g., over circular references) would practically never end.
 	 * @private
 	 * @this EstructuraInstance
 	 * @param {*} error The value thrown by the user's function.
 	 * @param {string} origin The description of the function that failed, for the message.
 	 */
 	function handle_user_error(error, origin){
-		if(this.options.errors === 'throw'){ throw error; }
+		if(this.options.errors === 'throw' || is_stack_overflow(error)){ throw error; }
 		message.call(this, 'error', origin + ' error: ' + text_of_error(error));
+	}
+
+	/**
+	 * Tells whether an error is a stack overflow. Engines only tell it apart by its text: 'Maximum call stack size
+	 * exceeded' (V8 and JavaScriptCore), 'too much recursion' (SpiderMonkey) and 'Out of stack space' (old Microsoft
+	 * engines). It uses as little stack as possible, because almost none is left when it runs.
+	 * @private
+	 * @param {*} error The value thrown by the user's function.
+	 * @returns {boolean}
+	 */
+	function is_stack_overflow(error){
+		var text;
+		try { text = error && error.message; }
+		catch(no_text){ return false; }
+		return typeof text === typeof_str_value && (text.indexOf('Maximum call stack') === 0 || text.indexOf('too much recursion') === 0 || text.indexOf('Out of stack space') === 0);
 	}
 
 	/**
@@ -282,11 +308,12 @@
 	}
 
 	/**
-	 * Tells whether a name is reserved. The table is read through its own properties only.
+	 * Tells whether a name is reserved. The table is read through its own properties only, and '__proto__' cannot be one of
+	 * them: in an object literal that key sets the prototype.
 	 * @private
 	 */
 	function is_reserved_name(name){
-		return verify_own_property_fn.call(incorrect_fns_and_subtypes_names, name);
+		return name === '__proto__' || verify_own_property_fn.call(incorrect_fns_and_subtypes_names, name);
 	}
 
 	/**
@@ -415,11 +442,12 @@
 			may_collide = true;
 			try {
 				// A hybrid node called 'handler' can return a new object (or function) of functions to use.
-				// If it returns anything else (a falsy value, a string, `true`, a number...), we keep the original node.
+				// If it returns anything else (a falsy value, a string, `true`, a number...), we keep the original node. The result
+				// object itself (`return this`) is not a set of functions either: its methods are already attached to it.
 				// The node is a copy of the user's function: the plan gives that function, which is called directly.
 				plan_names.call(this, record, actual_fns);
 				var returned_fns = record.self.apply(result_object, main_fn_args);
-				if(typeof returned_fns === typeof_fn_value || (returned_fns && typeof returned_fns === typeof_obj_value)){ actual_fns = returned_fns; }
+				if(returned_fns !== result_object && (typeof returned_fns === typeof_fn_value || (returned_fns && typeof returned_fns === typeof_obj_value))){ actual_fns = returned_fns; }
 			}
 			catch(error){ handle_user_error.call(this, error, 'Type handler function "' + resolved_node_type + '"'); }
 		}
@@ -589,7 +617,7 @@
 				// A new name may still be an index ('1'); a name already held is a native member (e.g., 'map', 'length' or '0'),
 				// unless it was added to Object.prototype. Neither can be used for a subtype.
 				if(flag === undefined ? is_array_index(subtype_found) : is_native_type_name(matched_subtypes, subtype_found)){
-					native_name_warning.call(this, subtype_definition, subtype_found);
+					native_name_warning.call(this, subtype_found);
 					continue;
 				}
 				matched_subtypes.push(subtype_found);
@@ -692,6 +720,35 @@
 	};
 
 	/**
+	 * Adds a definition to the list of the type it derives from. One that the list already has (e.g., a predefined set
+	 * that two modules register) is moved to the end instead: the detection gives the same result as with a second copy,
+	 * and it does not evaluate the definition twice. The list is walked from the end, so an evaluator function that can
+	 * call getTypes() also keeps its first place: there it finds the types that are detected before it.
+	 * @private
+	 * @param {Array} definitions The list of the type.
+	 * @param {string} definition_name The key of the definition.
+	 * @param {string} kind 'fn' for an evaluator function, 'value' for an alias.
+	 * @param {Function|string} content The evaluator function or the alias.
+	 */
+	function add_subtype_definition(definitions, definition_name, kind, content){
+		var last = -1, places = 0, definition;
+		for(var i = 0; i < definitions.length; i++){
+			if(definitions[i].name === definition_name && definitions[i][kind] === content){ last = i; places++; }
+		}
+		if(places){
+			if(last === definitions.length - 1){ return; }
+			definition = definitions[last];
+			// getTypes() is the third parameter. A function that declares none can read it from `arguments`.
+			if(places > 1 || kind !== 'fn' || content.length === 1 || content.length === 2){ definitions.splice(last, 1); }
+		}
+		else {
+			definition = { name: definition_name };
+			definition[kind] = content;
+		}
+		definitions.push(definition);
+	}
+
+	/**
 	 * Registers subtype definitions for an instance.
 	 * @private
 	 * @this EstructuraInstance
@@ -729,7 +786,7 @@
 				break;
 				case 'Function':
 					if(!should_not_create_nested_definitions){
-						existent_subtypes_reference.push({ name: definition_name, fn: subtype_definitions[definition_name] });
+						add_subtype_definition(existent_subtypes_reference, definition_name, 'fn', subtype_definitions[definition_name]);
 					}
 				break;
 				case 'Array': case 'String':
@@ -742,7 +799,7 @@
 						}
 						if(!is_correct_object_property_name.call(this, inline_subtype_definitions, inline_subtype_definitions_iterator)){ continue; }
 						if(!should_not_create_nested_definitions){
-							existent_subtypes_reference.push({ name: definition_name, value: inline_subtype_definitions[inline_subtype_definitions_iterator] });
+							add_subtype_definition(existent_subtypes_reference, definition_name, 'value', inline_subtype_definitions[inline_subtype_definitions_iterator]);
 						}
 					}
 				break;

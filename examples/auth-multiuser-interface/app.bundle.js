@@ -4,11 +4,16 @@ _events(document).ready(function() {
 
   var _es = /^es\b/i.test(document.documentElement.lang);
 
+  // The date and the time as text, without the seconds
+  function timeText(date) {
+    return date.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+  }
+
   // The current hour with a random minute of the given range, as text
   function mockTime(fromMinute, toMinute) {
     var date = new Date();
-    date.setMinutes(fromMinute + Math.floor(Math.random() * (toMinute - fromMinute + 1)), Math.floor(Math.random() * 60));
-    return date.toLocaleString();
+    date.setMinutes(fromMinute + Math.floor(Math.random() * (toMinute - fromMinute + 1)));
+    return timeText(date);
   }
 
   function mockData(data) {
@@ -24,8 +29,12 @@ _events(document).ready(function() {
 
   function mockDataId() { return mockData('ID' + ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'][Math.round(Math.random() * 10)] + Math.round(Math.random() * 9999999));  }
 
+  // The titles also label the data in the narrow windows, where they are not in columns
   function mockHTML(data) {
-    return '<li class="ticket"><span class="n">' + data.n + '</span><span class="id">' + data.id + '</span><span class="attached"><span class="cost">' + data.cost + '</span><span class="start">' + data.start + '</span><span class="end">' + data.end + '</span><span class="note">' + data.note + '</span></span></li>';
+    var _titles = _es ? ['Costo', 'Inicio', 'Fin', 'Nota'] : ['Cost', 'Start', 'End', 'Note'];
+    return '<li class="ticket"><span class="n">' + data.n + '</span><span class="id">' + data.id + '</span><span class="attached">' + ['cost', 'start', 'end', 'note'].map(function (field, i) {
+      return '<span class="' + field + '" title="' + _titles[i] + '">' + data[field] + '</span>';
+    }).join('') + '</span></li>';
   }
 
   // The ticket of the list with the given ID
@@ -50,18 +59,13 @@ _events(document).ready(function() {
       this.liveElement.value = (typeof data === 'string' ? data : '');
     },
 
-    createNewTicket: function () {
-      var _value = _e_app_bundle_handlers.ticket['ticketValue'].liveElement.value;
-      if (_value) {
-        this.connect(_value);
-      }
+    createNewTicket: function (event) {
+      event.preventDefault();
+      this.connect(_e_app_bundle_handlers.ticket['ticketValue'].liveElement.value);
     },
 
     updateNewTicket: function () {
-      var _value = _e_app_bundle_handlers.ticket['ticketValue'].liveElement.value;
-      if (_value) {
-        this.connect(_value);
-      }
+      this.connect(_e_app_bundle_handlers.ticket['ticketValue'].liveElement.value);
     },
 
     generateNewTicket: function (data) {
@@ -91,7 +95,10 @@ _events(document).ready(function() {
         return;
       }
 
-      this.success = mockData(data);
+      // The message is for the notice
+      var _ticket = mockData(data);
+      _ticket.message = (_es ? 'Tique creado: ' : 'Ticket created: ') + data;
+      this.success = _ticket;
     },
 
     updateExistentTicket: function (data) {
@@ -105,6 +112,11 @@ _events(document).ready(function() {
       }
 
       data = data.replace(/\s+/g, '');
+      if (!data) {
+        this.error = _es ? 'Escriba el ID del tique.' : 'Enter the ticket ID.';
+        return;
+      }
+
       var _ticket = findTicket(this.liveElement, data);
       if (!_ticket) {
         this.error = (_es ? 'No hay ningún tique con el ID: ' : 'There is no ticket with the ID: ') + data;
@@ -112,9 +124,9 @@ _events(document).ready(function() {
       }
 
       // The ticket ends now, and goes to the top of the list
-      _ticket.querySelector('.end').textContent = new Date().toLocaleString();
+      _ticket.querySelector('.end').textContent = timeText(new Date());
       this.liveElement.insertBefore(_ticket, this.liveElement.firstChild);
-      this.success = '';
+      this.success = { message: (_es ? 'Tique actualizado: ' : 'Ticket updated: ') + data };
     },
 
     // The number of tickets of the list and the sum of their costs

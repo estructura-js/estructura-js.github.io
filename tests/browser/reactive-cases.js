@@ -1701,6 +1701,9 @@
     }
 
     await run('V-REA-4: memory after off()', async function () {
+      // Only in Chrome and Edge (see run.js)
+      if (!window.gc) { return; }
+
       // Each view stays in the page, as a message that is shown once
       async function ended(html) {
         var m = mount(html), rows = [{}];
@@ -2058,13 +2061,12 @@
       await tick();
       note();
 
-      // While the instance is stopped nothing compiles it, and the assignments go on writing the nodes
+      // While the instance is stopped nothing compiles it, and the assignments go on writing the nodes (see X-REA-12)
       m.state.stop();
       write('n {{a}}');
       m.state.a = '4';
       await tick();
       note();
-      write('n {{a}}');
       m.state.on();
       note();
       m.state.a = '5';
@@ -2132,6 +2134,423 @@
       m.state.a = 'A';
       await tick();
       T.check('T-REA-6: off() releases the variables also if a callback throws', /boom/.test(message) && m.root.textContent === '', [message, m.root.textContent]);
+    });
+
+    await run('X-REA-11: NaN', async function () {
+      var m = mount('<b>{{qty}}</b><i>{{total}}</i>'), calls = 0;
+      m.state.event('afterMutateVariable', function () { if (++calls < 1000) { m.state.total = m.state.qty * 2; } });
+      m.state.qty = 'abc';
+      await tick();
+      T.check('X-REA-11: assigning NaN to a variable that already is NaN is not a change', calls < 10 && m.root.textContent === 'abcNaN', [calls, m.root.textContent]);
+      m.state.qty = 4;
+      await tick();
+      T.check('Control: and the variable still changes afterwards', m.root.textContent === '48', m.root.textContent);
+    });
+
+    await run('X-REA-1: a range and its limits', async function () {
+      var results = [];
+      for (var html of ['<input type="range" value="{{v}}" max="{{max}}">', '<input type="range" max="{{max}}" value="{{v}}">', '<input type="{{type}}" value="{{v}}" min="{{min}}" max="1000">']) {
+        var m = mount(html), input = m.$('input');
+        m.state.v = 300;
+        await tick();
+        Object.assign(m.state, { max: 500, min: 200, type: 'range' });
+        await tick();
+        results.push([input.type, input.value, m.state.v].join());
+      }
+      T.check('X-REA-1: its control shows the value of the state once the limits, or the type, admit it', same(results, ['range,300,300', 'range,300,300', 'range,300,300']), results);
+      type(m.$('input'), '250');
+      await tick();
+      m.state.min = 220;
+      await tick();
+      T.check('Control: also the one that the user has chosen', m.$('input').value === '250' && m.state.v === '250', [m.$('input').value, m.state.v]);
+    });
+
+    await run('X-REA-2: stop() and on()', async function () {
+      var m = mount('<iframe src="{{u}}"></iframe>'), frame = m.$('iframe'), loads = 0;
+      m.state.u = '/test/reactive.html?frame';
+      frame.srcdoc = '<p>1</p>';
+      await new Promise(function (resolve) { frame.onload = resolve; });
+      // Without it, the browser loads its "src"
+      await new Promise(function (resolve) { frame.onload = resolve; frame.removeAttribute('srcdoc'); });
+      frame.onload = function () { loads++; };
+      m.state.stop();
+      m.state.on();
+      await new Promise(function (resolve) { setTimeout(resolve, 250); });
+      T.check('X-REA-2: on() does not load again a "src" that already has its value', loads === 0, loads);
+      // To load it again, the page assigns another value and then the same one
+      m.state.u = '';
+      m.state.u = '/test/reactive.html?frame';
+      for (var i = 0; i < 100 && !loads; i++) { await T.wait(50); }
+      T.check('Control: an assignment does', loads === 1, loads);
+    });
+
+    await run('X-REA-12: templates that other code writes while the instance is stopped', async function () {
+      var m = mount('<p title="{{a}}">{{b}}</p><i title="{{c}}">{{c}}</i><textarea>{{d}}</textarea>'), p = m.$('p'), i = m.$('i'), log = track(m.state);
+      Object.assign(m.state, { a: 'A', b: 'B', c: 'C', d: 'D' });
+      await tick();
+      m.state.stop();
+      p.title = 'new {{x}}';
+      p.firstChild.data = '{{y}} {{b}}';
+      i.removeAttribute('title');
+      i.setAttribute('title', '{{z}}');
+      m.$('textarea').firstChild.data = '{{x}} and {{y}}';
+      Object.assign(m.state, { x: 'X', y: 'Y', z: 'Z' });
+      await tick();
+      m.state.on();
+      function shown() { return [p.title, p.textContent, i.title, i.textContent, m.$('textarea').value].join('|'); }
+      var started = shown();
+      Object.assign(m.state, { a: 'A2', b: 'B2', c: 'C2', x: 'X2', y: 'Y2', z: 'Z2' });
+      await tick();
+      // An incorrect one (two variables in a <textarea>) does not take the place of the previous one
+      T.check('X-REA-12: on() binds the node to the new one, as when it is observing', started === 'new X|Y B|Z|C|D' && shown() === 'new X2|Y2 B2|Z2|C2|D' && same(log.deleted, ['a']), [started, shown(), log]);
+    });
+
+    await run('X-REA-4: radio buttons that the state checks', async function () {
+      var m = mount('<input type="radio" name="g" checked="{{a}}"><input type="radio" name="g" checked="{{b}}"><input type="radio" name="g" checked="{{c}}"><input type="radio" name="other" checked="{{d}}"><input type="radio" checked="{{e}}">');
+      function shown() { return [].map.call(m.root.querySelectorAll('input'), function (radio) { return +radio.checked; }).join('') + ' ' + [m.state.a, m.state.b, m.state.c, m.state.d, m.state.e].join(); }
+      var steps = [];
+      for (var changes of [{ d: true, e: true }, { a: true }, { b: true }, { a: true }, { b: true, c: true }, { c: false }]) {
+        Object.assign(m.state, changes);
+        await tick();
+        await tick();
+        steps.push(shown());
+      }
+      T.check('X-REA-4: the variables of the rest of the group become false, as when the user checks one', same(steps, [
+        '00011 ,,,true,true', '10011 true,false,false,true,true', '01011 false,true,false,true,true', '10011 true,false,false,true,true', '00111 false,false,true,true,true', '00011 false,false,false,true,true'
+      ]), steps);
+
+      // A new view: until its variables change, the browser checks the last one, which has the attribute
+      Object.assign(m.state, { a: true });
+      await tick();
+      m.root.innerHTML = '<input type="radio" name="g" checked="{{a}}"><input type="radio" name="g" checked="{{b}}"><input type="radio" name="g" checked="{{c}}">';
+      await tick();
+      m.state.c = true;
+      await tick();
+      T.check('X-REA-4: also if the browser had already checked that one', [m.state.a, m.state.b, m.state.c].join() === 'false,false,true', [m.state.a, m.state.b, m.state.c]);
+    });
+
+    await run('X-REA-13: many groups of radio buttons', async function () {
+      var html = '', changes = {}, searches = 0;
+      for (var i = 0; i < 50; i++) {
+        html += '<form><input type="radio" name="g" checked="{{a' + i + '}}"><input type="radio" name="g" checked="{{b' + i + '}}"></form><input type="radio" name="g' + i + '" checked="{{c' + i + '}}"><input type="radio" name="g' + i + '" checked="{{d' + i + '}}">';
+        for (var letter of 'abcd') { changes[letter + i] = true; }
+      }
+      var m = mount(html), search = Element.prototype.querySelectorAll;
+      Element.prototype.querySelectorAll = function () { if (this === m.root) { searches++; } return search.apply(this, arguments); };
+      try {
+        Object.assign(m.state, changes);
+        await tick();
+      }
+      finally { Element.prototype.querySelectorAll = search; }
+      var states = Object.keys(changes).map(function (name) { return m.state[name] === (name[0] === 'b' || name[0] === 'd'); });
+      T.check('X-REA-13: each group has its variables, and the elements of the root are searched once for all of them', states.indexOf(false) === -1 && searches === 1, [searches, states.indexOf(false)]);
+    });
+
+    await run('X-REA-5: the caret of the control that is being edited', async function () {
+      var results = [];
+      for (var html of ['<input value="{{x}}">', '<textarea>{{x}}</textarea>']) {
+        var m = mount(html), control = m.root.firstChild;
+        m.state.x = 'ABCD';
+        await tick();
+        control.addEventListener('input', function () { m.state.x = control.value.toUpperCase().trim(); });
+        control.focus();
+        control.setSelectionRange(1, 1);
+        // As the browser does with each key
+        for (var key of 'xy ') {
+          control.setRangeText(key, control.selectionStart, control.selectionEnd, 'end');
+          control.dispatchEvent(new InputEvent('input', { bubbles: true, data: key, inputType: 'insertText' }));
+          await tick();
+        }
+        results.push([control.value, control.selectionStart, control.selectionEnd].join());
+        // The state empties it, and one without a caret
+        m.state.x = '';
+        await tick();
+        results.push([control.value, control.selectionStart].join());
+      }
+      T.check('X-REA-5: what a listener changes in the text does not move it to the end', same(results, ['AXY BCD,4,4', ',0', 'AXY BCD,4,4', ',0']), results);
+
+      // What comes from another place (a request, another field), also before anything has been typed
+      results = [];
+      for (html of ['<input value="{{x}}">', '<textarea>{{x}}</textarea>']) {
+        for (var is_typed of [false, true]) {
+          for (var case_of of [['', 0, 'Ana'], ['abc', 3, 'abcd'], ['abcdef', 2, 'abcdefgh'], ['abcdef', 2, '> abcdef'], ['abcdef', 5, 'ab'], ['abc', 1, 'abc']]) {
+            m = mount(html);
+            control = m.root.firstChild;
+            m.state.x = case_of[0];
+            await tick();
+            control.focus();
+            if (is_typed) { type(control, case_of[0]); }
+            control.setSelectionRange(case_of[1], case_of[1]);
+            m.state.x = case_of[2];
+            await tick();
+            results.push([control.value.slice(0, control.selectionStart), control.value.slice(control.selectionEnd)].join('|'));
+          }
+        }
+      }
+      var expected = ['Ana|', 'abcd|', 'ab|cdefgh', '> ab|cdef', 'a|b', 'a|bc'];
+      T.check('X-REA-5: nor what the state brings from another place', same(results, [].concat(expected, expected, expected, expected)), results);
+
+      var number = mount('<input type="number" value="{{n}}">'), other = mount('<input value="{{n}}">'), thrown = await errorsDuring(async function () {
+        number.$('input').focus();
+        number.state.n = 5;
+        await tick();
+        other.state.n = 'text';
+        await tick();
+      });
+      T.check('Control: a field without a caret, and one without the focus', thrown.length === 0 && number.$('input').value === '5' && other.$('input').value === 'text' && document.activeElement === number.$('input'), [thrown, document.activeElement.outerHTML]);
+
+      // The state changes its type to one without a caret while it is being edited
+      results = [];
+      thrown = await errorsDuring(async function () {
+        for (var new_type of ['number', 'email', 'date', 'range', 'color', 'checkbox', 'password']) {
+          for (var new_value of [undefined, '12']) {
+            var typed = mount('<input type="{{t}}" value="{{x}}">'), field = typed.$('input');
+            typed.state.t = 'text';
+            typed.state.x = 'abcdef';
+            await tick();
+            field.focus();
+            field.setSelectionRange(2, 2);
+            typed.state.t = new_type;
+            if (new_value) { typed.state.x = new_value; }
+            await tick();
+            results.push(field.type === new_type && (!new_value || field.value === new_value || new_type === 'date' || new_type === 'color'));
+          }
+        }
+      });
+      T.check('X-REA-5: nor is there an error when the control no longer has a caret', thrown.length === 0 && results.length === 14 && results.indexOf(false) === -1, [thrown, results]);
+    });
+
+    await run('X-REA-14: a reactive "type"', async function () {
+      var results = [];
+      for (var change of [
+        function () {},
+        function (m) { m.$('form').reset(); },
+        function (m) { m.$('input').value = 'page'; }
+      ]) {
+        var m = mount('<form><input value="{{v}}" type="{{t}}"></form>'), input = m.$('input');
+        Object.assign(m.state, { v: 'state', t: 'password' });
+        await tick();
+        type(input, 'secret');
+        await tick();
+        change(m);
+        m.state.t = 'text';
+        await tick();
+        results.push(input.type + ' ' + input.value);
+      }
+      // The value that the form goes back to is the one of the attribute, which is the last one that the state wrote
+      T.check('X-REA-14: a new type does not bring back what the user typed if the form was reset, or the page wrote another value', same(results, ['text secret', 'text state', 'text page']), results);
+      // A type that does not admit the value, and then one that does
+      m.state.v = 'abc';
+      await tick();
+      results = [input.value];
+      for (var kind of ['number', 'color', 'text']) {
+        m.state.t = kind;
+        await tick();
+        results.push(input.value);
+      }
+      T.check('Control: the value of the state is there again once the type admits it', same(results, ['abc', '', '#000000', 'abc']), results);
+    });
+
+    await run('X-REA-6: the text of an object', async function () {
+      var m = mount('<p>{{d}}</p><i title="{{d}}"></i><b>{{none}}|{{list}}|{{nothing}}</b>');
+      Object.assign(m.state, { d: { valueOf: function () { return 1798329600000; }, toString: function () { return 'Sun Dec 27 2026'; } }, none: null, list: [1, [2, 3]] });
+      await tick();
+      T.check('X-REA-6: it is the one of String(), not its number', m.$('p').textContent === 'Sun Dec 27 2026' && m.$('i').title === 'Sun Dec 27 2026' && m.$('b').textContent === 'null|1,2,3|', m.root.innerHTML);
+      // Like the dates of Temporal, whose valueOf() throws an error
+      m.state.d = { valueOf: function () { throw new TypeError('no number'); }, toString: function () { return '2026-12-27'; } };
+      await tick();
+      T.check('X-REA-6: also if it has no number', m.$('p').textContent === '2026-12-27', m.root.innerHTML);
+      function Money(amount) { this.amount = amount; }
+      Money.prototype.valueOf = function () { return this.amount; };
+      m.state.d = new Money(12);
+      await tick();
+      T.check('Control: one that has a number and no text of its own shows the number', m.$('p').textContent === '12' && m.$('i').title === '12', m.root.innerHTML);
+      // Of another window, and a function
+      var frame = document.createElement('iframe'), shown = [];
+      document.body.appendChild(frame);
+      roots.push(frame);
+      for (var value of [new frame.contentWindow.Object(), function () {}]) {
+        value.valueOf = function () { return 7; };
+        m.state.d = value;
+        await tick();
+        shown.push(m.$('p').textContent + ' ' + m.$('i').title);
+      }
+      T.check('X-REA-6: also if the object is of another window, or a function', same(shown, ['7 7', '7 7']), shown);
+    });
+
+    await run('X-REA-7: delete', async function () {
+      var m = mount('<p>{{mail}}</p><input value="{{mail}}"><i>{{unused}}</i>'), log = track(m.state);
+      m.state.mail = 'ana@example.com';
+      await tick();
+      var is_deleted = delete m.state.mail;
+      await tick();
+      var empty = [is_deleted, 'mail' in m.state, m.$('p').textContent, m.$('input').value].join();
+      m.state.mail = 'eva@example.com';
+      await tick();
+      T.check('X-REA-7: a variable that is deleted from the state leaves its nodes empty, and they are still bound', empty === 'true,false,,' && m.$('p').textContent === 'eva@example.com' && m.$('input').value === 'eva@example.com' && !log.deleted.length, [empty, m.root.innerHTML, log]);
+      var message = '';
+      try { delete m.state.on; }
+      catch (e) { message = e.message; }
+      T.check('X-REA-7: a method of the state cannot be deleted', /Cannot use private method name: on/.test(message) && typeof m.state.on === 'function' && delete m.state.unknown, message);
+    });
+
+    await run('X-REA-8: a file input', async function () {
+      // The error of a render is the one of a promise
+      var m = mount('<input type="file" value="{{f}}"><b>{{f}}</b>'), thrown = [], rejected = function (e) { thrown.push(String(e.reason && e.reason.message)); e.preventDefault(); };
+      window.addEventListener('unhandledrejection', rejected);
+      m.state.f = 'a.pdf';
+      await T.wait(20);
+      window.removeEventListener('unhandledrejection', rejected);
+      T.check('X-REA-8: a text that the browser does not let write in it does not stop the render', thrown.length === 0 && m.$('b').textContent === 'a.pdf' && m.$('input').value === '', [thrown, m.root.innerHTML]);
+      var files = new DataTransfer();
+      files.items.add(new File(['x'], 'b.txt'));
+      m.$('input').files = files.files;
+      m.$('input').dispatchEvent(new Event('change', { bubbles: true }));
+      await tick();
+      var chosen = m.state.f;
+      m.state.f = '';
+      await tick();
+      T.check('Control: its name goes to the state, and "" empties it', /b\.txt$/.test(chosen) && m.$('input').files.length === 0, [chosen, m.$('input').files.length]);
+      // Only the control of the browser refuses them
+      customElements.define('x-file-field', class extends HTMLElement {
+        get type() { return 'file'; }
+        get value() { return this.shown || ''; }
+        set value(text) { this.shown = text; }
+      });
+      m = mount('<x-file-field value="{{f}}"></x-file-field>');
+      m.state.f = 'a.pdf';
+      await tick();
+      T.check('X-REA-8: an element of the page with type "file" takes them', m.root.firstChild.value === 'a.pdf', m.root.firstChild.value);
+    });
+
+    await run('X-REA-15: on() called by "createdVariable"', async function () {
+      var m = mount('<section><p>{{x}}</p></section>'), log = [], thrown;
+      m.state.event('createdVariable', function (name) {
+        log.push('+' + name);
+        m.state[name] = 'v-' + name;
+        m.state.on();
+      });
+      m.state.event('deletedVariable', function (name) { log.push('-' + name); });
+      thrown = await errorsDuring(function () { m.root.innerHTML = '<section><p>{{y}}</p><i>{{z}}</i></section>'; });
+      T.check('X-REA-15: while the observer compiles, the variable that is left without nodes is announced too', m.root.textContent === 'v-yv-z' && log.join() === '+y,+z,-x' && !thrown.length, [m.root.innerHTML, log, thrown]);
+      log.length = 0;
+      m.state.stop();
+      m.$('i').firstChild.data = '{{w}}';
+      m.state.on();
+      await tick();
+      T.check('X-REA-15: also inside another on()', m.root.textContent === 'v-yv-w' && log.join() === '+w,-z', [m.root.innerHTML, log]);
+    });
+
+    await run('X-REA-16: a radio button that the page chooses while another one of its group is rendered', async function () {
+      var html = '<input type="radio" name="g" checked="{{a}}"><input type="radio" name="g" checked="{{b}}"><p>{{x}}</p>', shown = [], m;
+      function note() { shown.push([m.$('input').checked, m.$('input + input').checked, m.state.a, m.state.b].join()); }
+      for (var event of ['beforeMutateVariable', 'afterMutateVariable']) {
+        m = mount(html);
+        m.state.event(event, function (name, value) { if (name === 'a' && value) { m.state.b = true; } });
+        m.state.a = true;
+        await tick();
+        note();
+      }
+      // A listener of the control runs before the one of the library
+      m = mount(html);
+      m.$('input').addEventListener('change', function () { m.state.a = false; m.state.b = true; });
+      m.$('input').click();
+      await tick();
+      note();
+      T.check('X-REA-16: it is the one that stays', same(shown, ['false,true,false,true', 'false,true,false,true', 'false,true,false,true']), shown);
+
+      // The variables that the page defines on its own
+      var thrown = [], rejected = function (e) { thrown.push(e.reason && e.reason.message); e.preventDefault(); };
+      window.addEventListener('unhandledrejection', rejected);
+      m = mount(html);
+      Object.defineProperty(m.state, 'b', { get: function () { return ''; }, configurable: true });
+      Object.assign(m.state, { a: true, x: 'X' });
+      await T.wait(20);
+      T.check('X-REA-16: a variable with a getter only is not assigned', !thrown.length && m.$('input').checked && m.root.textContent === 'X', [thrown, m.root.innerHTML]);
+      m = mount(html);
+      Object.defineProperty(m.state, 'b', { get: function () { return ''; }, set: function () { throw new Error('no value'); }, configurable: true });
+      Object.assign(m.state, { a: true, x: Object.create(null) });
+      await T.wait(20);
+      window.removeEventListener('unhandledrejection', rejected);
+      T.check('X-REA-16: the error of a setter does not hide the ones of the nodes', thrown.length === 1 && /Variable render error: [^]*no value/.test(thrown[0]) && m.$('input').checked, thrown);
+
+      m = mount('<input type="radio" name="g" checked="{{a}}"><input type="radio" name="g" checked="{{b}}"><input name="querySelectorAll">', null, null, 'form');
+      m.state.a = true;
+      await tick();
+      m.state.b = true;
+      await tick();
+      T.check('X-REA-16: a <form> with a control named as the method that looks for them', [m.state.a, m.state.b].join() === 'false,true', [m.state.a, m.state.b]);
+    });
+
+    await run('X-REA-17: a new <select> whose value has no text', async function () {
+      var m = mount('<p>{{a}}</p>'), message = '', thrown;
+      m.state.stop();
+      m.state.bad = Object.create(null);
+      m.root.insertAdjacentHTML('beforeend', '<select value="{{bad}}"><option value="1"></option></select>');
+      try { m.state.on(); }
+      catch (e) { message = e.message; }
+      m.root.insertAdjacentHTML('beforeend', '<i>{{a}}</i>');
+      await tick();
+      m.state.a = 'A';
+      await tick();
+      T.check('X-REA-17: on() starts the instance all the same', m.$('i').textContent === 'A' && /^Variable render error/.test(message), [message, m.root.innerHTML]);
+      thrown = await errorsDuring(function () { m.root.insertAdjacentHTML('beforeend', '<select value="{{bad}}"></select>'); });
+      T.check('X-REA-17: and while it is observing it gives no error, as another new node', !thrown.length, thrown);
+    });
+
+    await run('X-REA-18: what the sanitizer gets when only the type of a control changes', async function () {
+      var calls = [], m = mount('<input type="{{t}}" value="{{v}}">', { sanitizer: function (text, ctx) { calls.push(ctx.name + ':' + text); return ctx.name === 'value' ? text + '0' : text; } }), shown = [];
+      Object.assign(m.state, { t: 'number', v: 'x' });
+      await tick();
+      shown.push(m.$('input').value);
+      calls.length = 0;
+      m.state.t = 'text';
+      await tick();
+      shown.push(m.$('input').value);
+      type(m.$('input'), 'typed');
+      m.state.t = 'color';
+      await tick();
+      m.state.t = 'search';
+      await tick();
+      shown.push(m.$('input').value);
+      T.check('X-REA-18: only the type, once in each update', same(calls, ['type:text', 'type:color', 'type:search']) && same(shown, ['', 'x0', 'typed']), [calls, shown]);
+    });
+
+    await run('X-REA-19: radio buttons that a script clicks in the same task', async function () {
+      var shown = [];
+      async function after(steps) {
+        var m = mount('<input type="radio" name="g" checked="{{a}}"><input type="radio" name="g" checked="{{b}}"><input type="radio" name="g" checked="{{c}}">');
+        var radios = [].slice.call(m.root.querySelectorAll('input'));
+        steps(radios, m.state);
+        await tick();
+        shown.push(radios.map(function (radio) { return +radio.checked; }).join('') + ' ' + [m.state.a, m.state.b, m.state.c].join());
+      }
+      await after(function (radios) { radios[0].click(); radios[1].click(); });
+      await after(function (radios) { radios.forEach(function (radio) { radio.click(); }); });
+      await after(function (radios) {
+        radios.slice(0, 2).forEach(function (radio) {
+          radio.checked = true;
+          radio.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      });
+      T.check('X-REA-19: the last one is the one that stays', same(shown, ['010 false,true,false', '001 false,false,true', '010 false,true,false']), shown);
+      shown = [];
+      await after(function (radios, state) { state.a = true; radios[1].click(); });
+      await after(function (radios, state) { radios[1].click(); state.a = true; });
+      T.check('X-REA-19: also with the ones that the page chooses before the click, or after it', same(shown, ['010 false,true,false', '100 true,false,false']), shown);
+    });
+
+    await run('X-REA-20: a template that a callback writes while on() renders an instance that is observing', async function () {
+      var m = mount('<p>{{a}}</p><input value="{{b}}">'), templates = ['{{c}}', '{{d}}'];
+      m.state.event('beforeMutateVariable', function (name) {
+        if (name === 'a' && templates.length) { m.$('input').setAttribute('value', templates.shift()); }
+      });
+      m.state.on();
+      m.state.on();
+      await tick();
+      Object.assign(m.state, { b: 'B', c: 'C', d: 'D' });
+      await tick();
+      T.check('X-REA-20: the last one takes the place of the others', m.$('input').value === 'D' && !templates.length, [m.root.innerHTML, m.$('input').value]);
     });
 
     T.done();

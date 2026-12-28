@@ -25,8 +25,9 @@ test('H-07.4b: .end() deletes the contexts of data-e-handler-start and data-e-ha
 
   const first = make();
   dom._handlers(handlers).start('#root');
+  for (const name of Object.keys(handlers)) { handlers[name].w.note = name; }
   dom._handlers(handlers).end('#root');
-  assert.deepEqual(Object.keys(handlers).filter((name) => handlers[name].w), ['conn', 'ok'], '-connect and -success contexts are kept');
+  assert.deepEqual(Object.keys(handlers).filter((name) => handlers[name].w), ['conn', 'ok'], '-connect and -success contexts with data are kept');
 
   root.removeChild(first);
   const second = make();
@@ -43,8 +44,68 @@ test('H-07.4b: .end() deletes the contexts of data-e-handler-start and data-e-ha
     'data-e-main-success': 'ok, last', 'data-e-main-connect': 'conn', 'data-e-main-error': 'last'
   });
   dom._handlers(handlers).start();
+  for (const name of ['main', 'ok', 'conn', 'last']) { handlers[name].v.note = name; }
   dom._handlers(handlers).end();
   assert.deepEqual(Object.keys(handlers).filter((name) => handlers[name].v), ['last']);
+});
+
+test('Z-HND-5: .end() leaves no context of a -success, -error or -connect handler that has stored nothing in it', () => {
+  const dom = setup();
+  const pending = [];
+  const handlers = {
+    remove() { this.success = 1; },
+    refresh() { pending.push(this); },
+    counted() { this.times = (this.times || 0) + 1; },
+    flag() { this.ready = false; },
+    chained() { this.success = 'done'; }
+  };
+  const box = dom.el('div', { id: 'box' });
+  const row = (id) => dom.el('b', {
+    'data-e-handler': 'remove', 'data-e-handler-id': id, 'data-e-handler-event': 'click',
+    'data-e-remove-success': 'refresh counted flag chained', 'data-e-remove-error': 'refresh', 'data-e-remove-connect': 'refresh'
+  }, box);
+  const ids = (name) => Object.keys(handlers[name]);
+
+  // The ones that no handler has used
+  for (let i = 0; i < 3; i++) { row('row-' + i); }
+  dom._handlers(handlers).start(box);
+  assert.equal(ids('refresh').length, 3);
+  dom._handlers(handlers).end(box);
+  assert.deepEqual(Object.keys(handlers).flatMap(ids), []);
+
+  // Its data, "ready", "success" and "error" are something stored
+  box.childNodes.splice(0);
+  const button = row('call');
+  dom._handlers(handlers).start(box);
+  click(dom, button);
+  dom._handlers(handlers).end(box);
+  assert.deepEqual(['refresh', 'counted', 'flag', 'chained'].map((name) => ids(name).join()), ['', 'call', 'call', 'call']);
+  assert.deepEqual([handlers.counted.call.times, handlers.flag.call.ready, handlers.chained.call.success], [1, false, 'done']);
+  // An ID with the name of a property of the function: it is again the one of the function
+  assert.equal(typeof handlers.refresh.call, 'function');
+
+  // The element is started again: what the handler in progress stores later reaches the new context, also deleting it
+  dom._handlers(handlers).start(box);
+  const previous = pending[0], current = handlers.refresh.call;
+  assert.notEqual(previous, current);
+  previous.loaded = 5;
+  previous.ready = false;
+  assert.deepEqual([current.loaded, current.ready], [5, false]);
+  dom._handlers(handlers).end(box);
+  dom._handlers(handlers).start(box);
+  assert.equal(handlers.refresh.call.loaded, 5);
+  previous.loaded++;
+  assert.equal(handlers.refresh.call.loaded, 6);
+
+  // Another element with the same ID has nothing to do with it
+  dom._handlers(handlers).end(box);
+  delete handlers.refresh.call;
+  box.childNodes.splice(0);
+  row('call');
+  dom._handlers(handlers).start(box);
+  previous.loaded++;
+  assert.equal(handlers.refresh.call.loaded, undefined);
+  assert.deepEqual(dom.errors, []);
 });
 
 test('H-07.4c: the error of a middleware chain names the instance that failed', () => {
@@ -214,7 +275,8 @@ test('Control: contexts, sequential handlers, -start, -end-start, -success and c
 
   dom._handlers(handlers).end();
   assert.equal(handlers.first.b, undefined);
-  assert.equal(handlers.done.b !== undefined, true, '-success contexts are kept');
+  assert.equal(handlers.done.b, undefined, 'nor of a -success handler that has stored nothing');
+  assert.equal(handlers.status.notice, undefined);
   assert.deepEqual(dom.errors, []);
 });
 

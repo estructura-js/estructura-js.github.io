@@ -3,9 +3,7 @@
   _handlers.console(false);
 
   var blocked = [];
-  new ReportingObserver(function (reports) {
-    reports.forEach(function (report) { blocked.push(report.body.effectiveDirective); });
-  }, { types: ['csp-violation'], buffered: true }).observe();
+  document.addEventListener('securitypolicyviolation', function (event) { blocked.push(event.effectiveDirective); });
 
   function link(id) {
     var element = document.createElement('a');

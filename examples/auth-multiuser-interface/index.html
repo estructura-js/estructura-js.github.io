@@ -15,11 +15,11 @@
 	<meta name="description" content="Hourly rate ticket manager.">
 	<meta name="author" content="OKZGN">
 
-	<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
-	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
+	<meta name="theme-color" content="#fbf8ef" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#15130d" media="(prefers-color-scheme: dark)">
 
 	<meta name="format-detection" content="telephone=no">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; font-src 'self'; child-src 'none'; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
 
 	<meta property="og:title" content="Hourly Rate Tickets">
 	<meta property="og:description" content="Online hourly rate ticket manager.">
@@ -85,7 +85,7 @@
 	</header>
 
 	<main data-e-handler="routes" data-e-handler-id="routesContainer" data-e-handler-start="routesStart" data-e-handler-end-start>
-    	<div data-e-handler="route" data-e-handler-id="notSignedIn" data-e-handler-route="/" data-e-handler-end-start="signedInCheck" data-e-signed-in-check-connect="notification.signedIn-message, textFromObject.signedIn-username" data-e-signed-in-check-error="notification.signin-notif" data-e-current-route>
+    	<div data-e-handler="route" data-e-handler-id="notSignedIn" data-e-handler-route="/" tabindex="-1" data-e-handler-end-start="signedInCheck" data-e-signed-in-check-connect="notification.signedIn-message, textFromObject.signedIn-username" data-e-signed-in-check-error="notification.signin-notif" data-e-current-route>
     		<p class="demo-note">Demo: the server of this example only has static files. Any username and password are accepted, and what you type is not sent. The tickets are made up.</p>
     		<section>
     			<form
@@ -103,10 +103,10 @@
      			    <legend><button type="button" aria-expanded="false" aria-controls="signup" data-e-handler="selectiveAccordion" data-e-handler-id="signup-header" data-e-handler-event="click" data-e-handler-data="#signup">Sign up</button></legend>
 
         				<div id="signup" data-box data-hidden>
-                            <div data-e-handler="notification" data-e-handler-id="signup-notif" data-hidden>Loading…</div>
+                            <div role="status"><div data-e-handler="notification" data-e-handler-id="signup-notif" data-hidden>Loading…</div></div>
 
-            				<div>
-            				    <strong>Account type</strong>
+            				<div role="radiogroup" aria-labelledby="signup-type">
+            				    <strong id="signup-type">Account type</strong>
                 				<label data-flex-childs-center>
                 				    <input type="radio" name="type" value="admin">
                 				    <b>Administrator</b>
@@ -124,7 +124,7 @@
 
             				<label data-flex-column>
             				    <strong>Password</strong>
-         			        <input type="password" name="password" autocomplete="off">
+         			        <input type="password" name="password" autocomplete="new-password">
             				</label>
 
             				<label data-flex-column>
@@ -154,10 +154,10 @@
          			    <legend><button type="button" aria-expanded="true" aria-controls="signin" data-e-handler="selectiveAccordion" data-e-handler-id="signin-header" data-e-handler-event="click" data-e-handler-data="#signin">Sign in</button></legend>
 
         				<div id="signin" data-box data-hidden="no">
-                            <div data-e-handler="notification" data-e-handler-id="signin-notif" data-hidden>Loading…</div>
+                            <div role="status"><div data-e-handler="notification" data-e-handler-id="signin-notif" data-hidden>Loading…</div></div>
             				<label data-flex-column>
             				    <strong>Username</strong>
-         			        <input type="text" name="user" autocomplete="on">
+         			        <input type="text" name="user" autocomplete="username">
             				</label>
 
             				<label data-flex-column>
@@ -177,28 +177,28 @@
     		</section>
     	</div>
 
-        <div data-e-handler="route" data-e-handler-id="signedIn" data-e-handler-route="/account" data-e-hidden-route data-e-handler-ignore>
+        <div data-e-handler="route" data-e-handler-id="signedIn" data-e-handler-route="/account" tabindex="-1" data-e-hidden-route data-e-handler-ignore>
             <section data-e-handler="checkConnection" data-e-check-connection-connect="notification.signedIn-message" data-e-handler-id="signedIn-connChecker" data-e-handler-start>
-                <div data-e-handler="notification" data-e-handler-id="signedIn-message" data-e-notification-success="temporalShow">Signed-in component.</div>
+                <div role="status"><div data-e-handler="notification" data-e-handler-id="signedIn-message" data-e-notification-success="temporalShow" data-e-notification-error="temporalShow">Signed-in component.</div></div>
                 <div id="app">
                     <div class="left-side">
                         <div class="options">
-                            <div>
+                            <form data-e-handler="createNewTicket" data-e-handler-id="ticket-form" data-e-handler-event="submit" data-e-create-new-ticket-connect="generateNewTicket.ticket-generator">
                                 <input type="text" autocomplete="off" name="ticket-value" aria-label="Ticket ID" placeholder="Ticket ID" data-e-handler="ticket" data-e-handler-id="ticketValue" data-e-handler-start>
-                                <button data-primary data-e-handler="createNewTicket" data-e-handler-id="ticket-btn" data-e-handler-event="click" data-e-create-new-ticket-connect="generateNewTicket.ticket-generator">Create ticket</button>
-                                <button data-e-handler="updateNewTicket" data-e-handler-id="update-ticket-btn" data-e-handler-event="click" data-e-update-new-ticket-connect="updateExistentTicket.ticket-generator">Update ticket</button>
-                            </div>
-                            <button data-e-handler="signout" data-e-handler-id="signout-btn" data-e-handler-event="click" data-e-signout-route="/">Sign out</button>
+                                <button type="submit">Create ticket</button>
+                                <button type="button" data-e-handler="updateNewTicket" data-e-handler-id="update-ticket-btn" data-e-handler-event="click" data-e-update-new-ticket-connect="updateExistentTicket.ticket-generator">Update ticket</button>
+                            </form>
+                            <button type="button" data-e-handler="signout" data-e-handler-id="signout-btn" data-e-handler-event="click" data-e-signout-route="/" data-e-signout-connect="notification.signedIn-message, ticket.ticketValue, originalContent.ticket-generator, originalContent.signedIn-username, originalContent.report-view">Sign out</button>
                         </div>
                         <ol
-                            class="content tickets-list"
-                            data-e-handler="generateNewTicket, updateExistentTicket"
+                            class="content tickets-list" tabindex="0" aria-label="Tickets"
+                            data-e-handler="generateNewTicket, updateExistentTicket, originalContent"
                             data-e-handler-id="ticket-generator"
 
-                            data-e-generate-new-ticket-success="ticket.ticketValue, generateExistentTicket"
+                            data-e-generate-new-ticket-success="ticket.ticketValue, generateExistentTicket, notification.signedIn-message"
                             data-e-generate-new-ticket-error="notification.signedIn-message"
 
-                            data-e-update-existent-ticket-success="ticket.ticketValue"
+                            data-e-update-existent-ticket-success="ticket.ticketValue, notification.signedIn-message"
                             data-e-update-existent-ticket-error="notification.signedIn-message"
 
                             data-e-handler-start="getTickets"
@@ -214,11 +214,11 @@
                     </div>
                     <aside class="right-side">
                         <div class="options">
-                            <b data-e-handler="textFromObject" data-e-handler-id="signedIn-username" data-e-handler-field="user"></b>
-                            <button data-e-handler="ticketsReport" data-e-handler-id="report-btn" data-e-handler-event="click" data-e-tickets-report-connect="textFromObject.report-view">Report</button>
+                            <b data-e-handler="textFromObject, originalContent" data-e-handler-id="signedIn-username" data-e-handler-field="user"></b>
+                            <button type="button" data-e-handler="ticketsReport" data-e-handler-id="report-btn" data-e-handler-event="click" data-e-tickets-report-connect="textFromObject.report-view">Report</button>
                         </div>
                         <div class="content">
-                            <p role="status" data-e-handler="textFromObject" data-e-handler-id="report-view" data-e-handler-field="report">The report of the tickets appears here.</p>
+                            <p role="status" data-e-handler="textFromObject, originalContent" data-e-handler-id="report-view" data-e-handler-field="report">The report of the tickets appears here.</p>
                         </div>
                     </aside>
                 </div>
@@ -227,7 +227,7 @@
 	</main>
 
 	<footer>
-	    <span>&copy; 2026 <a href="https://okzgn.com">OKZGN</a> · <a class="site-lang" href="../../es/examples/auth-multiuser-interface/" hreflang="es" lang="es">Español</a></span>
+	    <span><a href="../../">Documentation</a> · <a target="_blank" rel="noopener noreferrer" href="https://github.com/estructura-js/estructura-js.github.io/tree/main/examples/auth-multiuser-interface">Code</a> · <a class="site-lang" href="../../es/examples/auth-multiuser-interface/" hreflang="es" lang="es">Español</a> · &copy; 2026 <a href="https://okzgn.com">OKZGN</a></span>
 	</footer>
 </body>
 </html>

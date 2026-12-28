@@ -1,0 +1,179 @@
+/* shared/docs.nav.css — ways to move around: navigation column, table of contents, their bar on small screens,
+   previous/next, back to top, and the search dialog. */
+
+/* ---------- Navigation (left) and table of contents (right) ---------- */
+.docs-nav-title, .docs-toc-title {
+  padding: 0 0.7rem var(--docs-space-1);
+  color: var(--docs-ink); font-size: var(--docs-font-s); font-weight: 700;
+}
+.docs-nav ul + .docs-nav-title { margin-top: var(--docs-space-4); }
+.docs-nav a, .docs-toc a {
+  display: block; padding: 0.3rem 0.7rem;
+  color: var(--docs-muted); font-size: var(--docs-font-m); line-height: 1.4;
+}
+.docs-nav a { border-radius: var(--docs-radius-s); }
+.docs-nav a:hover, .docs-toc a:hover { color: var(--docs-ink); }
+.docs-nav a:hover { background: var(--docs-chip); }
+.docs-nav a[aria-current="page"] { color: var(--docs-accent-ink); background: var(--docs-accent-soft); font-weight: 700; }
+/* Focus ring inside the item: both columns scroll, and an outer ring would be clipped at their edges */
+.docs-nav a:focus-visible, .docs-toc a:focus-visible { outline-offset: -0.125rem; }
+
+/* The table of contents is a rail: the segment of the current section is the only colored one.
+   The subsections are only shown for that section, so the list stays short */
+.docs-toc ol ol a { padding-left: 1.5rem; }
+.docs-toc a { font-size: var(--docs-font-s); border-left: 2px solid var(--docs-line); overflow-wrap: anywhere; }
+.docs-toc a[aria-current] { color: var(--docs-ink); border-left-color: var(--docs-mustard); }
+.docs-toc-title { border-left: 2px solid transparent; }
+
+.docs-subbar { display: none; }
+@media screen and (min-width: 80em) {
+  .docs-toc { grid-column: 3; grid-row: 1; }
+  .docs-toc li:not(.is-current) > ol { display: none; }
+}
+
+/* ---------- Small screens: "Menu" and "On this page" ---------- */
+@media screen and (max-width: 79.99em) {
+  .docs-page { position: relative; }
+  .docs-subbar {
+    display: flex; align-items: stretch; justify-content: space-between;
+    grid-column: 1 / -1;
+    position: sticky; top: var(--docs-bar-h); z-index: 40;
+    height: var(--docs-subbar-h);
+    margin: calc(var(--docs-space-5) * -1) calc(50% - 50vw) 0;
+    padding-inline: max(var(--docs-gutter), 50vw - var(--docs-measure) / 2);
+    background: color-mix(in srgb, var(--docs-paper) 92%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--docs-line);
+  }
+  .docs-subbar button {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    color: var(--docs-muted); font-size: var(--docs-font-s);
+  }
+  .docs-subbar button:hover, .docs-subbar button[aria-expanded="true"] { color: var(--docs-ink); }
+  .docs-subbar button[aria-controls="docs_toc"] { margin-left: auto; }
+  /* Chevron drawn with borders: sharp at any size and independent of the font */
+  .docs-subbar button::after {
+    content: ''; width: 0.4rem; height: 0.4rem;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: translateY(-0.12rem) rotate(45deg);
+    transition: transform var(--docs-transition);
+  }
+  .docs-subbar button[aria-expanded="true"]::after { transform: translateY(0.1rem) rotate(-135deg); }
+
+  /* Each panel hangs from the bar: it takes no room in the page, so opening it does not move the text */
+  .docs-toc { grid-column: 1 / -1; position: sticky; top: calc(var(--docs-bar-h) + var(--docs-subbar-h)); z-index: 39; height: 0; }
+  .docs-panel {
+    display: none;
+    position: absolute; top: var(--docs-space-1);
+    width: min(24rem, 100%);
+    max-height: calc(100dvh - var(--docs-sticky) - var(--docs-space-5));
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--docs-space-3) var(--docs-space-2);
+    border: 1px solid var(--docs-line); border-radius: var(--docs-radius-m);
+    background: var(--docs-card);
+    box-shadow: var(--docs-shadow-l);
+  }
+  .docs-toc .docs-panel { right: 0; }
+  .is-open > .docs-panel { display: block; animation: docs-fade var(--docs-dur-1) var(--docs-ease); }
+  .docs-toc .docs-toc-title { display: none; }
+  .docs-toc a, .docs-nav a { padding-block: 0.45rem; }
+  .docs-main { padding-top: var(--docs-space-5); }
+}
+@media screen and (min-width: 64em) and (max-width: 79.99em) {
+  .docs-toc { grid-row: 2; }
+  .docs-sidebar, .docs-main { grid-row: 3; }
+  .docs-sidebar { margin-top: var(--docs-space-5); }
+  .docs-main { grid-column: 2; }
+  .docs-subbar button[aria-controls="docs_nav"] { display: none; }
+  .docs-sidebar > .docs-panel { display: block; position: static; width: auto; max-height: none; padding: 0; border: 0; background: none; box-shadow: none; }
+  .docs-sidebar { top: calc(var(--docs-bar-h) + var(--docs-subbar-h) + var(--docs-space-4)); }
+}
+@media screen and (max-width: 63.99em) {
+  .docs-subbar { top: 0; }
+  .docs-toc, .docs-sidebar { position: sticky; top: var(--docs-subbar-h); z-index: 39; height: 0; margin: 0; }
+  .docs-sidebar .docs-panel { left: 0; }
+}
+/* Without scripts nothing opens: the navigation is a plain list above the content */
+@media screen and (max-width: 79.99em) and (scripting: none) {
+  .is-docs { --docs-sticky: var(--docs-bar-h); }
+  .docs-subbar { display: none; }
+  .docs-sidebar { margin-top: 0; }
+  .docs-main { padding-top: 0; }
+}
+@media screen and (max-width: 63.99em) and (scripting: none) {
+  .is-docs { --docs-sticky: 0px; }
+  .docs-sidebar { position: static; height: auto; margin-bottom: var(--docs-space-5); }
+  .docs-panel { display: block; position: static; width: auto; max-height: none; padding: 0; border: 0; background: none; box-shadow: none; }
+}
+
+/* ---------- Previous / next (added by docs.js at the end of the content) ---------- */
+.docs-pager {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--docs-space-3) var(--docs-space-5);
+  margin-top: var(--docs-space-7); padding-top: var(--docs-space-4);
+  border-top: 1px solid var(--docs-line);
+}
+.docs-pager a { display: inline-flex; flex-direction: column; padding-block: var(--docs-space-1); }
+.docs-pager-next { margin-left: auto; text-align: right; }
+.docs-pager-label { color: var(--docs-muted); font-size: var(--docs-font-s); }
+.docs-pager-name { font-size: 1.15rem; font-weight: 700; }
+.docs-pager a:hover .docs-pager-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+
+/* ---------- Back to top (added by docs.js on long pages) ---------- */
+.docs-top {
+  position: fixed; z-index: 30;
+  right: max(var(--docs-space-3), env(safe-area-inset-right));
+  bottom: max(var(--docs-space-3), env(safe-area-inset-bottom));
+  display: grid; place-items: center;
+  width: 2.5rem; height: 2.5rem;
+  border: 1px solid var(--docs-line-strong); border-radius: var(--docs-radius-pill);
+  background: var(--docs-card); color: var(--docs-accent-ink);
+  box-shadow: var(--docs-shadow-s);
+  opacity: 0; visibility: hidden;
+  transition: opacity var(--docs-dur-3) var(--docs-ease), visibility var(--docs-dur-3), border-color var(--docs-transition);
+}
+.docs-top.is-visible { opacity: 1; visibility: visible; }
+.docs-top:hover, .docs-top:focus-visible { border-color: var(--docs-accent); }
+.docs-top::before {
+  content: ''; width: 0.55rem; height: 0.55rem;
+  border-left: 2px solid currentColor; border-top: 2px solid currentColor;
+  transform: translateY(0.15rem) rotate(45deg);
+}
+
+/* ---------- Search dialog (docs.search.js) ---------- */
+.docs-search {
+  width: min(40rem, calc(100vw - 2rem)); max-height: min(36rem, calc(100dvh - 2rem));
+  margin: min(12vh, 6rem) auto auto; padding: 0;
+  border: 1px solid var(--docs-line-strong); border-radius: var(--docs-radius-l);
+  background: var(--docs-card); color: var(--docs-ink);
+  box-shadow: var(--docs-shadow-l); overflow: hidden;
+}
+.docs-search[open] { display: flex; flex-direction: column; }
+.docs-search::backdrop { background: rgba(30, 24, 8, 0.45); }
+.docs-search-field {
+  display: flex; align-items: center; gap: var(--docs-space-2); flex: none;
+  padding: 0 var(--docs-space-3);
+  border-bottom: 1px solid var(--docs-line);
+}
+.docs-search-field svg { flex: none; color: var(--docs-accent); }
+.docs-search input {
+  flex: 1; min-width: 0; min-height: 3.25rem;
+  border: 0; background: transparent; color: inherit; font-size: 1.05rem;
+}
+.docs-search input:focus-visible { outline: none; }
+.docs-search input::-webkit-search-cancel-button { display: none; }
+.docs-search-close { padding: 0.3rem 0.6rem; border-radius: var(--docs-radius-s); color: var(--docs-muted); font-size: var(--docs-font-s); }
+.docs-search-close:hover { background: var(--docs-chip); color: var(--docs-ink); }
+.docs-search-status { padding: var(--docs-space-3); color: var(--docs-muted); font-size: var(--docs-font-m); }
+.docs-search-status:empty { display: none; }
+.docs-search ul { overflow-y: auto; overscroll-behavior: contain; padding: var(--docs-space-2); scroll-padding: var(--docs-space-2); }
+.docs-search ul:empty { display: none; }
+.docs-search li a { display: block; padding: 0.5rem 0.7rem; border-radius: var(--docs-radius-s); color: var(--docs-ink); }
+.docs-search a[aria-selected="true"] { background: var(--docs-accent-soft); box-shadow: inset 0 0 0 1.5px var(--docs-accent); }
+.docs-search-where { display: block; color: var(--docs-muted); font-size: var(--docs-font-xs); }
+.docs-search-what { display: block; font-weight: 700; overflow-wrap: anywhere; }
+.docs-search-what.is-code { font-family: var(--docs-mono); font-size: 0.9rem; }
+.docs-search-text { display: block; overflow: hidden; color: var(--docs-muted); font-size: var(--docs-font-s); white-space: nowrap; text-overflow: ellipsis; }
+.docs-search mark { background: none; color: var(--docs-accent); font-weight: 700; text-decoration: underline; text-decoration-color: var(--docs-mustard); text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
+/* With the colors of the system, the text of a <mark> is made for its own background */
+@media (forced-colors: active) { .docs-search mark { background: Mark; color: MarkText; } }

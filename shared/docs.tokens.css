@@ -5,49 +5,48 @@
 @font-face { font-family: 'A'; src: url('../fb.ttf'); font-weight: bold; font-display: swap; }
 
 :root {
-  /* Palette (warm identity: paper, ink, and gold) */
-  --docs-paper: #faf6ec;
-  --docs-paper-deep: #f2e6c6;
-  --docs-ink: #1d1a14;
-  --docs-muted: #6a604e;
-  /* AA (≥ 4.5:1) on all light backgrounds, including the bands and the callouts */
+  /* Palette: paper, ink, and mustard.
+     The filled mustard is the one color that asks for attention: the main action of a view and what is selected in it.
+     Everything else stays in ink and paper; the accent is the same mustard, darkened until it can be read as text */
+  --docs-mustard: #e6b62e;
+  --docs-mustard-hover: #d8a51c;
+  --docs-on-mustard: #231b05;
+  --docs-paper: #fbf8ef;
+  --docs-ink: #1e1a11;
+  --docs-muted: #665d49;
+  /* AA (≥ 4.5:1) on all light backgrounds, including the soft one and the callouts */
   --docs-accent: #80620f;
-  --docs-accent-ink: #3c300c;
-  --docs-accent-soft: #f7efd9;
-  --docs-header-ink: #4a3a10;
-  --docs-line: #e7dcbf;
-  --docs-line-strong: #d6c697;
-  --docs-card: #fffdf8;
-  --docs-chip: #f3eee1;
-  /* Code surface: dark in both themes, so its accent, lines, and hover use fixed values */
-  --docs-code-bg: #1f1b12;
-  --docs-code-ink: #fdf6e3;
-  --docs-code-accent: #e0bf55;
-  --docs-code-bar: rgba(255, 255, 255, 0.035);
-  --docs-code-line: rgba(255, 255, 255, 0.08);
-  --docs-code-control: rgba(255, 255, 255, 0.14);
+  --docs-accent-ink: #4a3806;
+  --docs-accent-soft: #f8ebc4;
+  --docs-line: #ece4cf;
+  --docs-line-strong: #d8c998;
+  /* Edge of the text fields: 3:1 or more on every background, since nothing else says where they are */
+  --docs-field-line: #948250;
+  --docs-card: #fffefa;
+  --docs-chip: #f4eedd;
+  /* Code surface: dark in both themes, so its colors are fixed. The syntax uses the warm half of the palette */
+  --docs-code-bg: #201c12;
+  --docs-code-ink: #f6efdc;
+  --docs-code-comment: #a2977b;
+  --docs-code-keyword: #ecc452;
+  --docs-code-string: #b9ca82;
+  --docs-code-number: #eaa56d;
+  --docs-code-name: #dcc791;
+  --docs-code-line: rgba(255, 255, 255, 0.1);
   --docs-code-hover: rgba(255, 255, 255, 0.1);
+  --docs-code-mark: rgba(230, 182, 46, 0.2);
   --docs-code-scroll: rgba(255, 255, 255, 0.25);
-  /* Inner border of code blocks (more visible in dark mode, where the background is close to the paper) */
-  --docs-code-edge: rgba(255, 255, 255, 0.06);
-  /* Home page glow: always lighter than the paper (in light mode, almost warm white) */
-  --docs-glow: #fffefa;
 
-  /* Callouts: note (gold) and warning (amber) */
+  /* Callouts: note (mustard) and warning (amber) */
   --docs-note-bg: #f8f1dc;
-  --docs-note-line: #c9a94a;
-  --docs-warn-bg: #fff1e0;
-  --docs-warn-line: #d9822b;
+  --docs-warn-bg: #fdeeda;
   --docs-warn-ink: #6b3a05;
   /* Status (success and error messages of the example apps), in the same warm key as the callouts */
+  --docs-note-line: #c9a94a;
   --docs-ok: #3f6b2a;
   --docs-ok-bg: #eef3de;
   --docs-danger: #a8321c;
   --docs-danger-bg: #fbeae3;
-
-  /* Legacy aliases used by the Components demo (DRY: do not duplicate values, only reference them) */
-  --main-color: var(--docs-muted);
-  --secondary-color: var(--docs-paper);
 
   /* Spacing scale */
   --docs-space-1: 0.25rem;
@@ -56,86 +55,81 @@
   --docs-space-4: 1.5rem;
   --docs-space-5: 2rem;
   --docs-space-6: 3rem;
+  --docs-space-7: clamp(3.5rem, 2.5rem + 4vw, 6rem);
 
   /* Shape: one radius per role */
   --docs-radius-s: 0.375rem;   /* inline pieces: code chips, navigation items, small controls */
   --docs-radius-m: 0.625rem;   /* blocks: code, callouts, demo */
-  --docs-radius-l: 1rem;       /* cards */
-  --docs-radius-pill: 999px;   /* controls and labels: buttons, tabs, badges, dots */
-  /* Marker: width of the accent bar that highlights the current navigation item, API signatures, and callouts */
+  --docs-radius-l: 1rem;       /* cards and dialogs */
+  --docs-radius-pill: 999px;   /* controls and labels: buttons, tabs, badges */
+  /* Marker: width of the accent bar of the status messages and of the current item in the example apps */
   --docs-marker: 3px;
 
-  /* Motion: a single set of curves, durations, and distances for all transitions */
+  /* Motion: one curve and three durations for all transitions */
   --docs-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --docs-dur-1: 120ms;
   --docs-dur-2: 200ms;
   --docs-dur-3: 320ms;
-  --docs-dur-4: 600ms;
   --docs-transition: var(--docs-dur-2) var(--docs-ease);
   /* What changes on hover, focus, or state: one list for every interactive element */
   --docs-transition-props: color, background-color, border-color, outline-color, text-decoration-color, box-shadow, opacity, transform;
-  /* Distances: hover lift, arrow nudge, and entrance offset. Zero on touch screens and with reduced motion (see below) */
+  /* Hover lift of the example apps. Zero on touch screens and with reduced motion (see below) */
   --docs-lift: -2px;
-  --docs-nudge: 4px;
-  --docs-rise: 0.5rem;
 
   --docs-shadow-s: 0 1px 2px rgba(60, 48, 12, 0.06), 0 1px 1px rgba(60, 48, 12, 0.04);
   --docs-shadow-m: 0 2px 4px rgba(60, 48, 12, 0.05), 0 8px 24px rgba(60, 48, 12, 0.08);
-  --docs-shadow-l: 0 4px 8px rgba(60, 48, 12, 0.06), 0 16px 40px rgba(60, 48, 12, 0.12);
+  --docs-shadow-l: 0 8px 16px rgba(60, 48, 12, 0.08), 0 24px 64px rgba(60, 48, 12, 0.18);
 
   /* Layout: total width, reading column, top bar, and side columns */
-  --docs-measure: 90rem;
-  --docs-content: 48rem;
+  --docs-measure: 82rem;
+  --docs-content: 46rem;
   --docs-bar-h: 3.5rem;
-  --docs-sidebar-w: 13rem;
+  --docs-subbar-h: 2.75rem;
+  --docs-sidebar-w: 12.5rem;
   --docs-toc-w: 14rem;
   /* Type scale for interface text (body text is 1rem) */
-  --docs-font-m: 0.92rem;
-  --docs-font-s: 0.9rem;
+  --docs-font-m: 0.94rem;
+  --docs-font-s: 0.88rem;
   --docs-font-xs: 0.8rem;
-  --docs-font-2xs: 0.72rem;
   --docs-font: 'A', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, Oxygen-Sans, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
   --docs-mono: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
-    --docs-paper: #13110b;
-    --docs-paper-deep: #262013;
-    --docs-card: #1b1810;
-    --docs-ink: #f1e9d4;
-    --docs-muted: #bdb29a;
+    --docs-mustard-hover: #f2c84d;
+    --docs-on-mustard: #1d1603;
+    --docs-paper: #15130d;
+    --docs-ink: #f3ecd9;
+    --docs-muted: #b9ae95;
     --docs-accent: #e0bf55;
-    --docs-accent-ink: #f6e7bb;
-    --docs-accent-soft: #2a2414;
-    --docs-header-ink: #f3e3b3;
-    --docs-line: #362f1f;
-    --docs-line-strong: #4d4329;
-    --docs-chip: #262114;
-    --docs-glow: var(--docs-accent-soft);
+    --docs-accent-ink: #f7e6b4;
+    --docs-accent-soft: #2f2811;
+    --docs-line: #332d1f;
+    --docs-line-strong: #51472c;
+    --docs-field-line: #85764c;
+    --docs-card: #1d1a12;
+    --docs-chip: #272216;
     --docs-code-bg: #0f0d08;
-    --docs-code-ink: #fdf6e3;
     --docs-note-bg: #241f12;
-    --docs-note-line: #b8973c;
     --docs-warn-bg: #2b1d0e;
-    --docs-warn-line: #d9822b;
     --docs-warn-ink: #f6c995;
+    --docs-note-line: #b8973c;
     --docs-ok: #a9c77a;
     --docs-ok-bg: #1d2414;
     --docs-danger: #f0a28f;
     --docs-danger-bg: #2e1812;
     --docs-shadow-s: 0 1px 2px rgba(0, 0, 0, 0.4);
     --docs-shadow-m: 0 2px 4px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35);
-    --docs-shadow-l: 0 4px 8px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.45);
-    --docs-code-edge: rgba(224, 191, 85, 0.14);
+    --docs-shadow-l: 0 8px 16px rgba(0, 0, 0, 0.45), 0 24px 64px rgba(0, 0, 0, 0.6);
   }
 }
 
 /* Touch screens: no hover offsets (on mobile the :hover state "sticks" after a tap) */
 @media (hover: none) {
-  :root { --docs-lift: 0px; --docs-nudge: 0px; }
+  :root { --docs-lift: 0px; }
 }
 /* Reduced motion: nothing travels. Color and opacity fades stay (see docs.base.css) */
 @media (prefers-reduced-motion: reduce) {
-  :root { --docs-lift: 0px; --docs-nudge: 0px; --docs-rise: 0px; }
+  :root { --docs-lift: 0px; }
 }

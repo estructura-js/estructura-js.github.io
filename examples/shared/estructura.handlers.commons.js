@@ -4,8 +4,9 @@
 
   var
     _generic_token = '********',
-    _sessStore = window.sessionStorage,
-    // The session is kept under a fixed key and lasts 3 hours from the moment it is saved (data.timestamp)
+    _sessStore = sessStore(),
+    // The session is kept under a fixed key and lasts 3 hours from the moment it is saved (data.timestamp). Here it is
+    // checked when the page loads: in an application, the server rejects the requests of a session that has expired
     _sessName = btoa('handlers.commons.session'),
     _sessTtl = 3 * 60 * 60 * 1000,
     _grlConnState = false,
@@ -16,6 +17,20 @@
       success: true,
       user: true
     };
+
+  // The storage of the tab. Reading it fails if the browser blocks the data of the sites: then the session is only kept
+  // in memory, and ends with the page
+  function sessStore() {
+    try { return window.sessionStorage; }
+    catch (e) {
+      var items = {};
+      return {
+        getItem: function (name) { return items.hasOwnProperty(name) ? items[name] : null; },
+        setItem: function (name, value) { items[name] = value; },
+        removeItem: function (name) { delete items[name]; }
+      };
+    }
+  }
 
   function delay(id, callback, time) {
     clearTimeout(delay[id]);
@@ -162,7 +177,24 @@
       var
         formId = this.initialElement.dataset.eHandlerId,
         formDataTarget = this.initialElement.dataset.eHandlerData,
-        formConnect = this.connect;
+        formConnect = this.connect,
+        form = this.liveElement;
+
+      // The person who uses the page reads what the server answers. Any other error is for whoever develops it.
+      function fail(error, answer) {
+        if (!answer || typeof answer !== 'string') {
+          console.warn('forms:', error.message);
+          answer = _es ? 'No se ha podido completar la solicitud. Inténtelo de nuevo.' : 'The request could not be completed. Try again.';
+        }
+        error.notice = answer;
+        formConnect('error', error);
+      }
+
+      // One request at a time: after a double click, the second response would sign in again, even after a sign-out
+      if (form.getAttribute('aria-busy') === 'true') { return; }
+      form.setAttribute('aria-busy', 'true');
+      // The notice of the previous attempt goes away
+      formConnect('error', null);
 
       if (!/^\s*https?:\/\//i.test(formDataTarget)) {
         formDataTarget = concatUri(basePath(), formDataTarget);
@@ -170,50 +202,52 @@
 
       _http({
         url: formDataTarget,
+        responseType: 'json',
+        timeout: 15000,
         onSuccess: function (r) {
-          try {
-            r = JSON.parse(r);
+          form.removeAttribute('aria-busy');
 
-            if (!r || typeof r !== 'object') {
-              throw new Error('forms: Response format not supported, Object required.');
-            }
-
-            if (typeof r.error !== 'undefined') {
-              throw new Error(r.error);
-            }
-
-            if (typeof r[formId] === 'undefined') {
-              throw new Error('forms: Response requires Object."' + formId + '".');
-            }
-
-            if (typeof r[formId] === 'string') {
-              throw new Error(r[formId]);
-            }
-
-            if (!r[formId] || typeof r[formId] !== 'object') {
-              throw new Error('forms: Response Object."' + formId + '" value required as Object.');
-            }
-
-            formConnect('success', r[formId]);
+          if (!r || typeof r !== 'object') {
+            fail(new Error('Response format not supported, Object required.'));
+            return;
           }
-          catch (e) {
-            // r is what JSON.parse() returned (null, for example), or the response text if it was not JSON
-            if (r && typeof r === 'object' && typeof r.error !== 'undefined') {
-              e.message = 'forms: ' + r.error;
-            }
 
-            formConnect('error', e);
+          // What the server rejects is in "error", or is a text in the place of the data
+          var _data = r[formId], _answer = typeof r.error !== 'undefined' ? r.error : _data;
+          if (typeof r.error !== 'undefined' || typeof _data === 'string') {
+            fail(new Error(_answer), _answer);
+            return;
           }
+
+          if (!_data || typeof _data !== 'object') {
+            fail(new Error('Response Object."' + formId + '" required as Object.'));
+            return;
+          }
+
+          // What it opens can fail too: data that are not complete, a storage without free space
+          try { formConnect('success', _data); }
+          catch (error) {
+            fail(error);
+            return;
+          }
+
+          // The password does not stay in the page once it has been used
+          form.querySelectorAll('input[type="password"]').forEach(function (input) { input.value = ''; });
         },
-        onError: function (r) {
-          formConnect('error', r);
-        }
+        onError: function (error) {
+          form.removeAttribute('aria-busy');
+          fail(error);
+        },
+        // Stopped with the browser: the form can be sent again
+        onAbort: function () { form.removeAttribute('aria-busy'); }
       });
     },
 
     // Only passes the response on: its "success" and "error" handlers are in the attributes of the form
     formsResponse: function () {},
 
+    // Shows an error (an Error or a text), or the "loading", "error" or "success" of an object. With null, it hides the
+    // notice and leaves its original text.
     notification: function (event) {
       if (!this.initialElement || !this.liveElement) {
         throw new Error('notification: "data-e-handler-id" required.');
@@ -225,9 +259,13 @@
       var _type = _e.type(event);
       var _content;
 
+      delete this.liveElement.dataset.loading;
+      delete this.liveElement.dataset.error;
+      delete this.liveElement.dataset.success;
+
       if (_type['Error']) {
         element.data('data-error', '');
-        _content = event.message || 'Error.';
+        _content = event.notice || event.message || 'Error.';
         this.error = _content;
         element.set('textContent', _content);
       }
@@ -238,10 +276,6 @@
         element.set('textContent', _content);
       }
       else if (_type['Object']) {
-        delete this.liveElement.dataset.loading;
-        delete this.liveElement.dataset.error;
-        delete this.liveElement.dataset.success;
-
         if (event.loading) {
           element.data('data-loading', '');
           _content = typeof event.loading === 'string' ? event.loading : event.message || (_es ? 'Cargando…' : 'Loading…');
@@ -349,7 +383,7 @@
       }
 
       _routing(function (ctx) {
-        var _found = false;
+        var _found = false, _focused = false;
 
         for (var route in _e_routes_container) {
           if (_e_routes_container.hasOwnProperty(route)) {
@@ -365,6 +399,7 @@
             }
 
             if (_route.liveElement !== _routesStart.liveElement) {
+              if (_route.liveElement.contains(document.activeElement)) { _focused = true; }
               _dom(_route.liveElement).data('data-e-hidden-route', '');
               _route.unmount();
             }
@@ -378,16 +413,15 @@
         _dom(_found.liveElement).data('data-e-hidden-route', 'no');
         // After a sign-in, "signedInCheck" has already mounted it
         if (!_found.mounted) { _found.mount(); }
+
+        // The focus was in the view that has left: it goes on in the new one, not at the start of the page
+        if (_focused) { _found.liveElement.focus(); }
       });
     },
 
     signedInSession: function (event) {
       if (!event || typeof event !== 'object') {
         throw new Error('signedInSession: Entry event/data required as Object.');
-      }
-
-      if (typeof _sessStore === 'undefined') {
-        throw new Error('signedInSession: Session store not found.');
       }
 
       for (var key in _required_sess_fields) {
@@ -434,6 +468,7 @@
       }
     },
 
+    // Hides the notice after a while: an error stays for longer, since it says what has to be done
     temporalShow: function () {
       var
         _ref = _dom(this.liveElement),
@@ -442,12 +477,15 @@
       delay('temporalShow', function () {
         _ref.data('data-hidden', '');
         _ref.set('textContent', _original_text);
-      });
+      }, typeof this.liveElement.dataset.error !== 'undefined' ? 10000 : 5000);
     },
 
+    // The handlers of "data-e-signout-connect" take out of the page the data of the session, which another person could
+    // see after the next sign-in
     signout: function () {
       removeSess();
       stopConnectionCheck();
+      this.connect(null);
 
       var _route = this.initialElement.dataset.eSignoutRoute || '/';
       _routing.redirect(_route);
@@ -485,6 +523,11 @@
       if (_field && typeof data[_field] === 'string') {
         _dom(this.liveElement).set('textContent', data[_field]);
       }
+    },
+
+    // Leaves the element with the content that it had at the start
+    originalContent: function () {
+      this.liveElement.innerHTML = this.initialElement.innerHTML;
     },
 
     listFromObjectsArray: function (event) {

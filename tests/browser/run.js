@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 'use strict';
 // Browser regression tests. Serves the site and every tests/browser/*.html page, opens each page in a
-// headless Chromium-based browser (Chrome or Edge) and collects the checks that the page posts back.
+// headless browser (Chrome or Edge) and collects the checks that the page posts back.
 //   node tests/browser/run.js [filter]   filter: part of the page name ("examples": the example apps and demos)
-// The browser comes from CHROME_PATH or the usual install folders; without one the run fails.
+// The browser comes from CHROME_PATH, which can also be the one of Firefox, or the usual install folders; without one
+// the run fails.
 // A second server on another port acts as a foreign origin (redirect and allowedOrigins tests).
 // A folder answers with its index.html, as the static host does (without the final slash, after a redirect).
 // EXT_ROOT=<folder> serves the extensions from another copy of the site (see tests/run.js).
@@ -21,13 +22,19 @@ const HERE = __dirname;
 const ROOT = path.resolve(HERE, '..', '..');
 const SITE_ROOT = process.env.SITE_ROOT ? path.resolve(process.env.SITE_ROOT) : ROOT;
 const EXT_ROOT = process.env.EXT_ROOT ? path.resolve(process.env.EXT_ROOT) : SITE_ROOT;
-const PAGE_TIMEOUT = 90000;
+const PAGE_TIMEOUT = 180000;
 // SQLite Frontend creates its Worker with an address relative to the page: its test page is served from this folder
 const ISOLATED = '/extensions/sqlite.frontend/';
 const DEBUG = !!process.env.BROWSER_TEST_DEBUG;
 const TYPES = {
   '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf'
+};
+
+// Firefox reads its options from a file of the profile: without its welcome pages, its updates and its reports
+const FIREFOX_OPTIONS = {
+  'app.update.disabledForTesting': true, 'browser.aboutwelcome.enabled': false, 'browser.shell.checkDefaultBrowser': false,
+  'datareporting.policy.dataSubmissionEnabled': false, 'extensions.update.enabled': false, 'toolkit.telemetry.enabled': false
 };
 
 // JS of the made-up components served under /c/<name>/; any other name records that it ran
@@ -40,6 +47,8 @@ const COMPONENT_JS = {
   throwsText: "throw 'text';",
   throwsNoText: 'throw Object.create(null);',
   throwsUnreadable: 'var made = Proxy.revocable({}, {}); made.revoke(); throw made.proxy;',
+  throwsObject: 'throw { code: 42 };',
+  scans: 'window.__scan();',
   slow200Throws: "throw new Error('boom');"
 };
 
@@ -75,10 +84,35 @@ function componentResource(name, file) {
   return { type: TYPES['.css'], body: '/* ' + name + ' */' };
 }
 
+// The rules of "_headers", as Cloudflare applies them: "*" stands for any text, every rule that matches adds its
+// headers, and one that is set twice has both values. The tests of the pages run with the headers of production.
+function readHeaders(file) {
+  const rules = [];
+  fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach((line) => {
+    if (/^\s*(#|$)/.test(line)) { return; }
+    if (/^\S/.test(line)) { rules.push({ path: new RegExp('^' + line.trim().split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$'), headers: [] }); return; }
+    rules[rules.length - 1].headers.push(/^\s+([^:\s]+):\s*(.*?)\s*$/.exec(line).slice(1));
+  });
+  return (pathname) => {
+    const headers = {};
+    rules.filter((rule) => rule.path.test(pathname)).forEach((rule) => rule.headers.forEach(([name, value]) => { headers[name] = headers[name] ? headers[name] + ', ' + value : value; }));
+    return headers;
+  };
+}
+const headersOf = readHeaders(path.join(SITE_ROOT, '_headers'));
+
 function createServer(onResult, getForeignOrigin) {
+  // The JS of a component named "once..." fails the first time that it is requested
+  const failedOnce = new Set();
   return http.createServer((req, res) => {
-    const url = new URL(req.url, 'http://localhost');
-    const pathname = decodeURIComponent(url.pathname);
+    let url, pathname;
+    try {
+      url = new URL(req.url, 'http://localhost');
+      pathname = decodeURIComponent(url.pathname);
+    }
+    catch (e) {}
+    // An address that cannot be read ("/%"), or that is of no file ("/%00"): an exception here would end the tests
+    if (!pathname || pathname.includes('\0')) { res.writeHead(400); res.end(); return; }
     if (DEBUG) { console.log('# ' + req.method + ' ' + req.headers.host + pathname); }
     if (req.method === 'POST' && pathname === '/result') {
       let body = '';
@@ -86,26 +120,25 @@ function createServer(onResult, getForeignOrigin) {
       req.on('end', () => { res.end('ok'); onResult(body); });
       return;
     }
-    let match = /^\/c\/([\w-]+)\/(\.js|\.html|\.css)$/.exec(pathname);
+    // /c/<name>/, and /h/<name>/<HTML in base64url>/: a component whose HTML is given by the page (e.g., nested coordinators)
+    let match = /^\/(?:c\/([\w-]+)|h\/([\w-]+)\/([\w-]+))\/(\.js|\.html|\.css)$/.exec(pathname);
     if (match) {
-      const resource = componentResource(match[1], match[2]);
+      const name = match[1] || match[2], file = match[4];
+      if (/^once/.test(name) && file === '.js' && !failedOnce.has(name)) {
+        failedOnce.add(name);
+        res.writeHead(503, { 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      const resource = componentResource(name, file);
+      if (match[3] && file === '.html') { resource.body = Buffer.from(match[3], 'base64url').toString('utf8'); }
       const send = () => {
         if (res.destroyed) { return; }
         res.writeHead(200, { 'Content-Type': resource.type, 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
         res.end(resource.body);
       };
-      const delay = componentDelay(match[1]);
+      const delay = componentDelay(name);
       if (delay) { setTimeout(send, delay); } else { send(); }
-      return;
-    }
-    // /h/<name>/<HTML in base64url>/: a component whose HTML is given by the page (e.g., nested coordinators)
-    match = /^\/h\/([\w-]+)\/([\w-]+)\/(\.js|\.html|\.css)$/.exec(pathname);
-    if (match) {
-      const resource = match[3] === '.html'
-        ? { type: TYPES['.html'], body: Buffer.from(match[2], 'base64url').toString('utf8') }
-        : componentResource(match[1], match[3]);
-      res.writeHead(200, { 'Content-Type': resource.type, 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
-      res.end(resource.body);
       return;
     }
     match = /^\/redir\/([\w-]+)\/(\.js|\.html|\.css)$/.exec(pathname);
@@ -126,13 +159,7 @@ function createServer(onResult, getForeignOrigin) {
       }
       fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404); res.end('not found'); return; }
-        const headers = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' };
-        // The rules of "_headers" for the pages of SQLite Frontend, which need an isolated page to keep data in OPFS
-        if (pathname.startsWith(ISOLATED) || pathname.startsWith('/es' + ISOLATED)) {
-          headers['Cross-Origin-Opener-Policy'] = 'same-origin';
-          headers['Cross-Origin-Embedder-Policy'] = 'require-corp';
-        }
-        headers['Cross-Origin-Resource-Policy'] = 'cross-origin';
+        const headers = Object.assign({ 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' }, headersOf(pathname));
         // Pages named *-csp.html run under a policy that blocks blob: scripts (the inline fallback path)
         if (/-csp\.html$/.test(file)) { headers['Content-Security-Policy'] = "script-src 'self' 'unsafe-inline'"; }
         res.writeHead(200, headers);
@@ -169,6 +196,9 @@ async function removeProfile(dir) {
   return false;
 }
 
+// The profiles that could not be removed after their page: they are tried again at the end
+const leftProfiles = [];
+
 async function runPage(browser, page) {
   let resolveBody;
   const body = new Promise((resolve) => { resolveBody = resolve; });
@@ -182,8 +212,12 @@ async function runPage(browser, page) {
   const url = mainOrigin + (page === 'sqlite.html' ? ISOLATED : '/test/') + page + '?other=' + encodeURIComponent(foreignOrigin);
   // Without its default extensions and components, which it would download for every new profile, leaving some of the
   // files in the temporary folder. gc(): for the tests that check that something is not kept in memory.
-  const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-default-apps', '--disable-component-update', '--js-flags=--expose-gc', '--user-data-dir=' + profile];
+  let args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-default-apps', '--disable-component-update', '--js-flags=--expose-gc', '--user-data-dir=' + profile];
   if (DEBUG) { args.push('--enable-logging=stderr', '--v=0'); }
+  if (/firefox(\.exe)?$/i.test(browser)) {
+    args = ['-headless', '-no-remote', '-profile', profile];
+    fs.writeFileSync(path.join(profile, 'user.js'), Object.keys(FIREFOX_OPTIONS).map((name) => 'user_pref("' + name + '", ' + FIREFOX_OPTIONS[name] + ');\n').join(''));
+  }
   const child = cp.spawn(browser, args.concat(url), { stdio: DEBUG ? 'inherit' : 'ignore', detached: process.platform !== 'win32' });
   const exited = new Promise((resolve) => child.once('exit', resolve));
   const timer = setTimeout(() => resolveBody(JSON.stringify({ fatal: 'no result after ' + PAGE_TIMEOUT + ' ms' })), PAGE_TIMEOUT);
@@ -196,9 +230,7 @@ async function runPage(browser, page) {
     if (server.closeAllConnections) { server.closeAllConnections(); }
     server.close();
   }
-  if (!(await removeProfile(profile))) {
-    console.log('# could not remove the temporary browser profile ' + profile);
-  }
+  if (!(await removeProfile(profile))) { leftProfiles.push(profile); }
 
   try { return JSON.parse(text); }
   catch (e) { return { fatal: 'unreadable result: ' + text.slice(0, 200) }; }
@@ -227,6 +259,9 @@ async function runPage(browser, page) {
       if (check.ok) { passed++; console.log('ok - ' + page + ' > ' + check.name); }
       else { failed++; console.log('not ok - ' + page + ' > ' + check.name + (check.detail ? '\n  # ' + check.detail : '')); }
     }
+  }
+  for (const profile of leftProfiles) {
+    if (!(await removeProfile(profile))) { console.log('# could not remove the temporary browser profile ' + profile); }
   }
   console.log('# browser: ' + passed + ' passed, ' + failed + ' failed');
   process.exitCode = failed ? 1 : 0;

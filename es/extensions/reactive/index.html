@@ -1,22 +1,22 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 
 <html lang="es">
 
 <head>
-	<title>Reactive</title>
+	<meta charset="UTF-8">
+	<title>Reactive | Estructura</title>
 
 	<link rel="icon" href="../../../estructura.icon.png">
 	<link rel="canonical" href="https://estructura.okzgn.com/es/extensions/reactive/">
 	<link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/reactive/">
 	<link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/reactive/">
 	<link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/reactive/">
-	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="description" content="Enlace de datos bidireccional entre un objeto de estado y el DOM mediante plantillas con delimitadores configurables.">
 	<meta name="author" content="OKZGN">
-	<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
-	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/ https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
+	<meta name="theme-color" content="#fbf8ef" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#15130d" media="(prefers-color-scheme: dark)">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; font-src 'self'; child-src 'none'; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
 
 	<meta property="og:title" content="Estructura Reactive">
 	<meta property="og:description" content="Enlace de datos bidireccional entre un objeto de estado y el DOM mediante plantillas con delimitadores configurables.">
@@ -32,7 +32,15 @@
 	<meta name="twitter:description" content="Enlace de datos bidireccional entre un objeto de estado y el DOM mediante plantillas con delimitadores configurables.">
 	<meta name="twitter:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 
-	<link href="../../../shared/docs.css" rel="stylesheet" />
+	<link rel="preload" href="../../../fb.ttf" as="font" type="font/ttf" crossorigin>
+	<link rel="preload" href="../../../fr.ttf" as="font" type="font/ttf" crossorigin>
+	<link href="../../../shared/docs.css" rel="stylesheet">
+	<link rel="preload" href="../../../shared/docs.tokens.css" as="style">
+	<link rel="preload" href="../../../shared/docs.base.css" as="style">
+	<link rel="preload" href="../../../shared/docs.layout.css" as="style">
+	<link rel="preload" href="../../../shared/docs.components.css" as="style">
+	<link rel="preload" href="../../../shared/docs.nav.css" as="style">
+	<link rel="preload" href="../../../shared/docs.home.css" as="style">
 	<script src="../../../estructura.umd.js" defer></script>
 	<script src="../../../extensions/dom/estructura.dom.js" defer></script>
 	<script src="../../../extensions/events/estructura.events.js" defer></script>
@@ -42,73 +50,106 @@
 </head>
 
 <body>
-<div class="docs-shell">
-	<header class="site-header site-bar">
+<div class="docs-shell is-docs">
+	<header class="site-bar">
 		<div class="site-bar-inner">
-			<a class="site-brand" href="../../" aria-label="Estructura: inicio"><img class="site-brand-logo" src="../../../estructura.logo.svg" alt="Estructura"></a>
+			<a class="site-brand" href="../../" aria-label="Estructura: inicio"><img class="site-brand-logo" src="../../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
+			<span class="site-version" title="Versión del núcleo">v1.24.2</span>
 			<nav class="site-links" aria-label="Sitio">
-				<a href="../../#get_started">Guía</a>
-				<a href="../../#extensions">Extensiones</a>
-				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-				<span class="site-version" title="Versión del núcleo">v1.24.1</span>
-				<a class="site-lang" href="../../../extensions/reactive/" hreflang="en" lang="en">English</a>
+				<a href="../../guide/">Guía</a>
+				<a href="../../#extensions" aria-current="true">Extensiones</a>
+				<a class="is-wide" href="../../#examples">Ejemplos</a>
 			</nav>
+			<div class="site-tools">
+				<button type="button" class="site-search"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span>Buscar</span> <kbd>Ctrl K</kbd></button>
+				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura" aria-label="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+				<a class="site-lang" href="../../../extensions/reactive/" hreflang="en" lang="en"><span>English</span> <abbr>EN</abbr></a>
+			</div>
 		</div>
 	</header>
-<div class="docs-container">
-	<nav class="docs-nav docs-sidebar" aria-label="Extensiones">
-		<p class="docs-sidebar-title">Extensiones</p>
-		<ul>
-			<li><a href="../http/">HTTP</a></li>
-			<li><a href="../dom/">DOM</a></li>
-			<li><a href="../events/">Events</a></li>
-			<li><a href="../components/">Components</a></li>
-			<li><a href="../handlers/">Handlers</a></li>
-			<li><a href="./" aria-current="page">Reactive</a></li>
-			<li><a href="../routing/">Routing</a></li>
-			<li><a href="../sqlite.frontend/">SQLite Frontend</a></li>
-		</ul>
+<div class="docs-container docs-page">
+	<div class="docs-subbar">
+		<button type="button" aria-expanded="false" aria-controls="docs_nav">Menú</button>
+		<button type="button" aria-expanded="false" aria-controls="docs_toc">En esta página</button>
+	</div>
+	<nav class="docs-nav docs-sidebar" id="docs_nav" aria-label="Documentación">
+		<div class="docs-panel">
+			<p class="docs-nav-title">Núcleo</p>
+			<ul>
+				<li><a href="../../guide/">Guía</a></li>
+			</ul>
+			<p class="docs-nav-title">DOM y reactividad</p>
+			<ul>
+				<li><a href="../../extensions/dom/">DOM</a></li>
+				<li><a href="../../extensions/events/">Events</a></li>
+				<li><a href="./" aria-current="page">Reactive</a></li>
+			</ul>
+			<p class="docs-nav-title">Arquitectura</p>
+			<ul>
+				<li><a href="../../extensions/components/">Components</a></li>
+				<li><a href="../../extensions/handlers/">Handlers</a></li>
+				<li><a href="../../extensions/routing/">Routing</a></li>
+			</ul>
+			<p class="docs-nav-title">Red y almacenamiento</p>
+			<ul>
+				<li><a href="../../extensions/http/">HTTP</a></li>
+				<li><a href="../../extensions/sqlite.frontend/">SQLite Frontend</a></li>
+			</ul>
+			<p class="docs-nav-title">Ejemplos</p>
+			<ul class="is-outside">
+				<li><a href="../../examples/auth-multiuser-interface/">Autenticación</a></li>
+				<li><a href="../../examples/pos-services-and-products/">Punto de venta</a></li>
+			</ul>
+		</div>
 	</nav>
 
 	<main class="docs-main">
-		<h1 class="title">Reactive</h1>
-		<section class="margin-y">
-			<h2 id="description">Descripción</h2>
-			<div class="padding">Proporciona enlace de datos bidireccional entre un objeto de estado y el DOM. Sincroniza el estado del script con la interfaz de usuario mediante plantillas con delimitadores configurables (por defecto, <code>{{ variable }}</code>). Las actualizaciones del DOM se agrupan y se aplican de forma asíncrona, en una microtarea.</div>
-			<div class="docs-meta">
-				<p class="padding-y docs-meta-item">
-					<b>Librería:</b> <a target="_blank" href="../../../extensions/reactive/estructura.reactive.js">estructura.reactive.js</a>
-				</p>
-				<p class="padding-y docs-meta-item">
-					<b>Compatibilidad:</b> <a target="_blank" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-state-reactivity">ES6+</a>
-				</p>
-				<p class="padding-y docs-meta-item">
-					<b>Estado:</b> RC4
-				</p>
-				<p class="padding-y docs-meta-item">
-					<b>Licencia:</b> <a target="_blank" href="../../../extensions/LICENSE">AGPL v3</a>
-				</p>
-			</div>
-<div class="padding-y">
-				<b>Importación:</b><pre><code>&lt;!-- EXTENSIÓN: Estructura / Reactive --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/reactive/estructura.reactive.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre>
-			</div>
+		<header id="description">
+			<div class="docs-title"><h1 class="title">Reactive</h1><span class="docs-badge" title="Versión candidata">RC5</span></div>
+			<p class="docs-lead">Proporciona enlace de datos bidireccional entre un objeto de estado y el DOM. Sincroniza el estado del script con la interfaz de usuario mediante plantillas con delimitadores configurables (por defecto, <code>{{ variable }}</code>). Las actualizaciones del DOM se agrupan y se aplican de forma asíncrona, en una microtarea.</p>
+			<ul class="docs-facts">
+				<li><b>Global:</b> <code>_reactive</code></li>
+				<li><b>Compatibilidad:</b> <a target="_blank" rel="noopener noreferrer" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-state-reactivity">ES6+</a></li>
+				<li><b>Licencia:</b> <a target="_blank" rel="noopener noreferrer" href="../../../extensions/LICENSE">AGPL v3</a></li>
+				<li><b>Código:</b> <a target="_blank" rel="noopener noreferrer" href="../../../extensions/reactive/estructura.reactive.js">estructura.reactive.js</a></li>
+			</ul>
+		</header>
+		<section>
+			<h2 id="install">Importación</h2>
+			<p>El núcleo se carga primero, como script UMD: la extensión usa la variable global <code>_e</code>.</p>
+			<pre><code class="language-html">&lt;!-- Núcleo --&gt;
+&lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
+&lt;!-- Reactive --&gt;
+&lt;script src="https://estructura.okzgn.com/extensions/reactive/estructura.reactive.js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<p>Varias extensiones, una versión fijada, bundlers y módulos ES: <a href="../../#import">Importación</a>, en la portada.</p>
 		</section>
 
-		<section class="margin-y">
+		<section>
+			<h2 id="quick_start">Inicio rápido</h2>
+			<p>Escriba los nombres del estado entre <code>{{ }}</code> y pase el elemento que los contiene. El campo y el texto muestran siempre el mismo valor, lo cambie quien lo cambie:</p>
+			<pre><code class="language-html">&lt;div id="app"&gt;
+	&lt;input type="text" value="{{name}}"&gt;
+	&lt;p&gt;Hola, {{name}}&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+var state = _reactive(document.getElementById('app')).state();
+
+state.name = 'Ana';
+&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+		</section>
+
+		<section>
 			<h2 id="demo">Demo en vivo</h2>
-			<div class="padding">
-				<p>Esta página tiene una instancia reactiva sobre el recuadro de la demo, con dos guiones bajos como delimitadores de apertura y cierre. Cada segundo se asigna la hora actual a <code>state.date</code> y la plantilla siguiente se actualiza sola.</p>
-				<p class="docs-demo">Hora local: <span id="test">__date__</span></p>
-			</div>
+			<p>Esta página tiene una instancia reactiva sobre el recuadro de la demo, con dos guiones bajos como delimitadores de apertura y cierre. Cada segundo se asigna la hora actual a <code>state.date</code> y la plantilla siguiente se actualiza sola.</p>
+			<p class="docs-demo">Hora local: <span id="test">__date__</span></p>
 		</section>
 
-		<section class="margin-y">
-			<h2 id="docs">Documentación</h2>
-			<div class="padding">
-				<h3 id="initialization">1. Inicialización y estado</h3>
-				<p>Inicialice la reactividad pasando como raíz cualquier elemento del DOM que ya esté en el documento (por lo general, el contenedor de la vista) o <code>document</code>, en cuyo caso se usa <code>document.documentElement</code>. Las plantillas se compilan y se renderizan por primera vez de forma síncrona al crear la instancia. El texto de los elementos <code>&lt;script&gt;</code> y <code>&lt;noscript&gt;</code> no se compila, así que una raíz como <code>document</code> no altera los scripts de la página; sus atributos y el texto de <code>&lt;style&gt;</code> sí se compilan. Acceda al estado reactivo mediante el objeto <code>Proxy</code> devuelto por el método <code>.state()</code>.</p>
-<pre><code>// Inicializar reactividad sobre el documento
+		<section id="docs">
+			<h2 id="initialization">1. Inicialización y estado</h2>
+			<p>Inicialice la reactividad pasando como raíz cualquier elemento del DOM que ya esté en el documento (por lo general, el contenedor de la vista) o <code>document</code>, en cuyo caso se usa <code>document.documentElement</code>. Las plantillas se compilan y se renderizan por primera vez de forma síncrona al crear la instancia.</p>
+			<p>El texto de los elementos <code>&lt;script&gt;</code> y <code>&lt;noscript&gt;</code> no se compila, así que una raíz como <code>document</code> no altera los scripts de la página; sus atributos y el texto de <code>&lt;style&gt;</code> sí se compilan. Acceda al estado reactivo mediante el objeto <code>Proxy</code> devuelto por el método <code>.state()</code>.</p>
+			<pre><code class="language-javascript">// Inicializar reactividad sobre el documento
 var miReactivo = _reactive(document.documentElement);
 
 // Obtener el objeto de estado
@@ -116,23 +157,39 @@ var state = miReactivo.state();
 
 // Escribir propiedades en el estado
 state.miVariable = 'Hola Mundo';
-// El DOM se actualiza en la siguiente microtarea, no en esta línea
-</code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<p><b>Nombres reservados:</b> <code>on</code>, <code>off</code>, <code>stop</code> y <code>event</code> son métodos del estado y no pueden usarse como variables: asignarlos lanza un error, y una plantilla como <code>{{off}}</code> también es un error. Tampoco se admiten claves <code>Symbol</code>. Cualquier otro nombre es una variable normal, también los de <code>Object.prototype</code> como <code>toString</code> o <code>constructor</code>.</p>
-				<p><b>Fallos de inicialización:</b> la raíz debe ser un documento, o un elemento, un nodo de texto o un <code>ShadowRoot</code> que ya esté en un documento. Con cualquier otra raíz (un comentario, un atributo, otro <code>DocumentFragment</code>…), con una raíz que aún no está conectada (un elemento recién creado y sin insertar), con una configuración que no es un objeto o con una plantilla incorrecta (por ejemplo, un enlace bidireccional con dos variables), <code>_reactive()</code> no lanza el error: lo muestra en la consola al momento y devuelve un objeto sin el método <code>state()</code>. Si la plantilla incorrecta aparece después del arranque (en un nodo que se añade o se modifica más tarde), el error se lanza desde el callback del <code>MutationObserver</code>, después de procesar el resto de cambios que recibió y las demás plantillas añadidas con ella.</p>
-				<p><b>Raíces anidadas:</b> evite crear una instancia dentro de la raíz de otra. La primera que compila una plantilla la sustituye por su valor, y la otra ya no la encuentra. Las plantillas de los nodos que se añaden después las compilan las dos, pero cada una queda enlazada solo a la última instancia que la escribe; si las dos escriben el mismo valor a la vez, a ambas, hasta que una escriba otro.</p>
-				<h3 id="advanced_configuration">2. Configuración avanzada</h3>
-				<p>El constructor acepta un segundo argumento opcional (<code>Object</code>) para configurar delimitadores personalizados de plantillas y procesadores de nombres y expresiones.</p>
-				<p><b>Opciones de configuración:</b></p>
-				<ul>
-					<li><code>variables_prefix</code> (<code>String</code>): delimitador de apertura de la plantilla (por defecto, <code>"{{"</code>).</li>
-					<li><code>variables_postfix</code> (<code>String</code>): delimitador de cierre de la plantilla (por defecto, <code>"}}"</code>).</li>
-					<li><code>variables_preprocessor</code> (<code>Function</code>): callback que se ejecuta al extraer cada plantilla. Recibe el texto entre delimitadores (sin los espacios de los extremos) y un objeto de metadatos (<code>{ expr, start, end }</code>). Lo que retorne se usa como nombre de la variable (o como texto de la expresión); si retorna un valor falso, la plantilla se ignora y queda como texto literal.</li>
-					<li><code>variables_processor</code> (<code>Function</code>): callback que calcula el valor inicial de una expresión. Se ejecuta una sola vez, al registrarse la expresión. Recibe la clave virtual (<code>String</code>), el texto de la expresión (<code>String</code>) y el estado (<code>Object</code>), y lo que retorne se guarda en el estado.</li>
-					<li><code>sanitizer</code> (<code>Function</code> | <code>false</code>): sanitizador propio de la instancia para los valores interpolados en atributos, en lugar de <code>_reactive.sanitize</code>. Con <code>false</code> se desactiva la sanitización en esta instancia (ver <a href="#sanitization">Sanitización</a>).</li>
-				</ul>
-				<p><b>Ejemplo de configuración:</b></p>
-<pre><code>var miReactivo = _reactive(document.documentElement, {
+// El DOM se actualiza en la siguiente microtarea, no en esta línea</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<p><b>Nombres reservados:</b> <code>on</code>, <code>off</code>, <code>stop</code> y <code>event</code> son métodos del estado y no pueden usarse como variables: asignarlos lanza un error, y una plantilla como <code>{{off}}</code> también es un error. Tampoco se admiten claves <code>Symbol</code>. Cualquier otro nombre es una variable normal, también los de <code>Object.prototype</code> como <code>toString</code> o <code>constructor</code>.</p>
+			<p><b>Fallos de inicialización:</b> la raíz debe ser un documento, o un elemento, un nodo de texto o un <code>ShadowRoot</code> que ya esté en un documento.</p>
+			<p>Con cualquier otra raíz (un comentario, un atributo, otro <code>DocumentFragment</code>…), con una raíz que aún no está conectada (un elemento recién creado y sin insertar), con una configuración que no es un objeto o con una plantilla incorrecta (por ejemplo, un enlace bidireccional con dos variables), <code>_reactive()</code> no lanza el error: lo muestra en la consola al momento y devuelve un objeto sin el método <code>state()</code>.</p>
+			<p>Si la plantilla incorrecta aparece después del arranque (en un nodo que se añade o se modifica más tarde), el error se lanza desde el callback del <code>MutationObserver</code>, después de procesar el resto de cambios que recibió y las demás plantillas añadidas con ella.</p>
+			<p><b>Raíces anidadas:</b> evite crear una instancia dentro de la raíz de otra. La primera que compila una plantilla la sustituye por su valor, y la otra ya no la encuentra. Las plantillas de los nodos que se añaden después las compilan las dos, pero cada una queda enlazada solo a la última instancia que la escribe; si las dos escriben el mismo valor a la vez, a ambas, hasta que una escriba otro.</p>
+			<h2 id="advanced_configuration">2. Configuración avanzada</h2>
+			<p>El constructor acepta un segundo argumento opcional (<code>Object</code>) para configurar delimitadores personalizados de plantillas y procesadores de nombres y expresiones.</p>
+			<p class="docs-label">Opciones de configuración</p>
+			<ul class="docs-api">
+				<li id="advanced_configuration_variables_prefix">
+					<p class="docs-term"><code>variables_prefix</code> <span class="docs-type">String</span></p>
+					<p>Delimitador de apertura de la plantilla (por defecto, <code>"{{"</code>).</p>
+				</li>
+				<li id="advanced_configuration_variables_postfix">
+					<p class="docs-term"><code>variables_postfix</code> <span class="docs-type">String</span></p>
+					<p>Delimitador de cierre de la plantilla (por defecto, <code>"}}"</code>).</p>
+				</li>
+				<li id="advanced_configuration_variables_preprocessor">
+					<p class="docs-term"><code>variables_preprocessor</code> <span class="docs-type">Function</span></p>
+					<p>Callback que se ejecuta al extraer cada plantilla. Recibe el texto entre delimitadores (sin los espacios de los extremos) y un objeto de metadatos (<code>{ expr, start, end }</code>). Lo que retorne se usa como nombre de la variable (o como texto de la expresión); si retorna un valor falso, la plantilla se ignora y queda como texto literal.</p>
+				</li>
+				<li id="advanced_configuration_variables_processor">
+					<p class="docs-term"><code>variables_processor</code> <span class="docs-type">Function</span></p>
+					<p>Callback que calcula el valor inicial de una expresión. Se ejecuta una sola vez, al registrarse la expresión. Recibe la clave virtual (<code>String</code>), el texto de la expresión (<code>String</code>) y el estado (<code>Object</code>), y lo que retorne se guarda en el estado.</p>
+				</li>
+				<li id="advanced_configuration_sanitizer">
+					<p class="docs-term"><code>sanitizer</code> <span class="docs-type">Function | false</span></p>
+					<p>Sanitizador propio de la instancia para los valores interpolados en atributos, en lugar de <code>_reactive.sanitize</code>. Con <code>false</code> se desactiva la sanitización en esta instancia (ver <a href="#sanitization">Sanitización</a>).</p>
+				</li>
+			</ul>
+			<p class="docs-label">Ejemplo de configuración</p>
+			<pre><code class="language-javascript">var miReactivo = _reactive(document.documentElement, {
 	variables_prefix: '[[',
 	variables_postfix: ']]',
 	variables_preprocessor: function(name, meta){
@@ -147,82 +204,143 @@ state.miVariable = 'Hola Mundo';
 			return new Function(keys, 'return (' + expr + ')').apply(null, vals);
 		} catch(e){ return ''; }
 	}
-});
-</code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<p class="docs-callout docs-callout-warn"><b>Advertencia:</b> evaluar expresiones con <code>new Function</code> equivale a usar <code>eval</code>. Requiere que la política CSP permita <code>'unsafe-eval'</code> y nunca debe usarse con plantillas que puedan contener contenido de usuarios.</p>
-				<h3 id="templates_and_expressions">3. Plantillas y expresiones</h3>
-				<p>La librería clasifica automáticamente el texto entre delimitadores en dos categorías:</p>
-				<ul>
-					<li><b>Identificadores simples:</b> si el texto (sin los espacios de los extremos) solo contiene letras ASCII, dígitos, <code>_</code> o <code>$</code> y no empieza por un dígito (p. ej. <code>nombre</code>, <code>mi_variable</code>), se registra directamente como variable del estado y se actualiza cada vez que esta cambia. Un nombre con tildes o eñes (<code>año</code>) se trata como expresión.</li>
-					<li><b>Expresiones:</b> si el texto contiene operadores, espacios internos o rutas de objeto (p. ej. <code>user.name</code> o <code>a + b</code>), se trata como expresión y se le asigna una clave virtual basada en su posición dentro del texto (p. ej. <code>_e_7_18</code>). La misma expresión usa siempre la misma clave, también en nodos distintos. Las plantillas se registran en el orden del documento, y las de los nodos añadidos más tarde, cuando se añaden: si dos expresiones distintas ocupan la misma posición, la que se registra después recibe un sufijo (p. ej. <code>_e_7_18_2</code>). El preprocesador también recibe las expresiones, con <code>meta.expr</code> en <code>true</code>.</li>
-				</ul>
-				<p class="docs-callout docs-callout-warn"><b>Importante:</b> el valor de una expresión se calcula una sola vez, al registrarse, mediante <code>variables_processor</code> (sin procesador, queda vacío). No se recalcula cuando cambian las variables que usa: en <code>{{a + b}}</code> o <code>{{user.name}}</code>, modificar <code>state.a</code> o <code>state.user</code> no actualiza el texto renderizado. Además, el procesador solo ve los valores que el estado tenga en ese momento. Para cambiar lo que muestra una expresión, asigne el nuevo valor a su clave virtual (la reciben <code>variables_processor</code> y el evento <code>createdVariable</code>) o, mejor, calcule el valor en JavaScript y use una variable simple.</p>
-				<h4 id="one_way_binding">Enlace unidireccional</h4>
-				<p>Se aplica en nodos de texto y en atributos comunes (como <code>class</code>, <code>src</code>, <code>id</code>, etc.). Admite varias variables o expresiones en un mismo texto. Un valor <code>undefined</code> se escribe como texto vacío, y <code>null</code>, como <code>null</code>. En los atributos booleanos <code>disabled</code>, <code>checked</code>, <code>readonly</code>, <code>required</code> y <code>selected</code>, un valor falso (o el texto <code>'false'</code>) quita el atributo y cualquier otro lo añade. Estos atributos admiten una sola variable o expresión y ningún otro texto: si no, se emite un <code>console.warn</code> y solo se enlaza la primera variable. En <code>checked</code>, que también es un enlace bidireccional, más de una variable hace fallar la inicialización. Los demás atributos booleanos (como <code>hidden</code> u <code>open</code>) se tratan como atributos comunes: siguen presentes aunque el valor sea vacío.</p>
-<pre><code>&lt;!-- Nodos de texto con identificadores y expresiones --&gt;
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<p class="docs-callout docs-callout-warn"><b>Advertencia:</b> evaluar expresiones con <code>new Function</code> equivale a usar <code>eval</code>. Requiere que la política CSP permita <code>'unsafe-eval'</code> y nunca debe usarse con plantillas que puedan contener contenido de usuarios.</p>
+			<h2 id="templates_and_expressions">3. Plantillas y expresiones</h2>
+			<p>La librería clasifica automáticamente el texto entre delimitadores en dos categorías:</p>
+			<ul>
+				<li><b>Identificadores simples:</b> si el texto (sin los espacios de los extremos) solo contiene letras ASCII, dígitos, <code>_</code> o <code>$</code> y no empieza por un dígito (p. ej. <code>nombre</code>, <code>mi_variable</code>), se registra directamente como variable del estado y se actualiza cada vez que esta cambia. Un nombre con tildes o eñes (<code>año</code>) se trata como expresión.</li>
+				<li>
+					<p><b>Expresiones:</b> si el texto contiene operadores, espacios internos o rutas de objeto (p. ej. <code>user.name</code> o <code>a + b</code>), se trata como expresión y se le asigna una clave virtual basada en su posición dentro del texto (p. ej. <code>_e_7_18</code>). La misma expresión usa siempre la misma clave, también en nodos distintos.</p>
+					<p>Las plantillas se registran en el orden del documento, y las de los nodos añadidos más tarde, cuando se añaden: si dos expresiones distintas ocupan la misma posición, la que se registra después recibe un sufijo (p. ej. <code>_e_7_18_2</code>). El preprocesador también recibe las expresiones, con <code>meta.expr</code> en <code>true</code>.</p>
+				</li>
+			</ul>
+			<div class="docs-callout docs-callout-warn">
+				<p><b>Importante:</b> el valor de una expresión se calcula una sola vez, al registrarse, mediante <code>variables_processor</code> (sin procesador, queda vacío). No se recalcula cuando cambian las variables que usa: en <code>{{a + b}}</code> o <code>{{user.name}}</code>, modificar <code>state.a</code> o <code>state.user</code> no actualiza el texto renderizado.</p>
+				<p>Además, el procesador solo ve los valores que el estado tenga en ese momento. Para cambiar lo que muestra una expresión, asigne el nuevo valor a su clave virtual (la reciben <code>variables_processor</code> y el evento <code>createdVariable</code>) o, mejor, calcule el valor en JavaScript y use una variable simple.</p>
+			</div>
+			<h3 id="one_way_binding">Enlace unidireccional</h3>
+			<p>Se aplica en nodos de texto y en atributos comunes (como <code>class</code>, <code>src</code>, <code>id</code>, etc.). Admite varias variables o expresiones en un mismo texto.</p>
+			<p>Un valor <code>undefined</code>, o una variable eliminada del estado (<code>delete state.x</code>), se escribe como texto vacío, y cualquier otro valor, como el texto que da <code>String()</code> (<code>null</code>, como <code>null</code>) o, si es un objeto que solo define <code>valueOf()</code>, como ese valor.</p>
+			<p>Un atributo <code>style</code> con una plantilla no tiene efecto si la política CSP de la página no permite estilos en línea: en ese caso, enlace <code>class</code>. En los atributos booleanos <code>disabled</code>, <code>checked</code>, <code>readonly</code>, <code>required</code> y <code>selected</code>, un valor falso (o el texto <code>'false'</code>) quita el atributo y cualquier otro lo añade.</p>
+			<p>Estos atributos admiten una sola variable o expresión y ningún otro texto: si no, se emite un <code>console.warn</code> y solo se enlaza la primera variable. En <code>checked</code>, que también es un enlace bidireccional, más de una variable hace fallar la inicialización.</p>
+			<p>Los demás atributos booleanos (como <code>hidden</code> u <code>open</code>) se tratan como atributos comunes: siguen presentes aunque el valor sea vacío.</p>
+			<pre><code class="language-html">&lt;!-- Nodos de texto con identificadores y expresiones --&gt;
 &lt;h1&gt;Bienvenido, {{nombre}} {{apellido}}&lt;/h1&gt;
 &lt;p&gt;Operación: {{1 * 2}}&lt;/p&gt;
 &lt;p&gt;Ruta anidada: {{user.name}}&lt;/p&gt;
 
 &lt;!-- Atributos --&gt;
 &lt;div class="alerta {{tipo_alerta}}" id="{{id_registro}}"&gt;&lt;/div&gt;
-&lt;button disabled="{{bloqueado}}"&gt;Enviar&lt;/button&gt;
-</code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<h4 id="two_way_binding">Enlace bidireccional</h4>
-				<p>Lleva al estado los cambios que el usuario hace en la interfaz, mediante los eventos <code>input</code> y <code>change</code> del nodo raíz. Se aplica al atributo <code>value</code> (o <code>checked</code> en casillas y botones de opción) y al texto de los elementos <code>&lt;textarea&gt;</code>. En sentido contrario, cada cambio del estado se refleja en el control, también en un <code>&lt;textarea&gt;</code> que el usuario ya haya editado y con el valor que asigne otro listener del mismo evento (por ejemplo, para normalizarlo). Como en el evento <code>input</code> el control toma ese valor con cada pulsación, quite los espacios de los extremos (<code>trim()</code>) en el evento <code>change</code>: en <code>input</code> no se podría escribir un espacio al final de una palabra. Cuando el usuario marca un botón de opción, el navegador desmarca los demás de su grupo sin emitir ningún evento, así que las variables enlazadas al atributo <code>checked</code> de esos botones (mismo <code>name</code> y mismo formulario, dentro de la raíz) pasan a <code>false</code>. Estos enlaces solo admiten una variable: con más de una, la inicialización falla (ver <i>Fallos de inicialización</i>). En los controles que el usuario edita (los <code>&lt;input&gt;</code> de texto, número, fecha…, <code>&lt;select&gt;</code> y <code>&lt;textarea&gt;</code>), los espacios alrededor de la variable se descartan; con otro texto alrededor (<code>value="Hola {{nombre}}"</code>), el enlace es solo del estado al control, y se emite un <code>console.warn</code>: no se puede separar ese texto de lo que escribe el usuario. En los elementos cuyo <code>value</code> no escribe el usuario, como <code>&lt;input type="hidden"&gt;</code>, los botones y <code>&lt;progress&gt;</code>, el valor se escribe tal cual, con los espacios y el texto que rodeen a la variable, y sin aviso. El usuario no los cambia, pero si otro código asigna su <code>value</code> y emite un evento <code>input</code> o <code>change</code>, ese valor también pasa al estado (salvo en casillas y botones de opción, de los que solo se lee <code>checked</code>), siempre que la plantilla sea solo la variable, sin espacios ni otro texto. En ese mismo caso, si un <code>&lt;select&gt;</code> no tiene la opción del estado (porque sus opciones se añaden más tarde, se sustituyen o tienen una plantilla como valor), esta se elige en cuanto aparece, salvo que la página haya elegido entretanto otra que no sea la primera activada (la que muestra el navegador por su cuenta, aunque en la misma tarea se añadan otras delante) ni esté desactivada; en un <code>&lt;select multiple&gt;</code> solo se lee y se escribe la primera opción elegida. Al restablecer un formulario (<code>&lt;button type="reset"&gt;</code>, <code>form.reset()</code>), el navegador no emite <code>input</code> ni <code>change</code>, así que el estado conserva sus valores aunque los controles muestren otros. Para que tome los que muestran, emita un evento <code>change</code> en cada control cuando el navegador ya los haya restablecido, es decir, en un listener del evento <code>reset</code> y dentro de un <code>setTimeout()</code>.</p>
-<pre><code>&lt;!-- Input de texto --&gt;
+&lt;button disabled="{{bloqueado}}"&gt;Enviar&lt;/button&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h3 id="two_way_binding">Enlace bidireccional</h3>
+			<p>Lleva al estado los cambios que el usuario hace en la interfaz, mediante los eventos <code>input</code> y <code>change</code> del nodo raíz. Se aplica al atributo <code>value</code> (o <code>checked</code> en casillas y botones de opción) y al texto de los elementos <code>&lt;textarea&gt;</code>.</p>
+			<p>En sentido contrario, cada cambio del estado se refleja en el control, también en un <code>&lt;textarea&gt;</code> que el usuario ya haya editado y con el valor que asigne otro listener del mismo evento (por ejemplo, para normalizarlo); si el control tiene el foco, el cursor conserva su sitio en el texto (al volver a colocarlo, algunos navegadores emiten un evento <code>select</code>).</p>
+			<p>El estado toma lo que el usuario ha escrito cuando el evento llega a la raíz: un listener del propio control se ejecuta antes, y todavía lee en el estado el valor anterior.</p>
+			<p>Como en el evento <code>input</code> el control toma ese valor con cada pulsación, quite los espacios de los extremos (<code>trim()</code>) en el evento <code>change</code>: en <code>input</code> no se podría escribir un espacio al final de una palabra.</p>
+			<p>Cuando el usuario o el estado marcan un botón de opción, el navegador desmarca los demás de su grupo sin emitir ningún evento, así que las variables enlazadas al atributo <code>checked</code> de esos botones (mismo <code>name</code> y mismo formulario, dentro de la raíz) pasan a <code>false</code>.</p>
+			<p>En un <code>&lt;input type="range"&gt;</code>, cuyo valor ajusta el navegador a sus límites, el del estado se vuelve a escribir al cambiar <code>min</code>, <code>max</code> o <code>step</code>, y en un <code>&lt;input type="file"&gt;</code>, que una página solo puede vaciar, no se escribe ningún valor del estado distinto de <code>''</code>.</p>
+			<p>Estos enlaces solo admiten una variable: con más de una, la inicialización falla (ver <i>Fallos de inicialización</i>).</p>
+			<p>En los controles que el usuario edita (los <code>&lt;input&gt;</code> de texto, número, fecha…, <code>&lt;select&gt;</code> y <code>&lt;textarea&gt;</code>), los espacios alrededor de la variable se descartan; con otro texto alrededor (<code>value="Hola {{nombre}}"</code>), el enlace es solo del estado al control, y se emite un <code>console.warn</code>: no se puede separar ese texto de lo que escribe el usuario.</p>
+			<p>En los elementos cuyo <code>value</code> no escribe el usuario, como <code>&lt;input type="hidden"&gt;</code>, los botones y <code>&lt;progress&gt;</code>, el valor se escribe tal cual, con los espacios y el texto que rodeen a la variable, y sin aviso.</p>
+			<p>El usuario no los cambia, pero si otro código asigna su <code>value</code> y emite un evento <code>input</code> o <code>change</code>, ese valor también pasa al estado (salvo en casillas y botones de opción, de los que solo se lee <code>checked</code>), siempre que la plantilla sea solo la variable, sin espacios ni otro texto.</p>
+			<p>En ese mismo caso, si un <code>&lt;select&gt;</code> no tiene la opción del estado (porque sus opciones se añaden más tarde, se sustituyen o tienen una plantilla como valor), esta se elige en cuanto aparece, salvo que la página haya elegido entretanto otra que no sea la primera activada (la que muestra el navegador por su cuenta, aunque en la misma tarea se añadan otras delante) ni esté desactivada; en un <code>&lt;select multiple&gt;</code> solo se lee y se escribe la primera opción elegida.</p>
+			<p>Al restablecer un formulario (<code>&lt;button type="reset"&gt;</code>, <code>form.reset()</code>), el navegador no emite <code>input</code> ni <code>change</code>, así que el estado conserva sus valores aunque los controles muestren otros.</p>
+			<p>Para que tome los que muestran, emita un evento <code>change</code> en cada control cuando el navegador ya los haya restablecido, es decir, en un listener del evento <code>reset</code> y dentro de un <code>setTimeout()</code>.</p>
+			<p>Lo mismo ocurre cuando el usuario vuelve atrás a una página que el navegador tiene que cargar de nuevo, y este restaura lo que mostraban sus controles: emita los eventos <code>change</code> en un listener del evento <code>pageshow</code> de <code>window</code>, o ponga <code>autocomplete="off"</code> en el formulario para que no se restauren.</p>
+			<pre><code class="language-html">&lt;!-- Input de texto --&gt;
 &lt;input type="text" value="{{miVariable}}"&gt;
 
 &lt;!-- Control booleano --&gt;
 &lt;input type="checkbox" checked="{{activo}}"&gt;
 
 &lt;!-- Textarea --&gt;
-&lt;textarea&gt;{{miVariable}}&lt;/textarea&gt;
-</code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<h3 id="lifecycle">4. Ciclo de vida</h3>
-				<p>El estado expone métodos para activar, pausar o apagar la instancia.</p>
-				<ul>
-					<li><code>state.on()</code>: compila las plantillas del nodo raíz, renderiza todas las variables y activa los listeners <code>input</code>/<code>change</code> y el <code>MutationObserver</code>. Se ejecuta automáticamente al crear la instancia; puede llamarse de nuevo después de <code>stop()</code> para reanudar. Si en una de esas llamadas posteriores falla la escritura de algún nodo, la instancia se activa igualmente y el error se lanza al final.</li>
-					<li><code>state.stop()</code>: retira los listeners <code>input</code>/<code>change</code>, desconecta el <code>MutationObserver</code> y descarta las actualizaciones pendientes, sin perder los registros ni los datos del estado. Las asignaciones posteriores al estado siguen actualizando los nodos ya registrados.</li>
-					<li><code>state.off()</code>: llama a <code>stop()</code> y después elimina los registros de nodos y variables. Los valores del estado se conservan. Las plantillas ya renderizadas no conservan sus delimitadores, y un valor del estado que los contenga no se toma por una plantilla: <code>state.on()</code> no recupera esos enlaces.</li>
-				</ul>
-				<h3 id="lifecycle_events">5. Eventos del ciclo de vida</h3>
-				<p>Permite suscribir callbacks a eventos del ciclo de vida de las variables y de la instancia mediante <code>state.event()</code>. Cada evento admite un único callback: registrar otro reemplaza el anterior. Si un callback lanza un error, se relanza con el nombre del evento en el mensaje.</p>
-				<p><b>Sintaxis:</b></p>
-<pre><code>state.event('createdVariable', function(name){
+&lt;textarea&gt;{{miVariable}}&lt;/textarea&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h2 id="lifecycle">4. Ciclo de vida</h2>
+			<p>El estado expone métodos para activar, pausar o apagar la instancia.</p>
+			<ul class="docs-api">
+				<li id="lifecycle_state_on">
+					<p class="docs-term"><code>state.on()</code></p>
+					<p>Compila las plantillas del nodo raíz, renderiza todas las variables y activa los listeners <code>input</code>/<code>change</code> y el <code>MutationObserver</code>. Se ejecuta automáticamente al crear la instancia; puede llamarse de nuevo después de <code>stop()</code> para reanudar.</p>
+					<p>Un atributo que ya tiene su valor no se vuelve a escribir (un <code>&lt;iframe&gt;</code> no carga otra vez su <code>src</code>), y una plantilla que otro código haya escrito entretanto en un nodo enlazado reemplaza a la anterior. Si en una de esas llamadas posteriores falla la escritura de algún nodo, la instancia se activa igualmente y el error se lanza al final.</p>
+				</li>
+				<li id="lifecycle_state_stop">
+					<p class="docs-term"><code>state.stop()</code></p>
+					<p>Retira los listeners <code>input</code>/<code>change</code>, desconecta el <code>MutationObserver</code> y descarta las actualizaciones pendientes, sin perder los registros ni los datos del estado. Las asignaciones posteriores al estado siguen actualizando los nodos ya registrados.</p>
+				</li>
+				<li id="lifecycle_state_off">
+					<p class="docs-term"><code>state.off()</code></p>
+					<p>Llama a <code>stop()</code> y después elimina los registros de nodos y variables. Los valores del estado se conservan. Las plantillas ya renderizadas no conservan sus delimitadores, y un valor del estado que los contenga no se toma por una plantilla: <code>state.on()</code> no recupera esos enlaces.</p>
+				</li>
+			</ul>
+			<h2 id="lifecycle_events">5. Eventos del ciclo de vida</h2>
+			<p>Permite suscribir callbacks a eventos del ciclo de vida de las variables y de la instancia mediante <code>state.event()</code>. Cada evento admite un único callback: registrar otro reemplaza el anterior. Si un callback lanza un error, se relanza con el nombre del evento en el mensaje.</p>
+			<p class="docs-label">Sintaxis</p>
+			<pre><code class="language-javascript">state.event('createdVariable', function(name){
 	console.log('Variable registrada:', name);
-});</code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<p><b>Eventos admitidos:</b></p>
-				<ul>
-					<li><code>createdVariable</code>: se dispara cuando aparece en el DOM una variable que aún no existe en el estado. Recibe el nombre de la variable (<code>String</code>; en las expresiones, su clave virtual).</li>
-					<li><code>deletedVariable</code>: se dispara cuando una variable pierde todas sus vinculaciones con nodos del DOM. Recibe el nombre de la variable (<code>String</code>); su valor se conserva en el estado.</li>
-					<li><code>beforeMutateVariable</code>: se dispara antes de actualizar un nodo del DOM. Recibe la variable (<code>String</code>), el valor que se va a escribir (el texto completo resultante del nodo o atributo; en los atributos booleanos, <code>true</code> o <code>false</code>), el elemento contenedor (<code>Element</code>), el nodo que cambia (texto o atributo) y el nombre del atributo (<code>'textContent'</code> en los nodos de texto).</li>
-					<li><code>afterMutateVariable</code>: se dispara tras actualizar el nodo. Recibe los mismos argumentos que <code>beforeMutateVariable</code>. Si en una misma actualización cambian varias variables de un nodo, este se escribe una sola vez, con todos los valores nuevos, y estos dos eventos se disparan una vez por cada una de esas variables.</li>
-					<li><code>reactiveOn</code>: se dispara al llamar a <code>state.on()</code>. No se dispara en el arranque inicial, porque en ese momento aún no hay callbacks registrados.</li>
-					<li><code>reactiveStop</code>: se dispara al llamar a <code>state.stop()</code>, y también a <code>state.off()</code>.</li>
-					<li><code>reactiveOff</code>: se dispara al llamar a <code>state.off()</code>, después de <code>reactiveStop</code>.</li>
-				</ul>
-				<h3 id="sanitization">6. Sanitización</h3>
-				<p>Cada vez que se renderiza un atributo interpolado (excepto los booleanos), el texto resultante pasa por <code>_reactive.sanitize(value, ctx)</code> antes de escribirse, donde <code>ctx</code> es <code>{ type: 'attribute', name, element, variable }</code>. La función retorna el valor que finalmente se escribe (también el que reciben los eventos <code>beforeMutateVariable</code>/<code>afterMutateVariable</code>). Los nodos de texto no pasan por ella. Se llama una vez por atributo en cada actualización, aunque hayan cambiado varias de sus variables; <code>ctx.variable</code> es entonces solo una de ellas. También puede llamarse con el valor de un <code>&lt;select&gt;</code> cuando cambian sus opciones.</p>
-				<p><b>Qué se filtra por defecto:</b></p>
-				<ul>
-					<li>En atributos de URL (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>xlink:href</code>, <code>poster</code>, <code>cite</code>, <code>background</code> y <code>data</code> en <code>&lt;object&gt;</code>), los esquemas <code>javascript:</code> y <code>vbscript:</code> se neutralizan: se escribe <code>''</code> y se emite un <code>console.warn</code>. Lo mismo se hace en las animaciones SVG (<code>&lt;animate&gt;</code>, <code>&lt;set&gt;</code>…) que cambian un atributo de URL, con sus atributos <code>values</code>, <code>to</code>, <code>from</code> y <code>by</code>, y con un <code>attributeName</code> interpolado que nombre un atributo de URL.</li>
-					<li><code>data:</code> solo se permite en <code>src</code> y <code>poster</code>, y únicamente para <code>data:image/</code>, <code>data:video/</code> o <code>data:audio/</code>; en otro caso se neutraliza igual. En <code>&lt;iframe&gt;</code>, <code>&lt;frame&gt;</code>, <code>&lt;embed&gt;</code> y <code>&lt;object&gt;</code> no se permite ninguna URL <code>data:</code>, ni siquiera de imagen: estos elementos la cargan como un documento completo, donde una imagen SVG ejecuta sus scripts.</li>
-					<li>Para comparar el esquema (sin modificar el valor que se escribe), se eliminan espacios y caracteres de control y se pasa a minúsculas, ya que los navegadores aceptan variantes como <code>java\tscript:</code>.</li>
-					<li>Se bloquea cualquier atributo interpolado cuyo nombre empiece por <code>on</code> (sin distinguir mayúsculas), sea o no un manejador de eventos, como <code>onclick="{{accion}}"</code>: se escribe <code>''</code> y se emite un <code>console.warn</code>. Solo se exceptúan los atributos que coinciden con una propiedad booleana del elemento (los elementos nativos no tienen ninguna que empiece por <code>on</code>; puede darse en elementos personalizados).</li>
-				</ul>
-				<p><b>Qué no se filtra, y por qué:</b> el texto (<code>textContent</code>, ya es seguro), <code>value</code> y <code>checked</code> (enlace bidireccional: alterarlos desincronizaría el estado), los atributos booleanos, <code>class</code>, <code>id</code>, <code>style</code>, <code>data-*</code> y <code>aria-*</code>, porque no ejecutan código. Los <i>sinks</i> HTML (<code>srcdoc</code>) pasan sin cambios: filtrar HTML de forma fiable requiere un parser completo, por lo que se delega en una librería especializada.</p>
-				<p class="docs-callout docs-callout-warn"><b>Valores con delimitadores:</b> el texto que la librería escribe desde el estado nunca se compila como plantilla, aunque contenga los delimitadores (por ejemplo, un comentario de un usuario con <code>{{x}}</code>): ni al volver a insertar su nodo, ni cuando otro código modifica ese atributo, ni tras <code>state.off()</code> y <code>state.on()</code>, ni al crear otra instancia. Ese nodo de texto o atributo no vuelve a compilarse mientras el último valor que se escribió en él desde el estado contenga los delimitadores. Cuando ese texto está en otro nodo, la librería no puede saber de dónde viene: un clon del nodo (<code>cloneNode()</code>), un valor del estado que la aplicación escribe por su cuenta dentro de la raíz (<code>otro.textContent = state.mensaje</code>) o un nodo que otro script o el navegador parten (por ejemplo, cuando el usuario pulsa Intro en una zona <code>contenteditable</code>). Ahí, una variable (<code>{{x}}</code>) se compila como en cualquier nodo nuevo. Una expresión, en cambio, no se compila si está en el último valor con delimitadores que ha tenido una variable o que ha mostrado una plantilla, en esta instancia o en otra cuya raíz contenga el nodo: <code>variables_processor</code> no la recibe, el texto queda como está y se emite un <code>console.warn</code>. Lo mismo ocurre con una plantilla nueva de la página que tenga exactamente esa expresión, salvo que la página ya la usara. Es una ayuda, no una garantía: no se reconocen los textos que están dentro de un objeto del estado, los de valores anteriores ni los que cambian al copiarlos (al traducir la página, por ejemplo). Si el estado guarda contenido de usuarios, no lo copie dentro de la raíz sin quitarle antes los delimitadores, y no use un <code>variables_processor</code> que evalúe código.</p>
-				<p><b>Reemplazar o extender:</b> asigne su propia función a <code>_reactive.sanitize</code> (afecta a todas las instancias que no definan <code>sanitizer</code>), o use la opción <code>sanitizer</code> por instancia. Para conservar las reglas por defecto, guarde la original y llámela desde la nueva.</p>
-				<p>HTML:</p>
-<pre><code>&lt;div id="app"&gt;
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<p class="docs-label">Eventos admitidos</p>
+			<ul class="docs-api">
+				<li id="lifecycle_events_createdvariable">
+					<p class="docs-term"><code>createdVariable</code></p>
+					<p>Se dispara cuando aparece en el DOM una variable que aún no existe en el estado. Recibe el nombre de la variable (<code>String</code>; en las expresiones, su clave virtual).</p>
+				</li>
+				<li id="lifecycle_events_deletedvariable">
+					<p class="docs-term"><code>deletedVariable</code></p>
+					<p>Se dispara cuando una variable pierde todas sus vinculaciones con nodos del DOM. Recibe el nombre de la variable (<code>String</code>); su valor se conserva en el estado. No se dispara con una variable que ya se haya quitado del estado con <code>delete</code>.</p>
+				</li>
+				<li id="lifecycle_events_beforemutatevariable">
+					<p class="docs-term"><code>beforeMutateVariable</code></p>
+					<p>Se dispara antes de actualizar un nodo del DOM. Recibe la variable (<code>String</code>), el valor que se va a escribir (el texto completo resultante del nodo o atributo; en los atributos booleanos, <code>true</code> o <code>false</code>), el elemento contenedor (<code>Element</code>), el nodo que cambia (texto o atributo) y el nombre del atributo (<code>'textContent'</code> en los nodos de texto).</p>
+				</li>
+				<li id="lifecycle_events_aftermutatevariable">
+					<p class="docs-term"><code>afterMutateVariable</code></p>
+					<p>Se dispara tras actualizar el nodo. Recibe los mismos argumentos que <code>beforeMutateVariable</code>. Si en una misma actualización cambian varias variables de un nodo, este se escribe una sola vez, con todos los valores nuevos, y estos dos eventos se disparan una vez por cada una de esas variables.</p>
+				</li>
+				<li id="lifecycle_events_reactiveon">
+					<p class="docs-term"><code>reactiveOn</code></p>
+					<p>Se dispara al llamar a <code>state.on()</code>. No se dispara en el arranque inicial, porque en ese momento aún no hay callbacks registrados.</p>
+				</li>
+				<li id="lifecycle_events_reactivestop">
+					<p class="docs-term"><code>reactiveStop</code></p>
+					<p>Se dispara al llamar a <code>state.stop()</code>, y también a <code>state.off()</code>.</p>
+				</li>
+				<li id="lifecycle_events_reactiveoff">
+					<p class="docs-term"><code>reactiveOff</code></p>
+					<p>Se dispara al llamar a <code>state.off()</code>, después de <code>reactiveStop</code>.</p>
+				</li>
+			</ul>
+			<h2 id="sanitization">6. Sanitización</h2>
+			<p>Cada vez que se renderiza un atributo interpolado (excepto los booleanos), el texto resultante pasa por <code>_reactive.sanitize(value, ctx)</code> antes de escribirse, donde <code>ctx</code> es <code>{ type: 'attribute', name, element, variable }</code>.</p>
+			<p>La función retorna el valor que finalmente se escribe (también el que reciben los eventos <code>beforeMutateVariable</code>/<code>afterMutateVariable</code>). Los nodos de texto no pasan por ella. Se llama una vez por atributo en cada actualización, aunque hayan cambiado varias de sus variables; <code>ctx.variable</code> es entonces solo una de ellas.</p>
+			<p>También puede llamarse con el valor de un <code>&lt;select&gt;</code> cuando cambian sus opciones.</p>
+			<h3 id="what_is_filtered_by_default">Qué se filtra por defecto</h3>
+			<ul>
+				<li>En atributos de URL (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>xlink:href</code>, <code>poster</code>, <code>cite</code>, <code>background</code> y <code>data</code> en <code>&lt;object&gt;</code>), los esquemas <code>javascript:</code> y <code>vbscript:</code> se neutralizan: se escribe <code>''</code> y se emite un <code>console.warn</code>. Lo mismo se hace en las animaciones SVG (<code>&lt;animate&gt;</code>, <code>&lt;set&gt;</code>…) que cambian un atributo de URL, con sus atributos <code>values</code>, <code>to</code>, <code>from</code> y <code>by</code>, y con un <code>attributeName</code> interpolado que nombre un atributo de URL.</li>
+				<li><code>data:</code> solo se permite en <code>src</code> y <code>poster</code>, y únicamente para <code>data:image/</code>, <code>data:video/</code> o <code>data:audio/</code>; en otro caso se neutraliza igual. En <code>&lt;iframe&gt;</code>, <code>&lt;frame&gt;</code>, <code>&lt;embed&gt;</code> y <code>&lt;object&gt;</code> no se permite ninguna URL <code>data:</code>, ni siquiera de imagen: estos elementos la cargan como un documento completo, donde una imagen SVG ejecuta sus scripts.</li>
+				<li>Para comparar el esquema (sin modificar el valor que se escribe), se eliminan espacios y caracteres de control y se pasa a minúsculas, ya que los navegadores aceptan variantes como <code>java\tscript:</code>.</li>
+				<li>Se bloquea cualquier atributo interpolado cuyo nombre empiece por <code>on</code> (sin distinguir mayúsculas), sea o no un manejador de eventos, como <code>onclick="{{accion}}"</code>: se escribe <code>''</code> y se emite un <code>console.warn</code>. Solo se exceptúan los atributos que coinciden con una propiedad booleana del elemento (los elementos nativos no tienen ninguna que empiece por <code>on</code>; puede darse en elementos personalizados).</li>
+			</ul>
+			<p><b>Qué no se filtra, y por qué:</b> el texto (<code>textContent</code>, ya es seguro), <code>value</code> y <code>checked</code> (enlace bidireccional: alterarlos desincronizaría el estado), los atributos booleanos, <code>class</code>, <code>id</code>, <code>style</code>, <code>data-*</code> y <code>aria-*</code>, porque no ejecutan código.</p>
+			<p>Los <i>sinks</i> HTML (<code>srcdoc</code>) pasan sin cambios: filtrar HTML de forma fiable requiere un parser completo, por lo que se delega en una librería especializada.</p>
+			<p>Si la página exige <i>Trusted Types</i> (<code>require-trusted-types-for 'script'</code>), un <code>srcdoc</code> interpolado necesita una política con el nombre <code>default</code>: sin ella, el navegador rechaza la escritura y la instancia no se crea.</p>
+			<div class="docs-callout docs-callout-warn">
+				<p><b>Valores con delimitadores:</b> el texto que la librería escribe desde el estado nunca se compila como plantilla, aunque contenga los delimitadores (por ejemplo, un comentario de un usuario con <code>{{x}}</code>): ni al volver a insertar su nodo, ni cuando otro código modifica ese atributo, ni tras <code>state.off()</code> y <code>state.on()</code>, ni al crear otra instancia.</p>
+				<p>Ese nodo de texto o atributo no vuelve a compilarse mientras el último valor que se escribió en él desde el estado contenga los delimitadores.</p>
+				<p>Cuando ese texto está en otro nodo, la librería no puede saber de dónde viene: un clon del nodo (<code>cloneNode()</code>), un valor del estado que la aplicación escribe por su cuenta dentro de la raíz (<code>otro.textContent = state.mensaje</code>) o un nodo que otro script o el navegador parten (por ejemplo, cuando el usuario pulsa Intro en una zona <code>contenteditable</code>).</p>
+				<p>Ahí, una variable (<code>{{x}}</code>) se compila como en cualquier nodo nuevo. Una expresión, en cambio, no se compila si está en el último valor con delimitadores que ha tenido una variable o que ha mostrado una plantilla, en esta instancia o en otra cuya raíz contenga el nodo: <code>variables_processor</code> no la recibe, el texto queda como está y se emite un <code>console.warn</code>.</p>
+				<p>Lo mismo ocurre con una plantilla nueva de la página que tenga exactamente esa expresión, salvo que la página ya la usara. Es una ayuda, no una garantía: no se reconocen los textos que están dentro de un objeto del estado, los de valores anteriores ni los que cambian al copiarlos (al traducir la página, por ejemplo).</p>
+				<p>Si el estado guarda contenido de usuarios, no lo copie dentro de la raíz sin quitarle antes los delimitadores, y no use un <code>variables_processor</code> que evalúe código.</p>
+			</div>
+			<p><b>Reemplazar o extender:</b> asigne su propia función a <code>_reactive.sanitize</code> (afecta a todas las instancias que no definan <code>sanitizer</code>), o use la opción <code>sanitizer</code> por instancia. Para conservar las reglas por defecto, guarde la original y llámela desde la nueva.</p>
+			<p>HTML:</p>
+			<pre><code class="language-html">&lt;div id="app"&gt;
 	&lt;a href="{{enlace}}"&gt;Enlace&lt;/a&gt;
 	&lt;iframe srcdoc="{{contenido}}"&gt;&lt;/iframe&gt;
 &lt;/div&gt;
-&lt;div id="panel"&gt;&lt;a href="{{destino}}"&gt;Contenido de confianza&lt;/a&gt;&lt;/div&gt;
-</code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<p>JavaScript:</p>
-<pre><code>// Conectar DOMPurify para los sinks HTML, manteniendo las reglas por defecto
+&lt;div id="panel"&gt;&lt;a href="{{destino}}"&gt;Contenido de confianza&lt;/a&gt;&lt;/div&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<p>JavaScript:</p>
+			<pre><code class="language-javascript">// Conectar DOMPurify para los sinks HTML, manteniendo las reglas por defecto
 var sanitizeDefault = _reactive.sanitize;
 
 _reactive.sanitize = function(value, ctx){
@@ -234,23 +352,68 @@ var state = _reactive(document.getElementById('app')).state();
 state.enlace = 'java\tscript:alert(1)'; // Escribe '' y avisa en consola
 
 // Desactivar la sanitización en una instancia concreta (#panel está fuera de #app)
-var confiable = _reactive(document.getElementById('panel'), { sanitizer: false });
-</code><button aria-live="polite" class="copy">Copiar</button></pre>
-				<h3 id="technical_details">7. Características técnicas</h3>
-				<div class="features">
-				<p><strong>Actualización asíncrona por microtareas:</strong> las asignaciones al estado no actualizan el DOM de inmediato. Se agrupan y se aplican juntas en una microtarea (<code>Promise.resolve().then</code>), así que tras <code>state.x = 1</code> el DOM todavía no ha cambiado. Para leer el DOM actualizado, espere una microtarea (por ejemplo, <code>await Promise.resolve()</code> dentro de una función <code>async</code>). Asignar el mismo valor que ya tenía no genera actualización. Si la escritura de un nodo falla (por ejemplo, porque el sanitizador o un callback de evento lanza un error), los demás nodos se actualizan igualmente y el error aparece en la consola como no capturado.</p>
-				<p><strong>Compilación inicial síncrona:</strong> al crear la instancia (o al llamar a <code>state.on()</code>), las plantillas se compilan y se renderizan en el mismo paso.</p>
-				<p><strong>MutationObserver:</strong> detecta nodos y atributos añadidos, eliminados o modificados dentro del nodo raíz, registra las plantillas nuevas y retira del registro los nodos eliminados. Los nodos añadidos después del arranque se registran, pero no se renderizan hasta el siguiente cambio de alguna de sus variables: hasta entonces muestran la plantilla. Una variable nueva empieza siendo un texto vacío, así que asignarle <code>''</code> no es un cambio. Un nodo que se mueve dentro de la raíz (se retira y se vuelve a insertar en el mismo código síncrono, como hacen <code>appendChild()</code> e <code>insertBefore()</code> con un nodo que ya está en el DOM) conserva sus enlaces. Un nodo que se retira y se vuelve a insertar más tarde (por ejemplo, después de un <code>await</code>) los pierde: sus plantillas ya están renderizadas y ya no contienen los delimitadores. Antes de actualizar un nodo se comprueba si sigue conectado (<code>.isConnected</code>); los nodos desconectados se retiran del registro en lugar de actualizarse.</p>
-				<p><strong>Cambios de otro código:</strong> si otro código cambia un atributo enlazado (por ejemplo, con <code>classList.add()</code>), el enlace se conserva y el siguiente cambio de la variable vuelve a escribir el atributo entero, sin lo añadido. El enlace termina si el atributo se quita (salvo en los booleanos, que se quitan al valer <code>false</code>), si lo escribe otra instancia (en raíces anidadas) o si recibe otra plantilla (los delimitadores que llegaron con un valor del estado no cuentan como tal: ver <a href="#sanitization">Sanitización</a>). En un nodo de texto, el enlace termina si otro código cambia su texto.</p>
-				<p><strong>Memoria:</strong> usa <code>WeakMap</code> para asociar plantillas y registros a los nodos, de modo que los nodos retirados del registro pueden liberarse.</p>
-				</div>
-			</div>
+var confiable = _reactive(document.getElementById('panel'), { sanitizer: false });</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<h2 id="technical_details">7. Características técnicas</h2>
+			<p><strong>Actualización asíncrona por microtareas:</strong> las asignaciones al estado no actualizan el DOM de inmediato. Se agrupan y se aplican juntas en una microtarea (<code>Promise.resolve().then</code>), así que tras <code>state.x = 1</code> el DOM todavía no ha cambiado.</p>
+			<p>Para leer el DOM actualizado, espere una microtarea (por ejemplo, <code>await Promise.resolve()</code> dentro de una función <code>async</code>). Asignar el mismo valor que ya tenía (también <code>NaN</code>) no genera actualización.</p>
+			<p>Si la escritura de un nodo falla (por ejemplo, porque el sanitizador o un callback de evento lanza un error), los demás nodos se actualizan igualmente y el error aparece en la consola como no capturado.</p>
+			<p><strong>Compilación inicial síncrona:</strong> al crear la instancia (o al llamar a <code>state.on()</code>), las plantillas se compilan y se renderizan en el mismo paso.</p>
+			<p><strong>MutationObserver:</strong> detecta nodos y atributos añadidos, eliminados o modificados dentro del nodo raíz, registra las plantillas nuevas y retira del registro los nodos eliminados. Los nodos añadidos después del arranque se registran, pero no se renderizan hasta el siguiente cambio de alguna de sus variables: hasta entonces muestran la plantilla.</p>
+			<p>Una variable nueva empieza siendo un texto vacío, así que asignarle <code>''</code> no es un cambio. Un nodo que se mueve dentro de la raíz (se retira y se vuelve a insertar en el mismo código síncrono, como hacen <code>appendChild()</code> e <code>insertBefore()</code> con un nodo que ya está en el DOM) conserva sus enlaces.</p>
+			<p>Un nodo que se retira y se vuelve a insertar más tarde (por ejemplo, después de un <code>await</code>) los pierde: sus plantillas ya están renderizadas y ya no contienen los delimitadores. Antes de actualizar un nodo se comprueba si sigue conectado (<code>.isConnected</code>); los nodos desconectados se retiran del registro en lugar de actualizarse.</p>
+			<p><strong>Cambios de otro código:</strong> si otro código cambia un atributo enlazado (por ejemplo, con <code>classList.add()</code>), el enlace se conserva y el siguiente cambio de la variable vuelve a escribir el atributo entero, sin lo añadido.</p>
+			<p>El enlace termina si el atributo se quita (salvo en los booleanos, que se quitan al valer <code>false</code>), si lo escribe otra instancia (en raíces anidadas) o si recibe otra plantilla (los delimitadores que llegaron con un valor del estado no cuentan como tal: ver <a href="#sanitization">Sanitización</a>). En un nodo de texto, el enlace termina si otro código cambia su texto.</p>
+			<p><strong>Memoria:</strong> usa <code>WeakMap</code> para asociar plantillas y registros a los nodos, de modo que los nodos retirados del registro pueden liberarse.</p>
 		</section>
 	</main>
-
-	<footer class="center-y padding docs-footer">
-		<p>&copy; 2026 <a href="https://okzgn.com">OKZGN</a></p>
+</div>
+	<footer class="site-footer">
+		<div class="site-footer-inner">
+			<nav aria-label="Mapa del sitio">
+				<div>
+					<h2>Documentación</h2>
+					<ul>
+					<li><a href="../../guide/">Guía</a></li>
+					<li><a href="../../#import">Importación</a></li>
+					<li><a href="../../examples/auth-multiuser-interface/">Autenticación</a></li>
+					<li><a href="../../examples/pos-services-and-products/">Punto de venta</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Extensiones</h2>
+					<ul>
+					<li><a href="../../extensions/dom/">DOM</a></li>
+					<li><a href="../../extensions/events/">Events</a></li>
+					<li><a href="../../extensions/reactive/">Reactive</a></li>
+					<li><a href="../../extensions/components/">Components</a></li>
+					<li><a href="../../extensions/handlers/">Handlers</a></li>
+					<li><a href="../../extensions/routing/">Routing</a></li>
+					<li><a href="../../extensions/http/">HTTP</a></li>
+					<li><a href="../../extensions/sqlite.frontend/">SQLite Frontend</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Proyecto</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/estructura" target="_blank" rel="noopener noreferrer">Repositorio del núcleo</a></li>
+					<li><a href="https://github.com/estructura-js/estructura-js.github.io" target="_blank" rel="noopener noreferrer">Repositorio del sitio</a></li>
+					<li><a href="https://npmjs.com/estructura-js" target="_blank" rel="noopener noreferrer">Paquete npm</a></li>
+					<li><a href="https://github.com/okzgn/estructura/blob/main/README.es.md#notas-sobre-versiones-anteriores-y-actual" target="_blank" rel="noopener noreferrer">Notas de versión</a></li>
+					<li><a href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/" target="_blank" rel="noopener noreferrer">Justificación (artículo)</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Prototipos originales</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/emerald-prototype-2024-js" target="_blank" rel="noopener noreferrer">Emerald (2016–2024)</a></li>
+					<li><a href="https://okzgn.github.io/emerald-prototype-2024-js/" target="_blank" rel="noopener noreferrer">Emerald: sitio web</a></li>
+					<li><a href="https://github.com/okzgn/componentes-prototype-2025-js" target="_blank" rel="noopener noreferrer">Componentes (2025)</a></li>
+					</ul>
+				</div>
+			</nav>
+			<p class="site-footer-legal">&copy; 2026 <a href="https://okzgn.com">OKZGN</a>. Núcleo: licencia MIT. Extensiones: licencia AGPL v3 o comercial.</p>
+		</div>
 	</footer>
-</div></div>
+</div>
 </body>
 </html>

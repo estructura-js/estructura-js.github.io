@@ -1,93 +1,94 @@
-/* shared/docs.components.css — reusable components: content, headings, lists, code, navigation, buttons, callouts, and home page. */
-/* ---------- Content: continuous flow on the paper, without cards ---------- */
-.docs-main > section { margin-block: 0; }
-.docs-main > section + section {
-  padding-top: var(--docs-space-5);
-  border-top: 1px solid var(--docs-line);
-}
-.docs-main section > :is(div, p) { padding: 0; }
+/* shared/docs.components.css — reusable components of the text: headings, lists, code, buttons, tabs, callouts, demo. */
+
+/* ---------- Rhythm of the content ---------- */
+.docs-main > section { margin-top: 3.5rem; }
 .docs-main section > * + * { margin-top: var(--docs-space-3); }
+.docs-main section > h2 { margin-top: 4.5rem; }
+.docs-main section > h2:first-child { margin-top: 0; }
+.docs-main section > h3 { margin-top: 2.5rem; }
+.docs-main section > :is(h2, h3) + :is(p, ul, div, pre) { margin-top: var(--docs-space-2); }
+.docs-main section > h2 + h3 { margin-top: var(--docs-space-4); }
+.docs-main li > * + * { margin-top: var(--docs-space-2); }
 
 /* ---------- Headings ---------- */
-/* Page title (extensions): small label above + large name */
-.title {
-  display: flex; flex-direction: column; gap: var(--docs-space-2);
-  font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3rem);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  color: var(--docs-ink);
-}
-.title::before {
-  content: 'Extension';
-  color: var(--docs-accent);
-  font-size: var(--docs-font-xs);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-/* Generated labels follow the page language (<html lang>) */
-.title:lang(es)::before { content: 'Extensión'; }
+.title { font-size: clamp(2.1rem, 1.6rem + 2vw, 2.75rem); line-height: 1.1; letter-spacing: -0.03em; }
+main h2 { font-size: 1.6rem; letter-spacing: -0.02em; }
+main h3 { font-size: 1.15rem; letter-spacing: -0.01em; }
+main :is(h2, h3) code { padding: 0; background: none; font-size: 0.92em; }
 
-main h2:not(.title) {
-  color: var(--docs-ink);
-  font-size: 1.55rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+/* "#" anchor of each heading and of each API row: visible on hover or with keyboard focus */
+.docs-anchor { margin-left: 0.4em; color: var(--docs-accent); font-weight: 400; opacity: 0; }
+:is(h2, h3, .docs-term):hover > .docs-anchor, .docs-anchor:focus-visible { opacity: 0.85; }
+.docs-anchor:hover { opacity: 1; }
+
+/* ---------- Head of a page: what it is, in one screen ---------- */
+.docs-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--docs-space-2) 0.75rem; }
+.docs-lead { margin-top: var(--docs-space-3); font-size: 1.15rem; line-height: 1.55; color: var(--docs-muted); }
+.docs-lead code { color: var(--docs-ink); }
+.docs-facts {
+  display: flex; flex-wrap: wrap; gap: var(--docs-space-1) var(--docs-space-4);
+  margin-top: var(--docs-space-3);
+  color: var(--docs-muted); font-size: var(--docs-font-s);
+}
+.docs-facts b { font-weight: 400; }
+.docs-facts a { font-weight: 700; }
+.docs-badge {
+  display: inline-flex; align-items: center;
+  padding: 0.05rem 0.5rem; border-radius: var(--docs-radius-pill);
+  background: var(--docs-accent-soft); color: var(--docs-accent-ink);
+  font-size: var(--docs-font-xs); font-weight: 700;
 }
 
-/* h3 = numbered section, h4 = subsection or API signature */
-h3 { color: var(--docs-ink); font-size: 1.22rem; font-weight: 700; letter-spacing: -0.01em; }
-h4 { color: var(--docs-header-ink); font-size: 1.05rem; font-weight: 700; }
-.docs-main section .padding h3 { margin-top: var(--docs-space-6); }
-.docs-main section .padding h4 { margin-top: var(--docs-space-5); }
-.docs-main section .padding > :is(h3, h4):first-child { margin-top: 0; }
-.docs-main section .padding :is(h3, h4) + * { margin-top: var(--docs-space-2); }
-/* API signatures: h4 whose first child is a <code> signature (e.g., .sql(callback?, timeout?)) */
-.docs-main section .padding h4:has(> code:first-child) {
-  position: relative;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.35em;
-  padding: var(--docs-space-2) var(--docs-space-3) var(--docs-space-2) calc(var(--docs-space-3) + var(--docs-marker));
-  background: var(--docs-chip);
-  border: 1px solid var(--docs-line);
-  border-radius: var(--docs-radius-s);
-  --marker-x: 0.35rem; --marker-y: 0.35rem;
+/* ---------- Lists ---------- */
+main section ul:not([class]) > li { position: relative; padding-left: 1.25rem; }
+main section ul:not([class]) > li + li { margin-top: var(--docs-space-2); }
+main section ul:not([class]) > li::before {
+  content: ''; position: absolute; left: 0.2rem; top: 0.65em;
+  width: 0.35rem; height: 0.35rem; border-radius: var(--docs-radius-pill);
+  background: var(--docs-line-strong);
 }
-main :is(h2, h3, h4) code { background: transparent; padding: 0; border: 0; box-shadow: none; }
-.docs-main section .padding h4 > code:first-child { color: var(--docs-accent-ink); font-size: 0.98em; }
 
-/* "#" anchor of each heading: visible on hover or with keyboard focus */
-.docs-anchor {
-  margin-left: 0.4em;
-  color: var(--docs-accent); font-weight: 400;
-  opacity: 0;
-}
-:is(h2, h3, h4):hover > .docs-anchor,
-.docs-anchor:focus-visible { opacity: 0.85; text-decoration: none; }
-.docs-anchor:hover { opacity: 1; text-decoration: none; }
+/* API rows: the name (with its type) on a line of its own, and below what it does. Each row has its own address */
+.docs-api { border-bottom: 1px solid var(--docs-line); }
+.docs-api > li { padding-block: 0.85rem; border-top: 1px solid var(--docs-line); }
+.docs-api > li > * + * { margin-top: 0.5rem; }
+.docs-api > li > .docs-term + * { margin-top: 0.15rem; }
+.docs-api > li:target { background: linear-gradient(90deg, var(--docs-accent-soft), transparent); }
+.docs-term { color: var(--docs-muted); }
+.docs-term > :is(code, b) { color: var(--docs-accent-ink); }
+.docs-term > code { padding: 0; background: none; color: var(--docs-accent-ink); font-size: 0.92rem; font-weight: 700; }
+.docs-type { margin-left: 0.4rem; color: var(--docs-muted); font-family: var(--docs-mono); font-size: var(--docs-font-xs); }
+.docs-need { margin-left: 0.4rem; color: var(--docs-accent); font-size: var(--docs-font-xs); font-weight: 700; }
+/* Name of a group of rows or of an example */
+.docs-label { font-weight: 700; }
+.docs-label + * { margin-top: var(--docs-space-2) !important; }
 
-/* ---------- Details / summary ---------- */
-details { padding-block-end: var(--docs-space-2); }
-summary { margin-left: calc(var(--docs-space-2) * -1); }
-details p { margin-top: var(--docs-space-2); }
-summary {
-  display: inline-flex; align-items: center; gap: 0.4rem;
-  padding: var(--docs-space-1) var(--docs-space-2);
-  border-radius: var(--docs-radius-s); font-weight: 700;
-  list-style: none;
-}
+/* Note: a detail that can be skipped on a first reading */
+.docs-note { padding-left: 0.85rem; border-left: 2px solid var(--docs-line-strong); color: var(--docs-muted); font-size: var(--docs-font-m); }
+.docs-note b { color: var(--docs-ink); }
+/* The paragraphs of one note share its line */
+.docs-note + .docs-note:not(:has(> b:first-child)) { margin-top: 0 !important; padding-top: 0.5rem; }
+
+/* ---------- Tables ---------- */
+.docs-table { overflow-x: auto; }
+.docs-table table { width: 100%; border-collapse: collapse; font-size: var(--docs-font-m); }
+.docs-table :is(th, td) { padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--docs-line); text-align: left; vertical-align: top; }
+.docs-table th { color: var(--docs-muted); font-size: var(--docs-font-s); }
+.docs-table tbody th { color: var(--docs-ink); }
+
+/* ---------- Details ---------- */
+summary { display: inline-flex; align-items: center; gap: 0.5rem; padding-block: var(--docs-space-1); border-radius: var(--docs-radius-s); font-weight: 700; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-summary:not(.docs-toc-title):hover { background: var(--docs-accent-soft); text-decoration: none; }
-/* Chevron drawn with borders: sharp at any size and independent of the font */
-summary:not(.docs-toc-title)::before {
-  content: ''; display: inline-block; flex: none;
-  width: 0.4em; height: 0.4em;
+summary:hover { color: var(--docs-accent-ink); }
+summary::before {
+  content: ''; flex: none; width: 0.4em; height: 0.4em;
   border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-  transform: rotate(-45deg); margin-right: 0.15em;
+  transform: rotate(-45deg);
   transition: transform var(--docs-transition);
 }
-details[open] > summary:not(.docs-toc-title)::before { transform: rotate(45deg) translate(-0.1em, -0.1em); }
+details[open] > summary::before { transform: translateY(-0.1em) rotate(45deg); }
+details > * + * { margin-top: var(--docs-space-2); }
+details + details { margin-top: var(--docs-space-1) !important; }
 /* Animated opening (browsers with ::details-content; the rest open without animation) */
 details::details-content {
   block-size: 0; overflow: clip; opacity: 0;
@@ -99,591 +100,111 @@ details[open]::details-content { block-size: auto; opacity: 1; }
   details::details-content { transition: opacity var(--docs-dur-2) var(--docs-ease), content-visibility var(--docs-dur-2) allow-discrete; }
 }
 
-/* ---------- Lists ---------- */
-.lines { padding-left: var(--docs-space-5); }
-.lines li { text-indent: calc(var(--docs-space-3) * -1); margin-top: var(--docs-space-2); }
-.lines li::before {
-  content: ''; position: relative; display: inline-block;
-  width: 0.4rem; height: 0.4rem; margin-right: 0.5rem;
-  border-radius: var(--docs-radius-pill); background: var(--docs-accent); opacity: 0.55;
-  left: calc(var(--docs-space-2) * -1); vertical-align: 0.15em;
-}
-.separated li { margin-top: var(--docs-space-3); }
-.separated li + li { border-top: 1px dashed var(--docs-line); padding-top: var(--docs-space-3); }
-main section .padding > ul:not(.lines):not(.separated):not(.ext-grid) > li,
-main section .padding li > ul > li {
-  position: relative; padding-left: var(--docs-space-4);
-}
-main section .padding > ul:not(.lines):not(.separated):not(.ext-grid) > li::before,
-main section .padding li > ul > li::before {
-  content: ''; position: absolute; left: 0.35rem; top: 0.75em;
-  width: 0.35rem; height: 0.35rem; border-radius: var(--docs-radius-pill);
-  background: var(--docs-accent); opacity: 0.55;
-}
-
-/* ---------- Marker: the accent bar of whatever is highlighted (current navigation item, API signature, callout).
-   One shape everywhere: a rounded bar inside the box, clear of its corners. Each use sets its color and insets ---------- */
-:is(.docs-sidebar, .docs-toc) a::before,
-.docs-callout::before,
-.docs-main section .padding h4:has(> code:first-child)::before {
-  content: ''; position: absolute;
-  left: var(--marker-x, 0); top: var(--marker-y, 0.4rem); bottom: var(--marker-y, 0.4rem);
-  width: var(--docs-marker);
-  border-radius: var(--docs-radius-pill);
-  background: var(--marker-color, var(--docs-accent));
-}
-
-/* ---------- Side navigation: the extensions list (left) and the page TOC (right) are the same component ---------- */
-.docs-nav ul { display: flex; }
-.docs-nav li { margin: 0; padding: 0; }
-.docs-sidebar-title, .docs-toc-title {
-  font-size: var(--docs-font-xs); font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.08em;
-  color: var(--docs-muted);
-}
-.docs-sidebar a, .docs-toc a {
-  position: relative; display: block;
-  padding: 0.4rem var(--docs-space-3);
-  border-radius: var(--docs-radius-s);
-  color: var(--docs-muted); line-height: 1.4;
-}
-.docs-sidebar a { font-size: var(--docs-font-m); white-space: nowrap; }
-.docs-sidebar a:hover, .docs-toc a:hover { color: var(--docs-ink); background: var(--docs-chip); text-decoration: none; }
-.docs-sidebar a[aria-current="page"], .docs-toc a[aria-current="true"] {
-  color: var(--docs-accent-ink); background: var(--docs-accent-soft); text-decoration: none;
-}
-/* The current page is fixed, so it can be bold. The current TOC section changes while scrolling:
-   it keeps its weight, so the text never reflows */
-.docs-sidebar a[aria-current="page"] { font-weight: 700; }
-/* Focus ring inside the item: both lists scroll, and an outer ring would be clipped at their edges */
-.docs-sidebar a:focus-visible, .docs-toc a:focus-visible { outline-offset: -0.125rem; }
-/* Marker: hidden until the item is the current one, then it grows from the center */
-:is(.docs-sidebar, .docs-toc) a::before {
-  opacity: 0; transform: scaleY(0.4);
-  transition: opacity var(--docs-transition), transform var(--docs-transition);
-}
-.docs-sidebar a[aria-current="page"]::before, .docs-toc a[aria-current="true"]::before { opacity: 1; transform: none; }
-
-/* Mobile and tablet: the extensions list is a single scrollable row under the top bar (docs.js centers the current page).
-   Same marker, lying on the line under the row */
-@media screen and (max-width: 1023px) {
-  .docs-sidebar { border-bottom: 1px solid var(--docs-line); }
-  .docs-sidebar-title { display: none; }
-  .docs-sidebar ul {
-    gap: var(--docs-space-4);
-    overflow-x: auto; scrollbar-width: none;
-    padding-inline: 0.75rem;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 0.75rem, #000 calc(100% - 0.75rem), transparent 100%);
-            mask-image: linear-gradient(90deg, transparent 0, #000 0.75rem, #000 calc(100% - 0.75rem), transparent 100%);
-  }
-  .docs-sidebar ul::-webkit-scrollbar { display: none; }
-  .docs-sidebar a { padding: var(--docs-space-2) 0 0.6rem; border-radius: 0; }
-  .docs-sidebar a:hover, .docs-sidebar a[aria-current="page"] { background: transparent; }
-  .docs-sidebar a::before {
-    left: 0; right: 0; top: auto; bottom: 0;
-    width: auto; height: var(--docs-marker);
-    transform: scaleX(0.4);
-  }
-  .docs-sidebar a:hover:not([aria-current])::before { opacity: 1; transform: none; background: var(--docs-line-strong); }
-}
-/* Desktop: vertical list fixed on the left */
-@media screen and (min-width: 1024px) {
-  .docs-sidebar {
-    max-height: calc(100dvh - var(--docs-bar-h) - var(--docs-space-5));
-    overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain;
-  }
-  .docs-sidebar-title { padding: var(--docs-space-1) var(--docs-space-3) var(--docs-space-2); }
-  .docs-sidebar ul { flex-direction: column; gap: 0.125rem; }
-}
-
-/* ---------- Previous / next (added by docs.js at the end of the content) ---------- */
-.docs-pager {
-  display: grid; grid-template-columns: 1fr 1fr; gap: var(--docs-space-3);
-  padding-top: var(--docs-space-5);
-  border-top: 1px solid var(--docs-line);
-}
-.docs-pager-link {
-  display: flex; flex-direction: column; gap: 0.15rem;
-  padding: var(--docs-space-3) var(--docs-space-4);
-  border: 1px solid var(--docs-line); border-radius: var(--docs-radius-l);
-  background: var(--docs-card);
-  box-shadow: var(--docs-shadow-s);
-}
-.docs-pager-link:hover, .docs-pager-link:focus-visible {
-  border-color: var(--docs-line-strong); text-decoration: none;
-  box-shadow: var(--docs-shadow-m); transform: translateY(var(--docs-lift));
-}
-.docs-pager-link:active { box-shadow: var(--docs-shadow-s); transform: none; }
-.docs-pager-name::before, .docs-pager-name::after { display: inline-block; transition: transform var(--docs-transition); }
-.docs-pager-prev:hover .docs-pager-name::before { transform: translateX(calc(var(--docs-nudge) * -1)); }
-.docs-pager-next:hover .docs-pager-name::after { transform: translateX(var(--docs-nudge)); }
-.docs-pager-next { grid-column: 2; align-items: flex-end; text-align: right; }
-.docs-pager-label { color: var(--docs-muted); font-size: var(--docs-font-xs); }
-.docs-pager-name { color: var(--docs-accent-ink); font-weight: 700; font-size: 1.05rem; }
-.docs-pager-prev .docs-pager-name::before { content: '←'; margin-right: 0.35em; color: var(--docs-accent); }
-.docs-pager-next .docs-pager-name::after { content: '→'; margin-left: 0.35em; color: var(--docs-accent); }
-@media screen and (max-width: 479px) {
-  .docs-pager { grid-template-columns: 1fr; }
-  .docs-pager-next { grid-column: auto; }
-}
-
 /* ---------- Code ---------- */
-code {
-  border-radius: var(--docs-radius-s);
-  background: var(--docs-chip);
-  box-shadow: inset 0 0 0 1px var(--docs-line);
-  padding: 0.05rem 0.35rem;
-  color: var(--docs-ink);
-}
-/* API: the defined entity (signature inside <b>/<strong> or the first identifier of a definition) */
-:is(b, strong) > code:first-child,
-main li > code:first-child {
-  background: var(--docs-accent-soft);
-  color: var(--docs-accent-ink);
-  font-weight: 700;
-}
-/* Blocks: top bar with the language and the Copy button (created by docs.js) */
+code { padding: 0.1em 0.35em; border-radius: 0.3rem; background: var(--docs-chip); }
 pre {
-  display: flex; flex-direction: column;
-  background: var(--docs-code-bg); color: var(--docs-code-ink);
-  border-radius: var(--docs-radius-m);
-  box-shadow: inset 0 0 0 1px var(--docs-code-edge), var(--docs-shadow-s);
-  overflow: hidden;
   position: relative;
+  border-radius: var(--docs-radius-m);
+  background: var(--docs-code-bg); color: var(--docs-code-ink);
+  box-shadow: inset 0 0 0 1px var(--docs-code-line);
+  overflow: hidden;
 }
-.docs-main section pre { margin-block: var(--docs-space-3); }
 pre code {
-  background: transparent; color: inherit; border: 0; box-shadow: none;
-  white-space: pre; overflow-x: auto;
+  display: block; padding: 0.25rem 1.1rem 1rem; border-radius: 0; background: none;
+  font-size: 0.8125rem; line-height: 1.7; white-space: pre; overflow-x: auto;
   scrollbar-width: thin; scrollbar-color: var(--docs-code-scroll) transparent;
-  width: 100%; min-width: 0; max-width: 100%;
-  font-size: 0.875rem; line-height: 1.7;
 }
-/* The highlighting library applies its own background: it is unified with the block’s */
-.docs-shell pre code.hljs, .docs-shell pre code { background: transparent; padding: var(--docs-space-3) var(--docs-space-4); }
-.code-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--docs-space-2);
-  min-height: 2.25rem;
-  padding: 0.25rem var(--docs-space-2) 0.25rem var(--docs-space-4);
-  background: var(--docs-code-bar);
-  border-bottom: 1px solid var(--docs-code-line);
-  cursor: default;
-}
-/* Three subtle dots before the language: they mark the block as a code "window" */
-.code-lang {
-  display: inline-flex; align-items: center; gap: 0.6rem;
-  font-family: var(--docs-mono); font-size: var(--docs-font-2xs); letter-spacing: 0.04em;
-  color: var(--docs-code-ink); opacity: 0.6;
-}
-.code-lang::before {
-  content: ''; width: 0.45rem; height: 0.45rem; border-radius: var(--docs-radius-pill);
-  background: currentColor; opacity: 0.5;
-  box-shadow: 0.7rem 0 0 currentColor, 1.4rem 0 0 currentColor;
-  margin-right: 1.5rem;
-}
+/* Before docs.js adds the bar with the language, its room is kept, so nothing moves */
+pre::before { content: ''; display: block; height: 2.25rem; }
+pre:has(> .code-bar)::before { display: none; }
+.code-bar { display: flex; align-items: center; justify-content: space-between; height: 2.25rem; padding: 0 0.4rem 0 1.1rem; }
+.code-lang { color: var(--docs-code-comment); font-family: var(--docs-mono); font-size: 0.72rem; }
 
-/* ---------- Buttons ---------- */
+/* Syntax colors: one warm key, so that the code belongs to the page. Names that you write stay in the ink of the code */
+.hljs-comment { color: var(--docs-code-comment); }
+:is(.hljs-keyword, .hljs-literal, .hljs-name, .hljs-meta) { color: var(--docs-code-keyword); }
+.hljs-tag { color: var(--docs-code-comment); }
+:is(.hljs-string, .hljs-regexp) { color: var(--docs-code-string); }
+:is(.hljs-number, .hljs-symbol) { color: var(--docs-code-number); }
+:is(.hljs-attr, .hljs-attribute, .hljs-built_in, .hljs-type) { color: var(--docs-code-name); }
+.hljs-title { font-weight: 700; }
+
+/* Copy button. The icon is drawn with borders (the site’s CSP does not allow data: images) */
 button.copy {
-  display: inline-flex; align-items: center; gap: 0.35rem;
-  min-height: 1.75rem; padding: 0.15rem 0.6rem;
+  position: relative;
+  min-height: 1.75rem; padding: 0.15rem 0.6rem 0.15rem 1.65rem;
   border-radius: var(--docs-radius-s);
-  background: transparent; color: var(--docs-code-ink);
-  border: 1px solid var(--docs-code-control); opacity: 0.7;
-  font-size: var(--docs-font-xs); font-weight: 700; letter-spacing: 0.02em;
+  color: var(--docs-code-comment); font-size: var(--docs-font-xs); font-weight: 400;
 }
-/* Copy icon drawn with borders (the site’s CSP does not allow data: images): L-shaped back sheet + front sheet */
-button.copy { position: relative; padding-left: 1.65rem; }
+pre > button.copy { position: absolute; top: 0.25rem; right: 0.4rem; }
+@media (scripting: none) { button.copy { display: none; } }
+/* On the dark of the code, and inside it: the block clips what is out of it */
+pre :focus-visible { outline-color: var(--docs-mustard); outline-offset: -0.125rem; }
 button.copy::before, button.copy::after {
-  content: ''; position: absolute; top: 50%;
-  width: 0.55rem; height: 0.6rem;
-  border-radius: 2px;
-  transition: transform var(--docs-transition), opacity var(--docs-transition);
+  content: ''; position: absolute; top: 50%; width: 0.55rem; height: 0.6rem;
+  border: 1.5px solid currentColor; border-radius: 2px;
 }
-button.copy::before {
-  left: 0.55rem; margin-top: -0.42rem;
-  border-top: 1.5px solid currentColor; border-left: 1.5px solid currentColor;
-  border-top-right-radius: 0; border-bottom-left-radius: 0;
-}
-button.copy::after {
-  left: 0.75rem; margin-top: -0.2rem;
-  border: 1.5px solid currentColor;
-}
-pre:hover button.copy, .site-install:hover button.copy { opacity: 0.9; }
-button.copy:hover, button.copy:focus-visible {
-  opacity: 1; color: var(--docs-code-ink);
-  background: var(--docs-code-hover);
-  text-decoration: none;
-}
-button.copy:active, .collapsed-links:active, .docs-tab:active { transform: scale(0.97); }
-/* Copy confirmation: gold and a check mark */
-button.copy.is-copied, button.copy.is-copied:hover {
-  opacity: 1; color: var(--docs-code-bg);
-  background: var(--docs-code-accent); border-color: var(--docs-code-accent);
-}
+button.copy::before { left: 0.55rem; margin-top: -0.42rem; border-right: 0; border-bottom: 0; }
+button.copy::after { left: 0.75rem; margin-top: -0.2rem; }
+button.copy:hover, button.copy:focus-visible { color: var(--docs-code-ink); background: var(--docs-code-hover); }
+/* Copy confirmation: mustard and a check mark */
+button.copy.is-copied, button.copy.is-copied:hover { color: var(--docs-on-mustard); background: var(--docs-mustard); }
 button.copy.is-copied::before { opacity: 0; }
 button.copy.is-copied::after {
-  left: 0.72rem; margin-top: -0.38rem;
-  width: 0.35rem; height: 0.62rem;
-  border-width: 0 2px 2px 0; border-radius: 0;
-  transform: rotate(45deg);
-}
-.collapsed-links {
-  display: inline-flex; align-items: center; gap: var(--docs-space-2);
-  min-height: 2rem; padding: 0.25rem 0.85rem;
-  border: 1px solid var(--docs-line); border-radius: var(--docs-radius-pill);
-  background: var(--docs-card); font-size: var(--docs-font-s); color: var(--docs-accent);
-}
-.collapsed-links:hover { border-color: var(--docs-accent); background: var(--docs-accent-soft); text-decoration: none; }
-.collapsed-links[aria-expanded="true"] { border-color: var(--docs-accent); background: var(--docs-accent-soft); color: var(--docs-accent-ink); }
-/* Block expanded from a button: enters with a slight offset and leaves with a fade
-   (the "display" step waits for the fade; browsers without discrete transitions use the entrance animation only) */
-.entirely {
-  transition: opacity var(--docs-transition), transform var(--docs-transition), display var(--docs-dur-2) allow-discrete;
-}
-@starting-style {
-  .entirely:not(.collapsed) { opacity: 0; transform: translateY(var(--docs-rise)); }
-}
-@supports not (transition-behavior: allow-discrete) {
-  .entirely:not(.collapsed) { animation: docs-rise var(--docs-dur-3) var(--docs-ease); }
-}
-/* Inside tabs the panel already fades in */
-.docs-tabpanel > .entirely { transition: none; }
-/* Reduced motion: the block still fades in and out, without the offset (the general rule in docs.base.css
-   does not cover the "display" step) */
-@media (prefers-reduced-motion: reduce) {
-  .entirely { transition: opacity var(--docs-transition), display var(--docs-dur-2) allow-discrete !important; }
-  .docs-tabpanel > .entirely { transition: none !important; }
+  left: 0.72rem; margin-top: -0.38rem; width: 0.35rem; height: 0.62rem;
+  border-width: 0 2px 2px 0; border-radius: 0; transform: rotate(45deg);
 }
 
-/* ---------- Tabs (docs.js turns lists of import options into tabs) ---------- */
-.docs-tabs { margin-top: var(--docs-space-2); }
-.docs-tablist {
-  display: flex; gap: 0.25rem; flex-wrap: wrap;
-  width: fit-content; max-width: 100%;
-  padding: 0.25rem;
-  background: var(--docs-chip);
-  border: 1px solid var(--docs-line);
-  border-radius: var(--docs-radius-pill);
-}
+/* ---------- Tabs (docs.js turns a list of alternatives into tabs; without it, every one is shown) ---------- */
+.docs-options > li + li { margin-top: var(--docs-space-3); }
+.docs-options > li > p { font-weight: 700; }
+.docs-tablist { display: flex; flex-wrap: wrap; gap: var(--docs-space-1) var(--docs-space-3); border-bottom: 1px solid var(--docs-line); }
 .docs-tab {
-  min-height: 2rem; padding: 0.25rem 0.95rem;
-  border-radius: var(--docs-radius-pill);
-  color: var(--docs-muted); font-size: var(--docs-font-s);
+  margin-bottom: -1px; padding: 0.4rem 0.1rem;
+  border-bottom: 2px solid transparent;
+  color: var(--docs-muted); font-size: var(--docs-font-m);
 }
-.docs-tab:hover, .docs-tab:focus-visible { color: var(--docs-ink); text-decoration: none; }
-.docs-tab[aria-selected="true"] {
-  background: var(--docs-card); color: var(--docs-accent-ink);
-  box-shadow: var(--docs-shadow-s), inset 0 0 0 1px var(--docs-line-strong);
-}
-.docs-tabpanel > pre { margin-top: var(--docs-space-2); }
-.docs-tabpanel:not([hidden]) > pre { animation: docs-fade var(--docs-dur-2) var(--docs-ease); }
-.docs-main section .docs-tabpanel > pre { margin-bottom: 0; }
+.docs-tab:hover { color: var(--docs-ink); }
+.docs-tab[aria-selected="true"] { color: var(--docs-ink); border-bottom-color: var(--docs-mustard); }
+.docs-tabpanel { margin-top: 0.75rem; }
+.docs-tabpanel > * + * { margin-top: var(--docs-space-2); }
+.docs-tabpanel:not([hidden]) { animation: docs-fade var(--docs-dur-2) var(--docs-ease); }
 
-/* Link button (home page) */
+/* ---------- Buttons ---------- */
 .docs-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--docs-space-1);
-  min-height: 2.75rem; padding: 0.6rem 1.35rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  min-height: 2.75rem; padding: 0.6rem 1.25rem;
   border: 1px solid var(--docs-line-strong); border-radius: var(--docs-radius-pill);
-  background: var(--docs-card); color: var(--docs-accent-ink);
+  background: transparent; color: var(--docs-ink);
   font-weight: 700; line-height: 1.2;
-  box-shadow: var(--docs-shadow-s);
 }
-.docs-button:hover, .docs-button:focus-visible {
-  text-decoration: none;
-  border-color: var(--docs-accent); background: var(--docs-accent-soft);
-  transform: translateY(calc(var(--docs-lift) / 2));
-}
-.docs-button:active { transform: none; box-shadow: none; }
-.docs-button-primary { background: var(--docs-ink); color: var(--docs-card); border-color: var(--docs-ink); box-shadow: var(--docs-shadow-m); }
-.docs-button-primary::after { content: '→'; margin-left: 0.15rem; transition: transform var(--docs-transition); }
-.docs-button-primary:hover, .docs-button-primary:focus-visible { color: var(--docs-card); border-color: var(--docs-ink); background: var(--docs-ink); box-shadow: var(--docs-shadow-l); }
-.docs-button-primary:hover::after { transform: translateX(var(--docs-nudge)); }
-.docs-button-primary:active { box-shadow: var(--docs-shadow-s); }
+.docs-button:hover, .docs-button:focus-visible { border-color: var(--docs-accent); background: var(--docs-card); color: var(--docs-ink); }
+/* The main action: one per view */
+.docs-button-primary, .docs-button-primary:focus-visible, .docs-demo button:not(.copy) { border-color: var(--docs-mustard); background: var(--docs-mustard); color: var(--docs-on-mustard); }
+.docs-button-primary:hover, .docs-demo button:not(.copy):hover { border-color: var(--docs-mustard-hover); background: var(--docs-mustard-hover); color: var(--docs-on-mustard); }
+.docs-button:active, .docs-demo button:active { transform: scale(0.98); }
 
-/* ---------- Brand and home page ---------- */
-#logo { width: min(18rem, 66vw); height: auto; }
-.site-brand-logo { display: block; width: 6.25rem; height: auto; }
-/* estructura.logo.svg carries its own colors: --docs-accent of each theme (#80620f light, #e0bf55 dark) */
-/* Warm glow + faint grid behind the hero (the "structure" as a motif) */
-.site-hero { position: relative; isolation: isolate; }
-.site-hero::before, .site-hero::after {
-  content: ''; position: absolute; z-index: -1;
-  pointer-events: none;
-}
-.site-hero::before {
-  /* Never wider than the viewport: on mobile, anything that overflows widens the page even if body clips it */
-  inset: -2rem max(-20%, 50% - 50vw) 0;
-  background: radial-gradient(closest-side, var(--docs-glow), transparent);
-}
-.site-hero::after {
-  /* Full bleed: edge to edge of the viewport, without overflowing (the home page is centered) */
-  inset: calc(var(--docs-space-3) * -1) calc(50% - 50vw) 0;
-  background-image:
-    linear-gradient(var(--docs-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--docs-line) 1px, transparent 1px);
-  background-size: 2.5rem 2.5rem;
-  background-position: center top;
-  opacity: 0.55;
-  -webkit-mask-image: radial-gradient(ellipse 55% 75% at 50% 40%, #000 0%, transparent 72%);
-          mask-image: radial-gradient(ellipse 55% 75% at 50% 40%, #000 0%, transparent 72%);
-}
-.site-tagline {
-  max-width: 34rem; margin-inline: auto;
-  /* More room relative to the logo and the trait labels */
-  margin-block: var(--docs-space-3) var(--docs-space-2);
-  color: var(--docs-muted); font-size: clamp(1.05rem, 0.95rem + 0.45vw, 1.3rem); line-height: 1.5;
-  text-wrap: balance;
-  /* Halo in the color of the home page glow: separates the letters from the background grid.
-     Stacked layers of increasing radius: the short ones intensify the edge, the long ones widen the effect */
-  text-shadow:
-    0 0 1px var(--docs-glow),
-    0 0 2px var(--docs-glow),
-    0 0 3px var(--docs-glow),
-    0 0 5px var(--docs-glow),
-    0 0 8px var(--docs-glow),
-    0 0 12px var(--docs-glow),
-    0 0 18px var(--docs-glow),
-    0 0 26px var(--docs-glow);
-}
-.site-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--docs-space-2); margin-top: var(--docs-space-2); }
-/* Very narrow screens: the two buttons do not fit in a row; stacked, they share the same width */
-@media screen and (max-width: 359px) {
-  .site-actions { flex-direction: column; align-items: stretch; width: min(100%, 15rem); }
-  .site-actions .docs-button { justify-content: center; }
-}
-/* Key traits: a row of labels under the tagline */
-.site-traits {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--docs-space-2);
-  max-width: 40rem;
-}
-.site-traits li {
-  display: inline-flex; align-items: center; gap: 0.45rem;
-  padding: 0.2rem 0.75rem;
-  border: 1px solid var(--docs-line); border-radius: var(--docs-radius-pill);
-  background: color-mix(in srgb, var(--docs-card) 80%, transparent);
-  color: var(--docs-muted); font-size: var(--docs-font-s); font-weight: 700;
-}
-.site-traits li::before {
-  content: ''; width: 0.4rem; height: 0.4rem; border-radius: var(--docs-radius-pill);
-  background: var(--docs-accent);
-}
-/* One-line installation, with direct copy: secondary tone (same background as the tabs) so it does not compete with "Get started" */
-.site-install {
-  display: flex; align-items: center; gap: var(--docs-space-2);
-  max-width: 100%;
-  margin-top: var(--docs-space-1);
-  padding: 0.25rem 0.25rem 0.25rem 1rem;
-  border: 1px solid var(--docs-line); border-radius: var(--docs-radius-pill);
-  background: var(--docs-chip); color: var(--docs-muted);
-  font-family: var(--docs-mono); font-size: 0.85rem;
-  transition: border-color var(--docs-transition), background-color var(--docs-transition);
-}
-.site-install:hover { border-color: var(--docs-line-strong); }
-.site-install code {
-  background: transparent; box-shadow: none; padding: 0; color: inherit;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.site-install code::before { content: '$ '; color: var(--docs-accent); }
-.site-install button.copy {
-  flex: none;
-  border-radius: var(--docs-radius-pill);
-  color: var(--docs-muted); border-color: transparent; opacity: 1;
-}
-.site-install button.copy:hover, .site-install button.copy:focus-visible {
-  color: var(--docs-accent-ink); background: var(--docs-card);
-  border-color: var(--docs-line-strong);
-}
-.site-install button.copy.is-copied, .site-install button.copy.is-copied:hover {
-  color: var(--docs-accent-ink); background: var(--docs-accent-soft);
-  border-color: var(--docs-accent);
-}
-/* Staggered entrance of the home page */
-.site-hero > * { animation: docs-rise var(--docs-dur-4) var(--docs-ease) both; }
-.site-hero > :nth-child(2) { animation-delay: 60ms; }
-.site-hero > :nth-child(3) { animation-delay: 120ms; }
-.site-hero > :nth-child(4) { animation-delay: 180ms; }
-.site-hero > :nth-child(5) { animation-delay: 240ms; }
-
-/* ---------- Metadata of each extension: discreet strip ---------- */
-.docs-main section > div.docs-meta {
-  display: flex; flex-wrap: wrap; align-items: center;
-  gap: var(--docs-space-1) var(--docs-space-5);
-  padding-block: var(--docs-space-2);
-  border-block: 1px solid var(--docs-line);
-  font-size: var(--docs-font-s);
-}
-.docs-meta > p.docs-meta-item { margin: 0; padding: 0; display: inline-flex; align-items: baseline; gap: 0.4rem; }
-p.docs-meta-item b { color: var(--docs-muted); font-weight: 400; }
-main p.docs-meta-item > a { font-weight: 700; text-decoration: none; }
-main p.docs-meta-item > a:hover { text-decoration: underline; }
-
-/* Status / badges */
-.docs-badge {
-  display: inline-flex; align-items: center;
-  padding: 0.05rem 0.55rem; border-radius: var(--docs-radius-pill);
-  background: var(--docs-accent-soft); color: var(--docs-accent-ink);
-  border: 1px solid var(--docs-line-strong);
-  font-size: var(--docs-font-xs); font-weight: 700; letter-spacing: 0.04em;
-}
-
-/* ---------- Callouts: what matters stands out ---------- */
-.docs-callout,
-.docs-main section > p.docs-callout {
-  position: relative;
-  padding: var(--docs-space-3) var(--docs-space-4) var(--docs-space-3) calc(var(--docs-space-4) + var(--docs-marker));
-  border: 1px solid var(--docs-line);
-  border-radius: var(--docs-radius-m);
-  background: var(--docs-note-bg);
-  --marker-color: var(--docs-note-line); --marker-x: 0.6rem; --marker-y: 0.6rem;
-}
-.docs-callout > :is(b, strong):first-child { color: var(--docs-header-ink); }
-.docs-callout-info { --marker-color: var(--docs-accent); background: var(--docs-accent-soft); }
-.docs-callout-warn {
-  --marker-color: var(--docs-warn-line);
-  background: var(--docs-warn-bg);
-}
+/* ---------- Callouts: what must not be missed ---------- */
+.docs-callout { padding: var(--docs-space-3) 1.1rem; border-radius: var(--docs-radius-m); background: var(--docs-note-bg); }
+.docs-callout > :is(b, strong):first-child { color: var(--docs-accent-ink); }
+.docs-callout-warn { background: var(--docs-warn-bg); }
 .docs-callout-warn > :is(b, strong):first-child { color: var(--docs-warn-ink); }
-.docs-callout-warn > :is(b, strong):first-child::before { content: '⚠ '; }
-/* Code chips on tinted backgrounds (callouts, demo): card background and thin border so they do not get lost */
-main :is(.docs-callout, .docs-demo) code,
-main :is(.docs-callout, .docs-demo) code:first-child {
-  background: var(--docs-card);
-  box-shadow: inset 0 0 0 1px var(--docs-line-strong);
-  -webkit-box-decoration-break: clone;
-          box-decoration-break: clone;
-}
+:is(.docs-callout, .docs-demo) code { background: color-mix(in srgb, var(--docs-ink) 7%, transparent); }
 
-/* ---------- Demo area: the "Live demo" section of each extension ---------- */
+/* ---------- Live demo ---------- */
 .docs-demo {
-  position: relative;
-  margin-top: var(--docs-space-3); padding: var(--docs-space-3) var(--docs-space-4);
-  border: 1px dashed var(--docs-line-strong); border-radius: var(--docs-radius-m);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--docs-space-2) 0.75rem;
+  padding: 1.1rem; min-height: 4rem;
+  border: 1px solid var(--docs-line-strong); border-radius: var(--docs-radius-m);
   background: var(--docs-card);
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--docs-space-2);
 }
-.docs-demo::before {
-  content: 'Live';
-  display: inline-flex; align-items: center;
-  padding: 0.05rem 0.55rem; border-radius: var(--docs-radius-pill);
-  background: var(--docs-ink); color: var(--docs-card);
-  font-size: var(--docs-font-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-}
-.docs-demo:lang(es)::before { content: 'En vivo'; }
-#test { font-size: 1.1rem; font-weight: 700; color: var(--docs-ink); }
 .docs-demo > * { max-width: 100%; min-width: 0; }
-input[type="file"]#test { font-size: var(--docs-font-s); font-weight: 400; }
-/* Demo button: the small version of the primary button */
-.docs-demo button:not(.copy) {
-  min-height: 2.25rem; padding: 0.3rem 0.95rem; border-radius: var(--docs-radius-pill);
-  border: 1px solid var(--docs-ink); background: var(--docs-ink); color: var(--docs-card);
-  font-size: var(--docs-font-s); line-height: 1.2;
-  box-shadow: var(--docs-shadow-s);
-}
-.docs-demo button:not(.copy):hover, .docs-demo button:not(.copy):focus-visible {
-  text-decoration: none; box-shadow: var(--docs-shadow-m);
-  transform: translateY(calc(var(--docs-lift) / 2));
-}
-.docs-demo button:not(.copy):active { transform: none; box-shadow: none; }
-/* File picker: the browser button becomes the small secondary button */
-.docs-demo input[type="file"]::file-selector-button {
-  min-height: 2.25rem; margin-right: var(--docs-space-2); padding: 0.3rem 0.95rem;
+.docs-demo #test { font-weight: 700; }
+.docs-demo input[type="file"] { font-size: var(--docs-font-s); font-weight: 400; }
+.docs-demo button:not(.copy), .docs-demo input[type="file"]::file-selector-button {
+  min-height: 2.25rem; padding: 0.3rem 1rem;
   border: 1px solid var(--docs-line-strong); border-radius: var(--docs-radius-pill);
-  background: var(--docs-card); color: var(--docs-accent-ink);
-  font: inherit; font-weight: 700; line-height: 1.2; cursor: pointer;
-  transition: border-color var(--docs-transition), background-color var(--docs-transition);
+  font: inherit; font-size: var(--docs-font-m); font-weight: 700; line-height: 1.2; cursor: pointer;
 }
-.docs-demo input[type="file"]::file-selector-button:hover { border-color: var(--docs-accent); background: var(--docs-accent-soft); }
-
-/* ---------- Home page: extensions grid ---------- */
-.ext-grid {
-  display: grid; gap: var(--docs-space-3);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-  /* Cards of equal height per row; the actions stay aligned at the bottom */
-  align-items: stretch;
-  margin-top: var(--docs-space-3);
-}
-.ext-card {
-  position: relative;
-  display: flex; flex-direction: column; gap: var(--docs-space-2);
-  /* Without the "li + li" margin: the grid gap provides the spacing and the cards stay aligned per row */
-  margin: 0;
-  padding: var(--docs-space-4);
-  border: 1px solid var(--docs-line); border-radius: var(--docs-radius-l);
-  background: var(--docs-card);
-  box-shadow: var(--docs-shadow-s);
-  transition: border-color var(--docs-transition), box-shadow var(--docs-transition), transform var(--docs-transition);
-}
-/* The whole card is the link (the title extends over it); the inner controls stay on top */
-.ext-card-title::before { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: 0; }
-.ext-card-actions, .ext-card pre, .ext-card-meta { position: relative; z-index: 1; }
-.ext-card:hover, .ext-card:focus-within {
-  border-color: var(--docs-line-strong);
-  box-shadow: var(--docs-shadow-m);
-  transform: translateY(var(--docs-lift));
-}
-.ext-card:has(.ext-card-title:focus-visible) { outline: 0.125rem solid var(--docs-accent-ink); outline-offset: 0.125rem; }
-.ext-card-title:focus-visible { outline: none; }
-.ext-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--docs-space-2); }
-.ext-card-title { font-size: 1.15rem; font-weight: 700; color: var(--docs-ink); letter-spacing: -0.01em; }
-.ext-card-title::after {
-  content: '→'; display: inline-block; margin-left: 0.35em;
-  color: var(--docs-accent); font-weight: 400;
-  transition: transform var(--docs-transition);
-}
-.ext-card-title:hover, .ext-card-title:focus-visible { text-decoration: none; }
-.ext-card:hover .ext-card-title { color: var(--docs-accent-ink); }
-.ext-card:hover .ext-card-title::after { transform: translateX(var(--docs-nudge)); }
-.ext-card-desc { color: var(--docs-muted); font-size: var(--docs-font-m); line-height: 1.55; }
-/* "·" separators between items: each one sits in the gap to the left of its item, so the one that
-   would start a line (when the row wraps) falls outside the box and is clipped */
-.ext-card-meta { display: flex; flex-wrap: wrap; gap: 0 1.1rem; overflow: hidden; color: var(--docs-muted); font-family: var(--docs-mono); font-size: var(--docs-font-2xs); }
-.ext-card-meta span { position: relative; margin-left: -1.1rem; padding-left: 1.1rem; }
-.ext-card-meta span::before { content: '·'; position: absolute; left: 0.55rem; transform: translateX(-50%); color: var(--docs-line-strong); }
-.ext-card-actions {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--docs-space-2);
-  margin-top: auto; padding-top: var(--docs-space-3);
-  border-top: 1px solid var(--docs-line);
-}
-.ext-card-actions .collapsed-links { min-height: 1.85rem; font-size: var(--docs-font-xs); }
-.ext-card pre { margin: 0; }
-.ext-card pre code { font-size: 0.78rem; }
-
-/* ---------- Collapse (API preserved for docs.js and legacy) ---------- */
-.collapsed { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.entirely.collapsed { display: none; opacity: 0; transform: translateY(calc(var(--docs-rise) * -0.5)); }
-
-/* Legacy content: features is only a grouping wrapper */
-.features > * + * { margin-top: var(--docs-space-3); }
-
-/* ---------- Lead: the description of each extension reads as a summary ---------- */
-.title + section > h2 + div.padding {
-  font-size: 1.08rem; line-height: 1.65;
-  color: var(--docs-ink);
-}
-
-/* ---------- Back to top (added by docs.js on long pages) ---------- */
-.docs-top {
-  position: fixed; z-index: 40;
-  right: max(var(--docs-space-3), env(safe-area-inset-right));
-  bottom: max(var(--docs-space-3), env(safe-area-inset-bottom));
-  display: grid; place-items: center;
-  width: 2.75rem; height: 2.75rem;
-  border: 1px solid var(--docs-line-strong); border-radius: var(--docs-radius-pill);
-  background: color-mix(in srgb, var(--docs-card) 92%, transparent);
-  -webkit-backdrop-filter: blur(8px);
-          backdrop-filter: blur(8px);
-  color: var(--docs-accent-ink);
-  box-shadow: var(--docs-shadow-m);
-  opacity: 0; visibility: hidden; transform: translateY(calc(var(--docs-rise) * 1.5));
-  transition: opacity var(--docs-dur-3) var(--docs-ease), transform var(--docs-dur-3) var(--docs-ease), visibility var(--docs-dur-3), background-color var(--docs-transition), border-color var(--docs-transition), box-shadow var(--docs-transition);
-}
-.docs-top.is-visible { opacity: 1; visibility: visible; transform: none; }
-.docs-top:hover, .docs-top:focus-visible { border-color: var(--docs-accent); background: var(--docs-accent-soft); text-decoration: none; box-shadow: var(--docs-shadow-l); }
-.docs-top::before {
-  content: ''; width: 0.6rem; height: 0.6rem;
-  border-left: 2px solid currentColor; border-top: 2px solid currentColor;
-  transform: translateY(0.15rem) rotate(45deg);
-}
-@media screen and (min-width: 1280px) {
-  .docs-top { right: var(--docs-space-5); bottom: var(--docs-space-5); }
-}
+.docs-demo input[type="file"]::file-selector-button { margin-right: var(--docs-space-2); background: transparent; color: var(--docs-ink); }
+.docs-demo input[type="file"]::file-selector-button:hover { border-color: var(--docs-accent); }

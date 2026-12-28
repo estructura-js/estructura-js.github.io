@@ -1,5 +1,5 @@
 /*!
-Estructura / DOM extension v1.24.1
+Estructura / DOM extension v1.24.2
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -111,7 +111,7 @@ For commercial licensing, please visit one of the following:
   _dom.subtype('browser-dom');
 
   // The core "browser-dom" map lists element constructors by name; any other element
-  // (<time>, <data>, SVG children such as <path>, custom elements...) is also treated as a "Node".
+  // (SVG children such as <path>, the newest elements of the browsers...) is also treated as a "Node".
   _dom.subtype({
     'Object': function (input) {
       return input && input.nodeType === 1 && typeof input.tagName === 'string' ? 'Node' : false;
@@ -403,16 +403,14 @@ For commercial licensing, please visit one of the following:
     target = ctx.target || ctx.element,
     path = ctx.path;
 
-    // Nested paths write the URL through another object: check the attribute they really change.
-    if (path && path.length > 1) {
-      // SVG links: "href.baseVal" (SVGAnimatedString)
-      if (name === 'baseval') { name = String(path[path.length - 2]).toLowerCase(); }
-      // "attributes.href.value" (Attr)
-      else if (name === 'value' && target && target.nodeType === 2 && typeof target.name === 'string') {
-        name = _local_name(target.name);
-        target = target.ownerElement || ctx.element;
-      }
+    // Some writes reach the URL through another object: check the attribute they really change.
+    // An Attr, given to _dom() or at the end of a path ("attributes.href.value"), with any of the names of its value
+    if (target && target.nodeType === 2 && typeof target.name === 'string' && /^(value|nodevalue|textcontent)$/.test(name)) {
+      name = _local_name(target.name);
+      target = target.ownerElement || ctx.element;
     }
+    // SVG links: "href.baseVal" (SVGAnimatedString)
+    else if (name === 'baseval' && path && path.length > 1) { name = String(path[path.length - 2]).toLowerCase(); }
 
     var tag = target && typeof target.tagName === 'string' ? _local_name(target.tagName) : '';
     // "data" is a URL only in <object>; elsewhere it is plain text (Text.data, custom attributes).

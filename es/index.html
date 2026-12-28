@@ -1,28 +1,28 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 
 <html lang="es">
 
 <head>
 	<meta charset="UTF-8">
-	<title>Estructura</title>
+	<title>Estructura: despacho múltiple por tipos para JavaScript</title>
 
 	<link rel="icon" href="../estructura.icon.png">
 	<link rel="apple-touch-icon" href="../estructura.icon.png">
-    <link rel="canonical" href="https://estructura.okzgn.com/es/">
-    <link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/">
-    <link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/">
-    <link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/">
+	<link rel="canonical" href="https://estructura.okzgn.com/es/">
+	<link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/">
+	<link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/">
+	<link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/">
 
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="description" content="Estructura es un framework de JavaScript ligero y sin dependencias que permite asignar funciones que se vincularán automáticamente a tipos de datos personalizados o extendidos, basándose en uno o varios argumentos.">
 	<meta name="author" content="OKZGN">
-	<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
-	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
+	<meta name="theme-color" content="#fbf8ef" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#15130d" media="(prefers-color-scheme: dark)">
 	<meta name="robots" content="index, follow, max-image-preview:large">
 	<meta name="format-detection" content="telephone=no">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/ https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; font-src 'self'; child-src 'none'; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
 
-	<meta property="og:title" content="Estructura">
+	<meta property="og:title" content="Estructura: despacho múltiple por tipos para JavaScript">
 	<meta property="og:description" content="Estructura es un framework de JavaScript ligero y sin dependencias que permite asignar funciones que se vincularán automáticamente a tipos de datos personalizados o extendidos, basándose en uno o varios argumentos.">
 	<meta property="og:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 	<meta property="og:url" content="https://estructura.okzgn.com/es/">
@@ -32,19 +32,25 @@
 	<meta property="og:locale:alternate" content="en_US">
 
 	<meta name="twitter:card" content="summary_large_image">
-	<meta name="twitter:title" content="Estructura">
+	<meta name="twitter:title" content="Estructura: despacho múltiple por tipos para JavaScript">
 	<meta name="twitter:description" content="Estructura es un framework de JavaScript ligero y sin dependencias que permite asignar funciones que se vincularán automáticamente a tipos de datos personalizados o extendidos, basándose en uno o varios argumentos.">
 	<meta name="twitter:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 
 	<link rel="preload" href="../fb.ttf" as="font" type="font/ttf" crossorigin>
 	<link rel="preload" href="../fr.ttf" as="font" type="font/ttf" crossorigin>
-	<link rel="preload" href="../shared/docs.css" as="style">
 
-	<link href="../shared/docs.css" rel="stylesheet" />
+	<link href="../shared/docs.css" rel="stylesheet">
+	<link rel="preload" href="../shared/docs.tokens.css" as="style">
+	<link rel="preload" href="../shared/docs.base.css" as="style">
+	<link rel="preload" href="../shared/docs.layout.css" as="style">
+	<link rel="preload" href="../shared/docs.components.css" as="style">
+	<link rel="preload" href="../shared/docs.nav.css" as="style">
+	<link rel="preload" href="../shared/docs.home.css" as="style">
 	<script src="../estructura.umd.js" defer></script>
 	<script src="../extensions/dom/estructura.dom.js" defer></script>
 	<script src="../extensions/events/estructura.events.js" defer></script>
 	<script src="../shared/docs.js" defer></script>
+	<script src="../shared/docs.home.js" defer></script>
 	<script type="application/ld+json">
 	{
       "@context": "https://schema.org",
@@ -55,7 +61,7 @@
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Cross-platform",
       "description": "Un framework de JavaScript ligero y sin dependencias que permite asignar funciones que se vincularán automáticamente a tipos de datos personalizados o extendidos, basándose en uno o varios argumentos.",
-      "softwareVersion": "1.24.1",
+      "softwareVersion": "1.24.2",
       "author": {
         "@type": "Person",
         "name": "Elias Francisco Alvarado Soshina",
@@ -67,219 +73,345 @@
 
 <body>
 <div class="docs-shell">
-	<header class="site-header site-bar is-hero">
+	<header class="site-bar">
 		<div class="site-bar-inner">
-			<a class="site-brand" href="./" aria-label="Estructura: inicio"><img class="site-brand-logo" src="../estructura.logo.svg" alt="Estructura"></a>
+			<a class="site-brand" href="./" aria-label="Estructura: inicio"><img class="site-brand-logo" src="../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
+			<span class="site-version" title="Versión del núcleo">v1.24.2</span>
 			<nav class="site-links" aria-label="Sitio">
-				<a href="./#get_started">Guía</a>
+				<a href="guide/">Guía</a>
 				<a href="./#extensions">Extensiones</a>
-				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-				<span class="site-version" title="Versión del núcleo">v1.24.1</span>
-				<a class="site-lang" href="../" hreflang="en" lang="en">English</a>
+				<a class="is-wide" href="./#examples">Ejemplos</a>
 			</nav>
+			<div class="site-tools">
+				<button type="button" class="site-search"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span>Buscar</span> <kbd>Ctrl K</kbd></button>
+				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura" aria-label="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+				<a class="site-lang" href="../" hreflang="en" lang="en"><span>English</span> <abbr>EN</abbr></a>
+			</div>
 		</div>
 	</header>
-<div class="docs-container">
-	<header class="center-y padding site-header site-hero">
-		<h1>
-			<img id="logo" src="../estructura.logo.svg" alt="Estructura, JavaScript Framework">
-		</h1>
-		<p class="site-tagline">Despacho múltiple por tipos para JavaScript: ligero, sin dependencias y compatible desde ES3.</p>
-		<ul class="site-traits" aria-label="Características">
-			<li>Sin dependencias</li>
-			<li>ES3+</li>
-			<li>Tipos para TypeScript</li>
-			<li>MIT</li>
-		</ul>
-		<div class="site-actions">
-			<a class="docs-button docs-button-primary" href="#get_started">Empezar</a>
-			<a class="docs-button" href="#extensions">Ver extensiones</a>
-		</div>
-		<p class="site-install"><code>npm install estructura-js</code><button type="button" aria-live="polite" class="copy">Copiar</button></p>
-	</header>
-
-	<main class="docs-main">
-		<section class="margin-y">
-			<h2 id="description">Descripción</h2>
-				<div class="padding">
-					<p><strong>Estructura es un framework de JavaScript ligero y sin dependencias que permite asignar funciones que se vincularán automáticamente a tipos de datos personalizados o extendidos, basándose en uno o varios argumentos.</strong></p>
-					<p>Su objetivo es ofrecer una base sólida para programar en JavaScript frente a las conocidas peculiaridades del lenguaje en el manejo de tipos («type quirks»).</p>
-					<details>
-                        <summary><b>Leer más</b></summary>
-                        <p>Es una solución en tiempo de ejecución («runtime»), ligera y sin dependencias, que no requiere TypeScript ni verificación de tipos en tiempo de compilación («compile-time»), aunque el paquete npm incluye declaraciones de tipos para quien trabaje con TypeScript. Permite identificar cualquier tipo de dato, crear tipos personalizados, organizarlos y usarlos sabiendo que el despachador («dispatcher») vinculará de forma determinista las funciones registradas a sus tipos correspondientes, ya sean personalizados o predefinidos. Prioriza un bajo costo de despacho y es compatible con ES3 (1999) en adelante.</p>
-                        <p><strong>Rendimiento:</strong> cada llamada al despachador cuesta del orden de microsegundos. El costo crece con el número de argumentos, con la cantidad de tipos detectados por argumento y con las funciones de subtipo, que se ejecutan en cada llamada. Recomendaciones: reutilizar el resultado de <code>_e(valor)</code> cuando se llame varias veces a sus métodos, mantener ligeras las funciones de <code>_e.subtype()</code> y evitar cadenas de subtipos innecesariamente profundas.</p>
-                    </details>
+	<main class="home">
+		<header class="home-hero" id="description">
+			<div>
+				<h1>Despacho múltiple por tipos para JavaScript</h1>
+				<p class="home-lead">Estructura es un framework de JavaScript ligero y sin dependencias que permite asignar funciones que se vincularán automáticamente a tipos de datos personalizados o extendidos, basándose en uno o varios argumentos.</p>
+				<div class="home-actions">
+					<a class="docs-button docs-button-primary" href="guide/">Guía de inicio rápido</a>
+					<a class="docs-button" href="#extensions">Ver extensiones</a>
 				</div>
-		</section>
+				<p class="site-install"><code>npm install estructura-js</code><button type="button" aria-live="polite" class="copy">Copiar</button></p>
+				<ul class="home-traits" aria-label="Características">
+					<li>ES3+</li>
+					<li>UMD y módulos ES</li>
+					<li>Tipos para TypeScript</li>
+					<li>Licencia MIT</li>
+				</ul>
+			</div>
+			<div class="home-try">
+				<pre><code class="nohighlight"><span class="home-line">_e.<span class="hljs-title">subtype</span>({</span><span class="home-line">  <span class="hljs-type">Object</span>: { <span class="hljs-type">Price</span>: (it) =&gt; <span class="hljs-string">'eur'</span> <span class="hljs-keyword">in</span> it }</span><span class="home-line">});</span><span class="home-line"> </span><span class="home-line">_e.<span class="hljs-title">fn</span>({</span><span data-rule="Number">  <span class="hljs-type">Number</span>: { <span class="hljs-type">Number</span>: { <span class="hljs-attr">add</span>: ([a, b]) =&gt; a + b } },</span><span data-rule="String">  <span class="hljs-type">String</span>: { <span class="hljs-type">String</span>: { <span class="hljs-attr">add</span>: ([a, b]) =&gt; a + <span class="hljs-string">' '</span> + b } },</span><span data-rule="Array">  <span class="hljs-type">Array</span>:  { <span class="hljs-type">Array</span>:  { <span class="hljs-attr">add</span>: ([a, b]) =&gt; a.concat(b) } },</span><span data-rule="Date">  <span class="hljs-type">Date</span>:   { <span class="hljs-type">Number</span>: { <span class="hljs-attr">add</span>: ([day, n]) =&gt; addDays(day, n) } },</span><span data-rule="Price">  <span class="hljs-type">Price</span>:  { <span class="hljs-type">Price</span>:  { <span class="hljs-attr">add</span>: ([a, b]) =&gt; addPrices(a, b) } }</span><span class="home-line">});</span></code></pre>
+				<p class="home-hint">Seleccione una llamada: se resalta la definición que resuelve el despachador.</p>
+				<ul class="home-calls" aria-label="Llamadas al despachador">
+					<li><button type="button" aria-pressed="true" data-call="Number"><code>_e(2, 3).add()</code><code class="home-result">5</code></button></li>
+					<li><button type="button" aria-pressed="false" data-call="String"><code>_e('Hola', 'Ana').add()</code><code class="home-result">"Hola Ana"</code></button></li>
+					<li><button type="button" aria-pressed="false" data-call="Array"><code>_e([1, 2], [3]).add()</code><code class="home-result">[1, 2, 3]</code></button></li>
+					<li><button type="button" aria-pressed="false" data-call="Date"><code>_e(hoy, 7).add()</code><code class="home-result">la fecha dentro de 7 días</code></button></li>
+					<li><button type="button" aria-pressed="false" data-call="Price"><code>_e({ eur: 4 }, { eur: 2.5 }).add()</code><code class="home-result">{ eur: 6.5 }</code></button></li>
+				</ul>
+			</div>
+		</header>
 
-		<section class="margin-y">
-			<h2 id="get_started">Cómo utilizar</h2>
-
-			<div class="padding">
-                <strong>Importación:</strong>
-    			<ul class="separated">
-        			<li><button aria-expanded="false" aria-controls="npm" class="collapsed-links" data-read-more="+ npm" data-read-less="— npm">+ npm</button>
-        			    <pre class="entirely collapsed" id="npm"><code>npm install estructura-js
-
-// ESM (el paquete incluye declaraciones de tipos para TypeScript)
-import _e from 'estructura-js';
+		<section>
+			<h2 id="get_started">Inicio rápido</h2>
+			<ol class="home-steps">
+				<li>
+					<div>
+						<h3>Instalación</h3>
+						<p>Con npm, desde un CDN o como módulo ES. El paquete npm incluye las declaraciones de tipos para TypeScript.</p>
+					</div>
+					<ul class="docs-options" aria-label="Opciones de instalación">
+						<li>
+							<p>npm</p>
+<pre><code class="language-bash">npm install estructura-js</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+<pre><code class="language-javascript">import _e from 'estructura-js';
 
 // CommonJS
-const _e = require('estructura-js');</code><button aria-live="polite" class="copy">Copiar</button></pre></li>
-        			<li><button aria-expanded="true" aria-controls="umd" class="collapsed-links" data-read-more="+ UMD" data-read-less="— UMD">— UMD</button>
-        			    <pre class="entirely" id="umd"><code>&lt;!-- UMD / CDN: Unpkg --&gt;
-&lt;script src="https://unpkg.com/estructura-js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre></li>
-        			<li><button aria-expanded="false" aria-controls="esm" class="collapsed-links" data-read-more="+ ESM" data-read-less="— ESM">+ ESM</button>
-        			    <pre class="entirely collapsed" id="esm"><code>&lt;!-- ESM / CDN: Unpkg --&gt;
-&lt;script type="module"&gt;
-    import _e from 'https://unpkg.com/estructura-js/dist/estructura.esm.mjs';
-&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre></li>
+const _e = require('estructura-js');</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+						</li>
+						<li>
+							<p>CDN (navegador)</p>
+<pre><code class="language-html">&lt;script src="https://unpkg.com/estructura-js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+							<p>Compilación UMD: crea la variable global <code>_e</code>.</p>
+						</li>
+						<li>
+							<p>Módulo ES</p>
+<pre><code class="language-html">&lt;script type="module"&gt;
+  import _e from 'https://unpkg.com/estructura-js/dist/estructura.esm.mjs';
+&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+						</li>
+					</ul>
+				</li>
+				<li>
+					<div>
+						<h3>Asignaciones: <code>_e.fn()</code></h3>
+						<p>Los métodos se asignan a una secuencia de tipos: la primera clave es el tipo del primer argumento, y cada tipo anidado, el del siguiente argumento. Un método recibe los argumentos del despachador en un array.</p>
+					</div>
+<pre><code class="language-javascript">_e.fn({
+  String: {
+    describe: ([text]) =&gt; 'Texto: ' + text,
 
-    			</ul>
-			</div>
-			<div class="padding">
-			    <strong>Ejemplos:</strong>
-				<ul class="lines">
-					<li><strong>Código:</strong> <a href="https://github.com/okzgn/estructura/blob/main/README.es.md#guía-de-inicio-rápido">Guía de inicio rápido</a> — (Estructura)</li>
-					<li><strong>Código:</strong> <a href="https://github.com/okzgn/estructura/blob/main/README.es.md#_efnassignments">Registrar asignaciones de funciones/métodos para tipos o subtipos</a> — (Estructura)</li>
-					<li><strong>Código:</strong> <a href="https://github.com/okzgn/estructura/blob/main/README.es.md#_esubtypedefinitions">Registrar definiciones de tipos nuevos/personalizados</a> — (Estructura)</li>
-					<li><strong>Código:</strong> <a href="https://github.com/okzgn/estructura/blob/main/README.es.md#_econfigoptions">Configurar opciones de instancia: orden de especificidad en colisiones, forma de pasar argumentos, manejadores como métodos y control de errores</a> — (Estructura)</li>
-					<li><strong>Código:</strong> <a href="https://github.com/okzgn/estructura/blob/main/README.es.md#typescript">Uso con TypeScript</a> — (Estructura)</li>
-					<li><strong>Implementación:</strong> <a href="examples/auth-multiuser-interface/">Interfaz de autenticación para aplicación multiusuario</a> — (Estructura, extensiones: Handlers [Events], DOM, HTTP, Routing)</li>
-					<li><strong>Implementación:</strong> <a href="examples/pos-services-and-products/">Interfaz de punto de venta de servicios y productos</a> — (Estructura, extensiones: Handlers [Events], DOM, HTTP, Routing)</li>
-				</ul>
-			</div>
+    Number: {
+      repeat: ([text, times]) =&gt; text.repeat(times)
+    }
+  },
+  Array: {
+    describe: ([list]) =&gt; 'Lista de ' + list.length
+  }
+});</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+				</li>
+				<li>
+					<div>
+						<h3>Despacho: <code>_e()</code></h3>
+						<p>El despachador resuelve los tipos de sus argumentos en tiempo de ejecución y devuelve un objeto con los métodos asignados a esa secuencia.</p>
+					</div>
+<pre><code class="language-javascript">_e('hola').describe();   //&gt; "Texto: hola"
+_e([10, 20]).describe(); //&gt; "Lista de 2"
+_e('ab', 3).repeat();    //&gt; "ababab"</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+				</li>
+			</ol>
+			<p class="home-more">Subtipos y alias, colisiones, manejadores, control de errores y TypeScript: <a href="guide/">guía del núcleo</a>.</p>
 		</section>
 
-		<section class="margin-y">
-			<h2 id="docs">Documentación</h2>
-			<div class="padding">
-				<ul class="lines">
-					<li><strong>Versión: 1.24.1</strong></li>
-					<li><strong>Novedades v1.24.1:</strong> correcciones de errores, sin cambios en la API documentada, en los valores por defecto ni en el tiempo de despacho (solo las llamadas con una colisión de nombres tardan algo más: unos 0,3 microsegundos cada una). En el núcleo, <code>browser-dom</code> también reconoce las colecciones de formularios y selectores, las raíces shadow y los documentos XML; un valor lanzado que no tiene texto se informa como cualquier otro error; el segundo en el que un mensaje no se repite se cuenta desde que se escribió, sin un temporizador permanente; y <code>.fn()</code>, <code>.subtype()</code> e <code>.instance()</code> avisan de un valor no válido. En las extensiones, Handlers conserva los datos que guarda un handler en curso cuando su elemento se inicia de nuevo, un componente ya no se queda en <code>loading</code> cuando su script lanza un valor que no tiene texto, y Reactive conserva el valor que otro listener asigna durante el mismo evento. <a target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura/blob/main/README.es.md#notas-sobre-versiones-anteriores-y-actual">Notas de versión</a>.</li>
-					<li><strong>Licencia: MIT</strong></li>
-					<li><strong>NPM:</strong> <a target="_blank" rel="noopener noreferrer" href="https://npmjs.com/estructura-js">https://npmjs.com/estructura-js</a></li>
-					<li><strong>GitHub:</strong> <a target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura">https://github.com/okzgn/estructura</a></li>
-					<li><strong>Justificación:</strong> <a target="_blank" rel="noopener noreferrer" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/">Why not build frontend frameworks on raw HTML, CSS or JS?</a> (artículo analítico y propuesta del ecosistema).</li>
-					<li><strong>Prototipos originales:</strong> <a target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/emerald-prototype-2024-js">Emerald</a> (librería de JavaScript, 2016-2024, <a target="_blank" rel="noopener noreferrer" href="https://okzgn.github.io/emerald-prototype-2024-js/">sitio web</a>), <a target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/componentes-prototype-2025-js">Componentes</a> (framework frontend de JavaScript, 2025).</li>
-					<li><strong>Extensiones:</strong> la documentación de cada extensión está en la sección <a href="#extensions">Extensiones</a> (sus repositorios aún no son públicos).</li>
-				</ul>
-			</div>
+		<section>
+			<h2 id="docs">API del núcleo</h2>
+			<p>Seis funciones, cada una con su referencia en la guía.</p>
+			<ul class="home-api">
+				<li><a href="guide/#call"><code>_e(arg1, arg2, …)</code><span>Despachador: resuelve los tipos de sus argumentos, ejecuta los manejadores que coinciden y devuelve los métodos asignados a esa secuencia.</span></a></li>
+				<li><a href="guide/#fn"><code>_e.fn(assignments)</code><span>Registra métodos y manejadores para tipos, subtipos, alias o secuencias de tipos.</span></a></li>
+				<li><a href="guide/#subtype"><code>_e.subtype(definitions)</code><span>Registra subtipos y alias derivados de los tipos existentes.</span></a></li>
+				<li><a href="guide/#type"><code>_e.type(input)</code><span>Devuelve los tipos detectados en un valor, del más general al más específico.</span></a></li>
+				<li><a href="guide/#instance"><code>_e.instance(name, options)</code><span>Crea o recupera una instancia aislada, con sus propios tipos, asignaciones y opciones.</span></a></li>
+				<li><a href="guide/#config"><code>_e.config(options)</code><span>Configura una instancia: colisiones, paso de argumentos, manejadores como métodos y control de errores.</span></a></li>
+			</ul>
 		</section>
 
-		<section class="margin-y">
+		<section>
 			<h2 id="extensions">Extensiones</h2>
-
-			<div class="padding">
-                <p>Las extensiones son un conjunto modular de librerías para el desarrollo frontend, construidas sobre el núcleo de Estructura. Se publican como versiones candidatas (RC) bajo licencia AGPL v3, con licencia comercial disponible.</p>
-                <details>
-                 <summary><b>Leer más</b></summary>
-                 <p><b>Incluyen fundamentos como:</b> cliente HTTP, enrutamiento SPA, reactividad, control del DOM, eventos, orquestación de lógica, componentes declarativos o asíncronos y una base de datos SQLite en el navegador. Unificadas sobre el núcleo de despacho múltiple, forman un stack ligero y sin dependencias externas, salvo SQLite Frontend, que usa la compilación oficial de SQLite WASM. Las únicas dependencias entre ellas son dos: Components requiere HTTP y Handlers requiere Events.</p>
-                </details>
+			<p>Un conjunto modular de librerías para el desarrollo frontend, construidas sobre el núcleo. Son scripts UMD, publicados como versiones candidatas (RC) bajo licencia AGPL v3, con licencia comercial disponible.</p>
+			<div class="ext-groups">
+				<div>
+				<h3>DOM y reactividad</h3>
+				<ul class="ext-list">
+					<li class="ext-item" id="ext_dom">
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/dom/">DOM</a><span class="docs-badge">RC5</span></div>
+						<p>Lee y modifica propiedades del DOM con selectores, nodos o listas, con sanitización de URL.</p>
+						<p class="ext-item-meta">ES5+</p>
+					</li>
+					<li class="ext-item" id="ext_events">
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/events/">Events</a><span class="docs-badge">RC5</span></div>
+						<p>Eventos con namespaces, modos (once, capture, passive, signal), pausa y disparo manual.</p>
+						<p class="ext-item-meta">ES5/ES6+</p>
+					</li>
+					<li class="ext-item" id="ext_reactive">
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/reactive/">Reactive</a><span class="docs-badge">RC5</span></div>
+						<p>Plantillas {{ }} con enlace de datos bidireccional entre el estado y el DOM.</p>
+						<p class="ext-item-meta">ES6+</p>
+					</li>
+				</ul>
+				</div>
+				<div>
+				<h3>Arquitectura</h3>
+				<ul class="ext-list">
+					<li class="ext-item" id="ext_components">
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/components/">Components</a><span class="docs-badge">RC6</span></div>
+						<p>Carga declarativa de componentes HTML, CSS y JS con orquestación, dependencias y contingencias.</p>
+						<p class="ext-item-meta">ES5/ES6+ · Dependencia: HTTP</p>
+					</li>
+					<li class="ext-item" id="ext_handlers">
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/handlers/">Handlers</a><span class="docs-badge">RC6</span></div>
+						<p>Lógica declarativa con atributos <code>data-e-handler</code>: middlewares, estados de éxito/error y ciclo de vida.</p>
+						<p class="ext-item-meta">ES5/ES6+ · Dependencia: Events</p>
+					</li>
+					<li class="ext-item" id="ext_routing">
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/routing/">Routing</a><span class="docs-badge">RC5</span></div>
+						<p>Enrutamiento SPA con parámetros, middlewares encadenados y la API History.</p>
+						<p class="ext-item-meta">ES6+</p>
+					</li>
+				</ul>
+				</div>
+				<div>
+				<h3>Red y almacenamiento</h3>
+				<ul class="ext-list">
+					<li class="ext-item" id="ext_http">
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/http/">HTTP</a><span class="docs-badge">RC5</span></div>
+						<p>Peticiones HTTP sobre XMLHttpRequest, con callbacks o promesas, JSON y control de errores.</p>
+						<p class="ext-item-meta">ES3/ES5+</p>
+					</li>
+					<li class="ext-item" id="ext_sqlite_frontend">
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/sqlite.frontend/">SQLite Frontend</a><span class="docs-badge">RC5</span></div>
+						<p>SQLite en WebAssembly dentro de un Web Worker, con persistencia en OPFS.</p>
+						<p class="ext-item-meta">ES6+ · Autoalojada</p>
+					</li>
+				</ul>
+				</div>
 			</div>
+		</section>
 
-
-			<div class="padding">
-			    <strong>Extensiones disponibles:</strong>
-				<ul class="ext-grid">
-					<li class="ext-card">
-						<div class="ext-card-head"><a class="ext-card-title" href="extensions/http/">HTTP</a><span class="docs-badge">RC4</span></div>
-						<p class="ext-card-desc">Peticiones HTTP sobre XMLHttpRequest, con callbacks o promesas, JSON y control de errores.</p>
-						<p class="ext-card-meta"><span>ES3/ES5+</span><span>AGPL v3</span><span>UMD</span></p>
-						<div class="ext-card-actions"><button aria-expanded="false" aria-controls="ext_http" class="collapsed-links" data-read-more="+ Importación" data-read-less="— Importación">+ Importación</button></div>
-						<pre class="entirely collapsed" id="ext_http"><code>&lt;!-- EXTENSIÓN: Estructura / HTTP --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/http/estructura.http.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre>
-					</li>
-					<li class="ext-card">
-						<div class="ext-card-head"><a class="ext-card-title" href="extensions/dom/">DOM</a><span class="docs-badge">RC4</span></div>
-						<p class="ext-card-desc">Lee y modifica propiedades del DOM con selectores, nodos o listas, con sanitización de URL.</p>
-						<p class="ext-card-meta"><span>ES5+</span><span>AGPL v3</span><span>UMD</span></p>
-						<div class="ext-card-actions"><button aria-expanded="false" aria-controls="ext_dom" class="collapsed-links" data-read-more="+ Importación" data-read-less="— Importación">+ Importación</button></div>
-						<pre class="entirely collapsed" id="ext_dom"><code>&lt;!-- EXTENSIÓN: Estructura / DOM --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/dom/estructura.dom.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre>
-					</li>
-					<li class="ext-card">
-						<div class="ext-card-head"><a class="ext-card-title" href="extensions/events/">Events</a><span class="docs-badge">RC4</span></div>
-						<p class="ext-card-desc">Eventos con namespaces, modos (once, capture, passive, signal), pausa y disparo manual.</p>
-						<p class="ext-card-meta"><span>ES5/ES6+</span><span>AGPL v3</span><span>UMD</span></p>
-						<div class="ext-card-actions"><button aria-expanded="false" aria-controls="ext_events" class="collapsed-links" data-read-more="+ Importación" data-read-less="— Importación">+ Importación</button></div>
-						<pre class="entirely collapsed" id="ext_events"><code>&lt;!-- EXTENSIÓN: Estructura / Events --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/events/estructura.events.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre>
-					</li>
-					<li class="ext-card">
-						<div class="ext-card-head"><a class="ext-card-title" href="extensions/components/">Components</a><span class="docs-badge">RC5</span></div>
-						<p class="ext-card-desc">Carga declarativa de componentes HTML, CSS y JS con orquestación, dependencias y contingencias.</p>
-						<p class="ext-card-meta"><span>ES5/ES6+</span><span>AGPL v3</span><span>UMD</span><span>Dep.: HTTP</span></p>
-						<div class="ext-card-actions"><button aria-expanded="false" aria-controls="ext_components" class="collapsed-links" data-read-more="+ Importación" data-read-less="— Importación">+ Importación</button></div>
-						<pre class="entirely collapsed" id="ext_components"><code>&lt;!-- DEPENDENCIA: Estructura / HTTP --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/http/estructura.http.js"&gt;&lt;/script&gt;
-
-&lt;!-- EXTENSIÓN: Estructura / Components --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/components/estructura.components.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre>
-					</li>
-					<li class="ext-card">
-						<div class="ext-card-head"><a class="ext-card-title" href="extensions/handlers/">Handlers</a><span class="docs-badge">RC5</span></div>
-						<p class="ext-card-desc">Lógica declarativa con atributos data-e-handler: middlewares, estados de éxito/error y ciclo de vida.</p>
-						<p class="ext-card-meta"><span>ES5/ES6+</span><span>AGPL v3</span><span>UMD</span><span>Dep.: Events</span></p>
-						<div class="ext-card-actions"><button aria-expanded="false" aria-controls="ext_handlers" class="collapsed-links" data-read-more="+ Importación" data-read-less="— Importación">+ Importación</button></div>
-						<pre class="entirely collapsed" id="ext_handlers"><code>&lt;!-- DEPENDENCIA: Estructura / Events --&gt;
+		<section>
+			<h2 id="import">Importación</h2>
+			<p class="home-choose">Seleccione las extensiones: el resultado incluye el núcleo y sus dependencias, en orden de carga.</p>
+			<div class="home-import">
+				<form autocomplete="off">
+					<fieldset>
+						<legend>Extensiones</legend>
+						<div class="home-options">
+							<label><input type="checkbox" name="extension" value="dom"> DOM</label>
+							<label><input type="checkbox" name="extension" value="events"> Events</label>
+							<label><input type="checkbox" name="extension" value="reactive"> Reactive</label>
+							<label><input type="checkbox" name="extension" value="components"> Components</label>
+							<label><input type="checkbox" name="extension" value="handlers" checked> Handlers</label>
+							<label><input type="checkbox" name="extension" value="routing"> Routing</label>
+							<label><input type="checkbox" name="extension" value="http"> HTTP</label>
+							<label><input type="checkbox" name="extension" value="sqlite.frontend"> SQLite Frontend</label>
+						</div>
+					</fieldset>
+					<fieldset>
+						<legend>Versión</legend>
+						<div class="home-options">
+							<label><input type="radio" name="version" value="latest" checked> Última</label>
+							<label><input type="radio" name="version" value="fixed"> Fijada: v1.24.2</label>
+						</div>
+					</fieldset>
+				</form>
+				<div>
+<pre><code class="language-html">&lt;!-- Núcleo --&gt;
+&lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
+&lt;!-- Events: dependencia de Handlers --&gt;
 &lt;script src="https://estructura.okzgn.com/extensions/events/estructura.events.js"&gt;&lt;/script&gt;
-
-&lt;!-- EXTENSIÓN: Estructura / Handlers --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/handlers/estructura.handlers.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre>
-					</li>
-					<li class="ext-card">
-						<div class="ext-card-head"><a class="ext-card-title" href="extensions/reactive/">Reactive</a><span class="docs-badge">RC4</span></div>
-						<p class="ext-card-desc">Plantillas {{ }} con enlace de datos bidireccional entre el estado y el DOM.</p>
-						<p class="ext-card-meta"><span>ES6+</span><span>AGPL v3</span><span>UMD</span></p>
-						<div class="ext-card-actions"><button aria-expanded="false" aria-controls="ext_reactive" class="collapsed-links" data-read-more="+ Importación" data-read-less="— Importación">+ Importación</button></div>
-						<pre class="entirely collapsed" id="ext_reactive"><code>&lt;!-- EXTENSIÓN: Estructura / Reactive --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/reactive/estructura.reactive.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre>
-					</li>
-					<li class="ext-card">
-						<div class="ext-card-head"><a class="ext-card-title" href="extensions/routing/">Routing</a><span class="docs-badge">RC4</span></div>
-						<p class="ext-card-desc">Enrutamiento SPA con parámetros, middlewares encadenados y la API History.</p>
-						<p class="ext-card-meta"><span>ES6+</span><span>AGPL v3</span><span>UMD</span></p>
-						<div class="ext-card-actions"><button aria-expanded="false" aria-controls="ext_routing" class="collapsed-links" data-read-more="+ Importación" data-read-less="— Importación">+ Importación</button></div>
-						<pre class="entirely collapsed" id="ext_routing"><code>&lt;!-- EXTENSIÓN: Estructura / Routing --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/routing/estructura.routing.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre>
-					</li>
-					<li class="ext-card">
-						<div class="ext-card-head"><a class="ext-card-title" href="extensions/sqlite.frontend/">SQLite Frontend</a><span class="docs-badge">RC4</span></div>
-						<p class="ext-card-desc">SQLite en WebAssembly dentro de un Web Worker, con persistencia en OPFS.</p>
-						<p class="ext-card-meta"><span>ES6+ / WebAssembly / Web Workers / OPFS</span><span>AGPL v3</span><span>UMD</span><span>autoalojado</span></p>
-						<div class="ext-card-actions"><button aria-expanded="false" aria-controls="ext_sqlite_frontend" class="collapsed-links" data-read-more="+ Importación" data-read-less="— Importación">+ Importación</button></div>
-						<pre class="entirely collapsed" id="ext_sqlite_frontend"><code>&lt;!-- EXTENSIÓN: Estructura / SQLite Frontend (autoalojada): copie estructura.sqlite.frontend.js,
-     estructura.sqlite.frontend.wasm.worker.js y _dependencies/_sqlite/ en el mismo
-     directorio que esta página. El Worker no puede cargarse desde un CDN. --&gt;
-&lt;script src="estructura.sqlite.frontend.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre>
-					</li>
-				</ul>
+&lt;!-- Handlers --&gt;
+&lt;script src="https://estructura.okzgn.com/extensions/handlers/estructura.handlers.js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+					<p class="docs-note" hidden>SQLite Frontend es autoalojada: sus archivos deben estar en la carpeta de la página. Vea los <a href="extensions/sqlite.frontend/#install">archivos necesarios</a>.</p>
+				</div>
 			</div>
+			<div class="home-details">
+				<details>
+					<summary>Bundlers y módulos ES</summary>
+					<p>Las extensiones leen el núcleo de la variable global <code>_e</code>, que la importación ESM no crea. Asígnela en un módulo propio, importado en primer lugar:</p>
+<pre><code class="language-javascript">// core.js
+import _e from 'estructura-js';
+globalThis._e = globalThis._e || _e; // Si varios paquetes incluyen el núcleo, se conserva el primero
 
-			<div class="padding">
-			    <strong>Requisito: cargue primero el núcleo de Estructura como script UMD (las extensiones usan la variable global <code>_e</code>; con la importación ESM no existe):</strong>
-
-				<ul class="separated">
-				<li><button aria-expanded="true" aria-controls="cdn_unpkg" class="collapsed-links" data-read-more="+ CDN: Unpkg" data-read-less="— CDN: Unpkg">— CDN: Unpkg</button>
-				    <pre class="entirely" id="cdn_unpkg"><code>&lt;!-- CDN: Unpkg --&gt;
-&lt;script src="https://unpkg.com/estructura-js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre></li>
-				<li><button aria-expanded="false" aria-controls="cdn_jsdelivr" class="collapsed-links" data-read-more="+ CDN: JSDelivr" data-read-less="— CDN: JSDelivr">+ CDN: JSDelivr</button>
-				    <pre class="entirely collapsed" id="cdn_jsdelivr"><code>&lt;!-- CDN: JSDelivr --&gt;
-&lt;script src="https://cdn.jsdelivr.net/npm/estructura-js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre></li>
-				<li><button aria-expanded="false" aria-controls="cdn_estructura" class="collapsed-links" data-read-more="+ CDN: Estructura" data-read-less="— CDN: Estructura">+ CDN: Estructura</button>
-				    <pre class="entirely collapsed" id="cdn_estructura"><code>&lt;!-- CDN: Estructura --&gt;
-&lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copiar</button></pre></li>
-				</ul>
-				<p>Con una herramienta de compilación o con módulos ES, asigne el núcleo al objeto global antes de que se evalúe cualquier extensión: <code>globalThis._e = _e;</code> en un módulo propio, importado en primer lugar. El orden de carga se mantiene (HTTP antes que Components, Events antes que Handlers). Las extensiones guardan su estado en instancias con nombre del núcleo (<code>http</code>, <code>dom</code>, <code>events</code>, <code>handlers</code>, <code>components</code>, <code>reactive</code>, <code>routing</code>, <code>sqlite_frontend</code>): no use esos nombres para sus propias instancias. Sobre ellas, <code>.config()</code> solo cambia <code>errors</code> (en HTTP, nada). Cargar otra vez una extensión no tiene efecto: la segunda carga se ignora con un aviso. Cargue el núcleo una sola vez: si lo incluyen varios paquetes, conserve el primero con <code>globalThis._e = globalThis._e || _e;</code>.</p>
-				<p><strong>Una versión que no cambia:</strong> estas direcciones sirven siempre la última versión. Para decidir cuándo actualizar, use la de la etiqueta de una versión, la misma para todo: <code>https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.1/estructura.umd.min.js</code> para el núcleo y <code>https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.1/extensions/http/estructura.http.min.js</code>, por ejemplo, para una extensión (<code>v1.24.1</code> es la etiqueta de esa versión en el repositorio, con el mismo núcleo que el paquete npm <code>estructura-js@1.24.1</code>). Con <code>.js</code> en lugar de <code>.min.js</code>, el archivo se sirve sin minificar.</p>
+// main.js
+import './core.js';
+import './estructura.events.js';   // Dependencia de Handlers
+import './estructura.handlers.js';</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+					<ul>
+						<li>El orden de carga se mantiene: HTTP antes que Components, y Events antes que Handlers.</li>
+						<li>Las extensiones guardan su estado en instancias con nombre del núcleo (<code>http</code>, <code>dom</code>, <code>events</code>, <code>handlers</code>, <code>components</code>, <code>reactive</code>, <code>routing</code>, <code>sqlite_frontend</code>): no use esos nombres para sus propias instancias. Sobre ellas, <code>.config()</code> solo cambia <code>errors</code> (en HTTP, nada).</li>
+						<li>Cargar otra vez una extensión no tiene efecto: la segunda carga se ignora con un aviso.</li>
+					</ul>
+				</details>
+				<details>
+					<summary>Fijación de versión</summary>
+					<p>Las direcciones de «Última» sirven siempre la versión más reciente. Para controlar cuándo actualizar, use las de la etiqueta de una versión, la misma para todos los archivos:</p>
+<pre><code class="language-html">&lt;!-- Núcleo --&gt;
+&lt;script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.2/estructura.umd.min.js"&gt;&lt;/script&gt;
+&lt;!-- Extensión --&gt;
+&lt;script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.2/extensions/http/estructura.http.min.js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+					<p><code>v1.24.2</code> es la etiqueta de esa versión en el repositorio, con el mismo núcleo que el paquete npm <code>estructura-js@1.24.2</code>. Con <code>.js</code> en lugar de <code>.min.js</code>, el archivo se sirve sin minificar.</p>
+				</details>
 			</div>
+		</section>
+
+		<section>
+			<h2 id="examples">Aplicaciones de ejemplo</h2>
+			<p>Implementaciones con el núcleo y las extensiones Handlers, Events, DOM, HTTP y Routing.</p>
+			<div class="home-pair">
+				<div>
+					<h3>Interfaz de autenticación para aplicación multiusuario</h3>
+					<p>Registro, inicio de sesión, sesiones y tiques por horas en rutas SPA. El servidor es simulado: se aceptan cualquier usuario y cualquier contraseña.</p>
+					<p class="home-links"><a href="examples/auth-multiuser-interface/">Demo en vivo</a> <a target="_blank" rel="noopener noreferrer" href="https://github.com/estructura-js/estructura-js.github.io/tree/main/es/examples/auth-multiuser-interface">Código fuente</a></p>
+				</div>
+				<div>
+					<h3>Interfaz de punto de venta de servicios y productos</h3>
+					<p>Secciones con su propia ruta SPA, tablas y paneles. Los registros son datos de relleno.</p>
+					<p class="home-links"><a href="examples/pos-services-and-products/">Demo en vivo</a> <a target="_blank" rel="noopener noreferrer" href="https://github.com/estructura-js/estructura-js.github.io/tree/main/es/examples/pos-services-and-products">Código fuente</a></p>
+				</div>
+			</div>
+		</section>
+
+		<section>
+			<h2 id="news">Novedades de v1.24.2</h2>
+			<p>Correcciones de errores en el núcleo y en las extensiones. No cambian la API documentada, los valores por defecto ni el tiempo de despacho.</p>
+			<div class="home-pair">
+				<div>
+					<h3>Núcleo</h3>
+					<ul>
+						<li>Un desbordamiento de pila se relanza siempre, también con <code>errors: 'console'</code>: una recursión sin fin falla en lugar de mantener ocupado el programa.</li>
+						<li><code>browser-dom</code> también reconoce <code>&lt;time&gt;</code>, <code>&lt;data&gt;</code> y <code>&lt;selectedcontent&gt;</code> como <code>Node</code>.</li>
+						<li>Un manejador que devuelve <code>this</code> conserva los métodos fusionados con él.</li>
+						<li>Un mensaje escrito mientras se cargan los módulos ya no falla en Cloudflare Workers.</li>
+					</ul>
+				</div>
+				<div>
+					<h3>Extensiones</h3>
+					<ul>
+						<li>Components: una vista que se vuelve a renderizar y un coordinador que se vuelve a iniciar conservan sus IDs. Una petición que cancela el navegador es una carga fallida, con su contingencia.</li>
+						<li>Events: <code>stopImmediatePropagation()</code> y un <code>signal</code> que se aborta durante un despacho detienen también los callbacks que aún no se han ejecutado.</li>
+						<li>Reactive: el cursor conserva su posición mientras el usuario escribe, y <code>delete state.x</code> actualiza las plantillas.</li>
+						<li>Routing: <code>ctx.state</code> también está disponible tras volver a cargar la página.</li>
+						<li>HTTP: cada petición conserva los callbacks que tenían sus opciones al iniciarse.</li>
+					</ul>
+				</div>
+			</div>
+			<p class="home-more"><a target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura/blob/main/README.es.md#notas-sobre-versiones-anteriores-y-actual">Notas de todas las versiones</a></p>
 		</section>
 	</main>
-
-	<footer class="center-y padding docs-footer">
-		<p>&copy; 2026 <a href="https://okzgn.com">OKZGN</a></p>
+	<footer class="site-footer">
+		<div class="site-footer-inner">
+			<nav aria-label="Mapa del sitio">
+				<div>
+					<h2>Documentación</h2>
+					<ul>
+					<li><a href="guide/">Guía</a></li>
+					<li><a href="./#import">Importación</a></li>
+					<li><a href="examples/auth-multiuser-interface/">Autenticación</a></li>
+					<li><a href="examples/pos-services-and-products/">Punto de venta</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Extensiones</h2>
+					<ul>
+					<li><a href="extensions/dom/">DOM</a></li>
+					<li><a href="extensions/events/">Events</a></li>
+					<li><a href="extensions/reactive/">Reactive</a></li>
+					<li><a href="extensions/components/">Components</a></li>
+					<li><a href="extensions/handlers/">Handlers</a></li>
+					<li><a href="extensions/routing/">Routing</a></li>
+					<li><a href="extensions/http/">HTTP</a></li>
+					<li><a href="extensions/sqlite.frontend/">SQLite Frontend</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Proyecto</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/estructura" target="_blank" rel="noopener noreferrer">Repositorio del núcleo</a></li>
+					<li><a href="https://github.com/estructura-js/estructura-js.github.io" target="_blank" rel="noopener noreferrer">Repositorio del sitio</a></li>
+					<li><a href="https://npmjs.com/estructura-js" target="_blank" rel="noopener noreferrer">Paquete npm</a></li>
+					<li><a href="https://github.com/okzgn/estructura/blob/main/README.es.md#notas-sobre-versiones-anteriores-y-actual" target="_blank" rel="noopener noreferrer">Notas de versión</a></li>
+					<li><a href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/" target="_blank" rel="noopener noreferrer">Justificación (artículo)</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Prototipos originales</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/emerald-prototype-2024-js" target="_blank" rel="noopener noreferrer">Emerald (2016–2024)</a></li>
+					<li><a href="https://okzgn.github.io/emerald-prototype-2024-js/" target="_blank" rel="noopener noreferrer">Emerald: sitio web</a></li>
+					<li><a href="https://github.com/okzgn/componentes-prototype-2025-js" target="_blank" rel="noopener noreferrer">Componentes (2025)</a></li>
+					</ul>
+				</div>
+			</nav>
+			<p class="site-footer-legal">&copy; 2026 <a href="https://okzgn.com">OKZGN</a>. Núcleo: licencia MIT. Extensiones: licencia AGPL v3 o comercial.</p>
+		</div>
 	</footer>
-</div></div>
+</div>
 </body>
 </html>

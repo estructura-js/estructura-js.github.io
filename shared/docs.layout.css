@@ -1,203 +1,167 @@
-/* shared/docs.layout.css — docs layout: fixed top bar, home page, three columns (extensions, content, table of contents), and footer. */
+/* shared/docs.layout.css — docs layout: top bar, reading page (navigation, content, table of contents), and footer.
+   The widths of the media queries are in em, here and in the other files, so that they follow the letter size chosen in
+   the browser. With the usual one (16 px), 64em are 1024 px. "79.99em" and "80em" leave no gap between them, also with
+   zoom, when the width is not a whole number. */
 .docs-shell {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--docs-paper);
   /* Safety net: nothing decorative widens the page (clip does not break the fixed bar, unlike hidden) */
   overflow-x: clip;
+  --docs-gutter: var(--docs-space-3);
+}
+@media screen and (min-width: 40em) {
+  .docs-shell { --docs-gutter: var(--docs-space-5); }
 }
 
 .docs-container {
   width: 100%;
   max-width: var(--docs-measure);
   margin-inline: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--docs-space-5);
-  padding-inline: var(--docs-space-3);
-  padding-block: var(--docs-space-3) var(--docs-space-5);
-}
-@media screen and (min-width: 640px) {
-  .docs-container { padding-inline: var(--docs-space-5); padding-block: var(--docs-space-5) var(--docs-space-6); }
+  flex: 1;
+  padding-inline: var(--docs-gutter);
+  padding-block: var(--docs-space-5) var(--docs-space-7);
 }
 
-/* ---------- Fixed top bar (all pages) ---------- */
+/* ---------- Top bar (all pages): where you are on the left, tools on the right ---------- */
 header.site-bar {
   position: sticky; top: 0; z-index: 50;
-  background: color-mix(in srgb, var(--docs-paper) 86%, transparent);
-  -webkit-backdrop-filter: saturate(1.4) blur(10px);
-          backdrop-filter: saturate(1.4) blur(10px);
-  border-bottom: 1px solid var(--docs-line);
-  transition: box-shadow var(--docs-dur-3) var(--docs-ease), background-color var(--docs-dur-3) var(--docs-ease);
-}
-/* On scroll (docs.js adds .is-scrolled): the bar separates from the content with a soft shadow */
-header.site-bar.is-scrolled {
   background: color-mix(in srgb, var(--docs-paper) 92%, transparent);
-  box-shadow: var(--docs-shadow-s);
+  -webkit-backdrop-filter: blur(10px);
+          backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--docs-line);
 }
 .site-bar-inner {
   max-width: var(--docs-measure); margin-inline: auto;
   height: var(--docs-bar-h);
-  display: flex; align-items: center; justify-content: space-between; gap: var(--docs-space-3);
-  padding-inline: var(--docs-space-3);
+  display: flex; align-items: center; gap: var(--docs-space-4);
+  padding-inline: var(--docs-gutter);
 }
-@media screen and (min-width: 640px) {
-  .site-bar-inner { padding-inline: var(--docs-space-5); }
+.site-brand { display: inline-flex; align-items: center; flex: none; }
+.site-brand:hover, .site-brand:focus-visible { opacity: 0.75; }
+.site-brand-logo { display: block; width: 6.75rem; height: auto; }
+.site-version { font-family: var(--docs-mono); font-size: 0.72rem; color: var(--docs-muted); margin-left: calc(var(--docs-space-3) * -1); }
+/* A link that has no room (a narrow window with large letters) goes to a second line, out of sight until it takes the
+   focus, instead of pushing the tools out of the window: the footer has the same links */
+.site-links {
+  display: flex; flex: 1; flex-wrap: wrap; align-content: flex-start; gap: var(--docs-space-1);
+  min-width: 0; height: 2.25rem; overflow: hidden;
 }
-.site-brand { display: inline-flex; align-items: center; flex: 0 0 auto; }
-.site-brand:hover, .site-brand:focus-visible { text-decoration: none; opacity: 0.75; }
-/* Home page (docs.js toggles .is-hero): the bar logo is hidden while the large logo is visible.
-   It keeps its space and remains focusable: with the keyboard it shows again */
-.site-brand { transition: opacity var(--docs-dur-3) var(--docs-ease), transform var(--docs-dur-3) var(--docs-ease); }
-header.site-bar.is-hero .site-brand:not(:focus-visible) { opacity: 0; transform: translateY(calc(var(--docs-rise) * -0.5)); pointer-events: none; }
-.site-links { display: flex; align-items: center; gap: var(--docs-space-1); }
-/* Links as pills: comfortable touch area and visible active state */
-.site-links a {
-  display: inline-flex; align-items: center; gap: 0.4rem;
-  min-height: 2.25rem; padding: 0.3rem 0.75rem;
-  border-radius: var(--docs-radius-pill);
+.site-links::before { content: ''; height: 100%; margin-right: calc(var(--docs-space-1) * -1); }
+.site-links a:focus-visible { outline-offset: -0.125rem; }
+.site-links a, .site-tools a {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 2.25rem; padding: 0.3rem 0.7rem;
+  border-radius: var(--docs-radius-s);
   color: var(--docs-muted); font-size: var(--docs-font-m); font-weight: 700;
 }
-.site-links a:hover, .site-links a:focus-visible { color: var(--docs-ink); background: var(--docs-chip); text-decoration: none; }
-.site-links a[aria-current] { color: var(--docs-accent-ink); background: var(--docs-accent-soft); }
-.site-version {
-  margin-left: var(--docs-space-2);
-  font-family: var(--docs-mono); font-size: var(--docs-font-2xs); color: var(--docs-muted);
-  padding: 0.1rem 0.55rem; border: 1px solid var(--docs-line); border-radius: var(--docs-radius-pill);
+.site-links a:hover, .site-links a:focus-visible, .site-tools a:hover, .site-tools a:focus-visible { color: var(--docs-ink); background: var(--docs-chip); }
+.site-links a[aria-current] { color: var(--docs-ink); }
+.site-tools { display: flex; align-items: center; gap: var(--docs-space-1); }
+.site-tools svg { flex: none; }
+/* Search: looks like the field it opens (docs.js) */
+.site-search {
+  display: inline-flex; align-items: center; gap: var(--docs-space-2);
+  min-width: 12rem; min-height: 2.25rem; padding: 0.3rem 0.4rem 0.3rem 0.7rem;
+  margin-right: var(--docs-space-2);
+  border: 1px solid var(--docs-line-strong); border-radius: var(--docs-radius-s);
+  background: var(--docs-card); color: var(--docs-muted);
+  font-size: var(--docs-font-m); font-weight: 400;
 }
-/* Language switcher ("Español" / "English"): highlighted pill at the end of the bar */
-.site-links a.site-lang {
-  margin-left: var(--docs-space-2);
-  color: var(--docs-accent-ink); background: var(--docs-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--docs-line-strong);
+.site-search:hover { border-color: var(--docs-accent); color: var(--docs-ink); }
+.site-search svg { flex: none; color: var(--docs-accent); }
+.site-search kbd { margin-left: auto; }
+kbd {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--docs-line); border-radius: 0.25rem;
+  background: var(--docs-chip); color: var(--docs-muted);
+  font-size: 0.72rem; line-height: 1.4; white-space: nowrap;
 }
-.site-links a.site-lang:hover, .site-links a.site-lang:focus-visible {
-  color: var(--docs-accent-ink); background: var(--docs-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--docs-accent);
+/* Without scripts the search cannot open */
+@media (scripting: none) { .site-search { display: none; } }
+/* What is chosen is marked with color: with the colors of the system, it needs a line */
+@media (forced-colors: active) {
+  :is(.docs-nav a, .docs-toc a, .docs-search a, .docs-tab, .home-calls button):is([aria-current], [aria-selected="true"], [aria-pressed="true"]), .home-try .is-match { outline: 2px solid Highlight; outline-offset: -2px; }
 }
-@media screen and (max-width: 639px) {
-  .site-links { gap: 0; margin-right: calc(var(--docs-space-2) * -1); }
-  .site-links a { padding-inline: 0.5rem; }
-  .site-links a.site-lang { margin-left: var(--docs-space-1); }
-  .site-version, .site-github span { display: none; }
+
+@media screen and (max-width: 63.99em) {
+  .site-search { min-width: 0; margin-right: 0; padding: 0.3rem 0.6rem; border-color: transparent; background: transparent; }
+  .site-search kbd { display: none; }
+  .site-search svg { width: 1.15rem; height: 1.15rem; }
 }
-/* Narrow phones: tighter pills so the language switcher keeps its full label */
-@media screen and (max-width: 399px) {
+@media screen and (max-width: 47.99em) {
+  .site-bar-inner { gap: var(--docs-space-3); }
+  .site-version, .site-tools a.site-github, .site-links a.is-wide { display: none; }
+  .site-links { gap: 0; }
+  .site-links::before { margin-right: 0; }
+  .site-links a, .site-tools a { padding-inline: 0.5rem; }
+  .site-tools { margin-right: calc(var(--docs-space-2) * -1); }
+}
+/* The language switcher shows the whole name, or its code when there is no room */
+.site-lang abbr { display: none; text-decoration: none; }
+@media screen and (max-width: 29.99em) {
+  .site-lang abbr { display: inline; }
+}
+/* The name that has no room is out of sight, but it is still the one that screen readers say */
+@media screen and (max-width: 63.99em) {
+  .site-search span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media screen and (max-width: 29.99em) {
+  .site-lang span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* Most phones, and an ordinary window with 400% zoom (320 px): a smaller logo and margins */
+@media screen and (max-width: 25.99em) {
   .site-bar-inner { gap: var(--docs-space-2); }
-  .site-links a { padding-inline: 0.4rem; }
-  .site-links a.site-lang { margin-left: 0; }
-}
-@media screen and (max-width: 374px) {
-  .site-links a { padding-inline: 0.3rem; }
-}
-/* 320 px, also an ordinary window with 400% zoom: a smaller logo and margins, so the bar is not cut */
-@media screen and (max-width: 359px) {
-  .site-bar-inner { gap: var(--docs-space-1); padding-inline: var(--docs-space-2); }
-  .site-bar-inner .site-brand-logo { width: 4.75rem; }
-  .site-links { margin-right: 0; }
-  .site-links a { padding-inline: 0.25rem; }
+  .site-brand-logo { width: 5rem; }
+  .site-links a, .site-tools a, .site-search { padding-inline: 0.25rem; }
+  .site-tools { gap: 0; margin-right: calc(var(--docs-space-1) * -1); }
 }
 
-/* Reading progress: thin line under the bar (docs.js updates --docs-progress) */
-.docs-progress {
-  position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
-  background: var(--docs-accent);
-  transform-origin: 0 50%;
-  transform: scaleX(var(--docs-progress, 0));
-  pointer-events: none;
-}
+/* ---------- Reading page: navigation, content, and table of contents ---------- */
+.docs-main { display: block; width: 100%; max-width: var(--docs-content); margin-inline: auto; min-width: 0; }
 
-/* ---------- Home page: centered hero ---------- */
-header.site-hero {
-  display: flex; flex-direction: column; align-items: center;
-  gap: var(--docs-space-3);
-  padding-inline: 0;
-  padding-block: clamp(2.5rem, 1.5rem + 5vw, 5.5rem) clamp(2rem, 1.5rem + 2vw, 3.5rem);
-  text-align: center;
-}
-.site-hero h1 { display: flex; flex-direction: column; align-items: center; margin-bottom: var(--docs-space-1); }
-
-/* ---------- Body: extensions navigation, content, and table of contents (grouped by docs.js) ---------- */
-.docs-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--docs-space-5);
-}
-/* Single column: everything shares the reading measure, centered */
-.docs-body > *, .docs-main {
-  width: 100%;
-  max-width: var(--docs-content);
-  margin-inline: auto;
-}
-.docs-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--docs-space-5);
-  min-width: 0;
-}
-.docs-body .docs-sidebar { order: 0; }
-.docs-body .docs-toc { order: 1; }
-.docs-body .docs-main { order: 2; }
-
-/* From 1024 px: extensions on the left; the table of contents stays collapsible above the content */
-@media screen and (min-width: 1024px) {
-  .docs-body.has-sidebar {
-    display: grid;
+/* From 1024 px: the navigation is a fixed column on the left */
+@media screen and (min-width: 64em) {
+  .docs-page {
+    display: grid; align-items: start;
     grid-template-columns: var(--docs-sidebar-w) minmax(0, 1fr);
-    grid-template-areas: "side toc" "side main";
-    column-gap: var(--docs-space-6); row-gap: var(--docs-space-5);
-    align-items: start;
-  }
-  .docs-body.has-sidebar .docs-sidebar {
-    grid-area: side; margin-inline: 0;
-    position: sticky; top: calc(var(--docs-bar-h) + var(--docs-space-4));
-  }
-  .docs-body.has-sidebar .docs-toc { grid-area: toc; }
-  .docs-body.has-sidebar .docs-main { grid-area: main; }
-}
-
-/* From 1280 px: the table of contents moves to the right and stays fixed while scrolling (three columns with a sidebar) */
-@media screen and (min-width: 1280px) {
-  .docs-body {
-    display: grid;
-    /* Without a sidebar: content centered under the hero, table of contents in the right margin */
-    grid-template-columns: minmax(var(--docs-toc-w), 1fr) minmax(0, var(--docs-content)) minmax(var(--docs-toc-w), 1fr);
-    grid-template-areas: ". main toc";
     column-gap: var(--docs-space-6);
-    align-items: start;
   }
-  .docs-body.has-sidebar {
-    grid-template-columns: var(--docs-sidebar-w) minmax(0, 1fr) var(--docs-toc-w);
-    grid-template-areas: "side main toc";
-  }
-  .docs-body .docs-main { grid-area: main; }
-  .docs-body .docs-toc {
-    grid-area: toc; justify-self: start;
-    width: var(--docs-toc-w); margin-inline: 0;
-    position: sticky; top: calc(var(--docs-bar-h) + var(--docs-space-4));
+  .docs-sidebar {
+    position: sticky; top: calc(var(--docs-bar-h) + var(--docs-space-5));
     max-height: calc(100dvh - var(--docs-bar-h) - var(--docs-space-6));
-    overflow: auto; scrollbar-width: thin;
-    /* Its own scroll does not drag the page along, and it follows the current section smoothly (docs.js) */
-    overscroll-behavior: contain; scroll-behavior: smooth;
+    overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain;
   }
 }
-
-/* ---------- Footer ---------- */
-footer.docs-footer {
-  display: flex;
-  justify-content: center;
-  margin-top: var(--docs-space-5);
-  padding-block: var(--docs-space-5) var(--docs-space-3);
-  border-top: 1px solid var(--docs-line);
-  color: var(--docs-muted);
-  font-size: var(--docs-font-s);
+/* From 1280 px: the table of contents is another fixed column, on the right */
+@media screen and (min-width: 80em) {
+  .docs-page { grid-template-columns: var(--docs-sidebar-w) minmax(0, 1fr) var(--docs-toc-w); }
+  .docs-toc {
+    position: sticky; top: calc(var(--docs-bar-h) + var(--docs-space-5));
+    max-height: calc(100dvh - var(--docs-bar-h) - var(--docs-space-6));
+    /* Its own scroll does not drag the page along, and it follows the current section smoothly (docs.js) */
+    overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; scroll-behavior: smooth;
+  }
 }
-footer.docs-footer a { color: var(--docs-muted); font-weight: 700; }
-footer.docs-footer a:hover { color: var(--docs-accent-ink); }
+/* Below that, both open from the bar under the top one ("Menu", "On this page"). That bar is the one
+   that stays while reading, so the top bar goes away with the page */
+@media screen and (max-width: 79.99em) {
+  .is-docs { --docs-sticky: calc(var(--docs-bar-h) + var(--docs-subbar-h)); }
+}
+@media screen and (max-width: 63.99em) {
+  .is-docs { --docs-sticky: var(--docs-subbar-h); }
+  .is-docs header.site-bar { position: relative; }
+}
 
-/* ---------- Internal rhythm of the content ---------- */
-.docs-main > .title { margin-block: 0; }
-main section .padding > * + * { margin-top: var(--docs-space-3); }
-main section .padding li > * + * { margin-top: var(--docs-space-2); }
-main section li + li { margin-top: var(--docs-space-2); }
+/* ---------- Footer: the way to everything else ---------- */
+.site-footer { border-top: 1px solid var(--docs-line); color: var(--docs-muted); font-size: var(--docs-font-s); }
+.site-footer-inner {
+  max-width: var(--docs-measure); margin-inline: auto;
+  padding: var(--docs-space-6) var(--docs-gutter) var(--docs-space-5);
+}
+.site-footer nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--docs-space-5); }
+.site-footer h2 { margin-bottom: var(--docs-space-2); color: var(--docs-ink); font-size: var(--docs-font-s); }
+.site-footer li a { display: inline-block; padding-block: 0.2rem; color: var(--docs-muted); }
+.site-footer a:hover, .site-footer a:focus-visible { color: var(--docs-ink); text-decoration: underline; text-underline-offset: 0.2em; }
+.site-footer-legal { margin-top: var(--docs-space-5); }
+.site-footer-legal a { color: inherit; font-weight: 700; }

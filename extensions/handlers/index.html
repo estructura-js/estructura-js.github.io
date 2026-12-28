@@ -1,22 +1,22 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 
 <html lang="en">
 
 <head>
-	<title>Handlers</title>
+	<meta charset="UTF-8">
+	<title>Handlers | Estructura</title>
 
 	<link rel="icon" href="../../estructura.icon.png">
 	<link rel="canonical" href="https://estructura.okzgn.com/extensions/handlers/">
 	<link rel="alternate" hreflang="en" href="https://estructura.okzgn.com/extensions/handlers/">
 	<link rel="alternate" hreflang="es" href="https://estructura.okzgn.com/es/extensions/handlers/">
 	<link rel="alternate" hreflang="x-default" href="https://estructura.okzgn.com/extensions/handlers/">
-	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="description" content="Associates DOM elements with JavaScript functions (handlers) through data-e-handler-* attributes. Each element has its own state context and can chain handlers in sequence or as middleware, and each handler can trigger others when it marks a success or error result.">
 	<meta name="author" content="OKZGN">
-	<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
-	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; style-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/ https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
+	<meta name="theme-color" content="#fbf8ef" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#15130d" media="(prefers-color-scheme: dark)">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; font-src 'self'; child-src 'none'; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
 
 	<meta property="og:title" content="Estructura Handlers">
 	<meta property="og:description" content="Associates DOM elements with JavaScript functions (handlers) through data-e-handler-* attributes. Each element has its own state context and can chain handlers in sequence or as middleware, and each handler can trigger others when it marks a success or error result.">
@@ -32,7 +32,15 @@
 	<meta name="twitter:description" content="Associates DOM elements with JavaScript functions (handlers) through data-e-handler-* attributes. Each element has its own state context and can chain handlers in sequence or as middleware, and each handler can trigger others when it marks a success or error result.">
 	<meta name="twitter:image" content="https://estructura.okzgn.com/estructura.logo.large.png">
 
-	<link href="../../shared/docs.css" rel="stylesheet" />
+	<link rel="preload" href="../../fb.ttf" as="font" type="font/ttf" crossorigin>
+	<link rel="preload" href="../../fr.ttf" as="font" type="font/ttf" crossorigin>
+	<link href="../../shared/docs.css" rel="stylesheet">
+	<link rel="preload" href="../../shared/docs.tokens.css" as="style">
+	<link rel="preload" href="../../shared/docs.base.css" as="style">
+	<link rel="preload" href="../../shared/docs.layout.css" as="style">
+	<link rel="preload" href="../../shared/docs.components.css" as="style">
+	<link rel="preload" href="../../shared/docs.nav.css" as="style">
+	<link rel="preload" href="../../shared/docs.home.css" as="style">
 	<script src="../../estructura.umd.js" defer></script>
 	<script src="../dom/estructura.dom.js" defer></script>
 	<script src="../events/estructura.events.js" defer></script>
@@ -42,80 +50,86 @@
 </head>
 
 <body>
-<div class="docs-shell">
-	<header class="site-header site-bar">
+<div class="docs-shell is-docs">
+	<header class="site-bar">
 		<div class="site-bar-inner">
-			<a class="site-brand" href="../../" aria-label="Estructura: home"><img class="site-brand-logo" src="../../estructura.logo.svg" alt="Estructura"></a>
+			<a class="site-brand" href="../../" aria-label="Estructura: home"><img class="site-brand-logo" src="../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
+			<span class="site-version" title="Core version">v1.24.2</span>
 			<nav class="site-links" aria-label="Site">
-				<a href="../../#get_started">Guide</a>
-				<a href="../../#extensions">Extensions</a>
-				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-				<span class="site-version" title="Core version">v1.24.1</span>
-				<a class="site-lang" href="../../es/extensions/handlers/" hreflang="es" lang="es">Español</a>
+				<a href="../../guide/">Guide</a>
+				<a href="../../#extensions" aria-current="true">Extensions</a>
+				<a class="is-wide" href="../../#examples">Examples</a>
 			</nav>
+			<div class="site-tools">
+				<button type="button" class="site-search"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span>Search</span> <kbd>Ctrl K</kbd></button>
+				<a class="site-github" target="_blank" rel="noopener noreferrer" href="https://github.com/okzgn/estructura" aria-label="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+				<a class="site-lang" href="../../es/extensions/handlers/" hreflang="es" lang="es"><span>Español</span> <abbr>ES</abbr></a>
+			</div>
 		</div>
 	</header>
-<div class="docs-container">
-	<nav class="docs-nav docs-sidebar" aria-label="Extensions">
-		<p class="docs-sidebar-title">Extensions</p>
-		<ul>
-			<li><a href="../http/">HTTP</a></li>
-			<li><a href="../dom/">DOM</a></li>
-			<li><a href="../events/">Events</a></li>
-			<li><a href="../components/">Components</a></li>
-			<li><a href="./" aria-current="page">Handlers</a></li>
-			<li><a href="../reactive/">Reactive</a></li>
-			<li><a href="../routing/">Routing</a></li>
-			<li><a href="../sqlite.frontend/">SQLite Frontend</a></li>
-		</ul>
+<div class="docs-container docs-page">
+	<div class="docs-subbar">
+		<button type="button" aria-expanded="false" aria-controls="docs_nav">Menu</button>
+		<button type="button" aria-expanded="false" aria-controls="docs_toc">On this page</button>
+	</div>
+	<nav class="docs-nav docs-sidebar" id="docs_nav" aria-label="Documentation">
+		<div class="docs-panel">
+			<p class="docs-nav-title">Core</p>
+			<ul>
+				<li><a href="../../guide/">Guide</a></li>
+			</ul>
+			<p class="docs-nav-title">DOM and reactivity</p>
+			<ul>
+				<li><a href="../../extensions/dom/">DOM</a></li>
+				<li><a href="../../extensions/events/">Events</a></li>
+				<li><a href="../../extensions/reactive/">Reactive</a></li>
+			</ul>
+			<p class="docs-nav-title">Architecture</p>
+			<ul>
+				<li><a href="../../extensions/components/">Components</a></li>
+				<li><a href="./" aria-current="page">Handlers</a></li>
+				<li><a href="../../extensions/routing/">Routing</a></li>
+			</ul>
+			<p class="docs-nav-title">Network and storage</p>
+			<ul>
+				<li><a href="../../extensions/http/">HTTP</a></li>
+				<li><a href="../../extensions/sqlite.frontend/">SQLite Frontend</a></li>
+			</ul>
+			<p class="docs-nav-title">Examples</p>
+			<ul class="is-outside">
+				<li><a href="../../examples/auth-multiuser-interface/">Authentication</a></li>
+				<li><a href="../../examples/pos-services-and-products/">Point of sale</a></li>
+			</ul>
+		</div>
 	</nav>
 
 	<main class="docs-main">
-				<h1 class="title">Handlers</h1>
-				<section class="margin-y">
-					<h2 id="description">Description</h2>
-					<div class="padding">Associates DOM elements with JavaScript functions (handlers) through <code>data-e-handler-*</code> attributes. Each element has its own state context and can run its handlers in sequence or as a middleware chain, and each handler can trigger others when it marks a success or error result. The library also controls event propagation between elements and lets you unmount elements from the DOM and mount them again.</div>
-					<div class="docs-meta">
-						<p class="padding-y docs-meta-item">
-						    <b>Library:</b> <a target="_blank" href="estructura.handlers.js">estructura.handlers.js</a>
-						</p>
-						<p class="padding-y docs-meta-item">
-							<b>Compatibility:</b> <a target="_blank" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-dom-events-templating">ES5/ES6+</a>
-						</p>
-						<p class="padding-y docs-meta-item">
-							<b>Status:</b> RC5
-						</p>
-						<p class="padding-y docs-meta-item">
-							<b>License:</b> <a target="_blank" href="../LICENSE">AGPL v3</a>
-						</p>
-					</div>
-<p class="padding-y docs-callout docs-callout-info">
-					    <b>Required dependency:</b> <a target="_blank" href="../events/estructura.events.js">estructura.events.js</a> (<a href="../events/">Events, documentation</a>). Handlers uses the global <code>_events</code> object to register DOM listeners, so Events must be loaded first; if it is not available, Handlers throws an exception when it loads.
-					</p>
-
-					<div class="padding-y">
-						<b>Import:</b><pre><code>&lt;!-- DEPENDENCY: Estructura / Events --&gt;
+		<header id="description">
+			<div class="docs-title"><h1 class="title">Handlers</h1><span class="docs-badge" title="Release candidate">RC6</span></div>
+			<p class="docs-lead">Associates DOM elements with JavaScript functions (handlers) through <code>data-e-handler-*</code> attributes. Each element has its own state context and can run its handlers in sequence or as a middleware chain, and each handler can trigger others when it marks a success or error result. The library also controls event propagation between elements and lets you unmount elements from the DOM and mount them again.</p>
+			<ul class="docs-facts">
+				<li><b>Global:</b> <code>_handlers</code></li>
+				<li><b>Compatibility:</b> <a target="_blank" rel="noopener noreferrer" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-dom-events-templating">ES5/ES6+</a></li>
+				<li><b>License:</b> <a target="_blank" rel="noopener noreferrer" href="../LICENSE">AGPL v3</a></li>
+				<li><b>Source:</b> <a target="_blank" rel="noopener noreferrer" href="estructura.handlers.js">estructura.handlers.js</a></li>
+			</ul>
+		</header>
+		<section>
+			<h2 id="install">Import</h2>
+			<p>Handlers depends on the <a href="../events/">Events</a> extension (<code>_events</code>). The loading order is mandatory: if a script is missing, Handlers throws an error that says so when it loads.</p>
+			<pre><code class="language-html">&lt;!-- Core --&gt;
+&lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
+&lt;!-- Events: dependency of Handlers --&gt;
 &lt;script src="https://estructura.okzgn.com/extensions/events/estructura.events.js"&gt;&lt;/script&gt;
+&lt;!-- Handlers --&gt;
+&lt;script src="https://estructura.okzgn.com/extensions/handlers/estructura.handlers.js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>Several extensions, a pinned version, bundlers, and ES modules: <a href="../../#import">Import</a>, on the home page.</p>
+		</section>
 
-&lt;!-- EXTENSION: Estructura / Handlers --&gt;
-&lt;script src="https://estructura.okzgn.com/extensions/handlers/estructura.handlers.js"&gt;&lt;/script&gt;</code><button aria-live="polite" class="copy">Copy</button></pre>
-					</div>
-				</section>
-
-				<section class="margin-y">
-					<h2 id="demo">Live demo</h2>
-					<div class="padding">
-						<p>Double-click the text below. Each double-click runs through a chain of three middleware handlers (the <code>middlewares-test</code> shortcut, which repeats the <code>middleware</code> handler three times) that share the <code>data</code> object, and a new timestamp is appended to the end of the text. The console shows the context (<code>this</code>) and the data of each step.</p>
-						<p class="docs-demo"><span id="test" data-e-handler="middlewares-test" data-e-handler-middleware data-e-handler-id="test" data-e-handler-event="dblclick.test">Double-click this text</span></p>
-					</div>
-				</section>
-
-				<section class="margin-y">
-					<h2 id="docs">Documentation</h2>
-					<div class="padding">
-						<h3 id="quick_start">Quick start</h3>
-						<p>Declare the handler and its event in the HTML, register the function with <code>_handlers()</code>, and call <code>.start()</code> once the element exists in the DOM:</p>
-						<pre><code>&lt;button data-e-handler="greet" data-e-handler-id="btn-greet" data-e-handler-event="click"&gt;Greet&lt;/button&gt;
+		<section>
+			<h2 id="quick_start">Quick start</h2>
+			<p>Declare the handler and its event in the HTML, register the function with <code>_handlers()</code>, and call <code>.start()</code> once the element exists in the DOM:</p>
+			<pre><code class="language-html">&lt;button data-e-handler="greet" data-e-handler-id="btn-greet" data-e-handler-event="click"&gt;Greet&lt;/button&gt;
 
 &lt;script&gt;
 _handlers({
@@ -123,64 +137,159 @@ _handlers({
 		this.liveElement.textContent = 'Hello';
 	}
 }).start();
-&lt;/script&gt;</code><button aria-live="polite" class="copy">Copy</button></pre>
+&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+		</section>
 
-						<h3 id="initialization">1. Initialization and methods</h3>
-						<p>The library exposes the global function <code>_handlers</code>. It relies on <code>_events</code> to register the elements’ listeners.</p>
-						<p><b>Syntax:</b></p>
-						<pre><code>_handlers(...handlersMapsOrStrings).start(startNode?);</code><button aria-live="polite" class="copy">Copy</button></pre>
-						<p><b>Arguments:</b></p>
-						<ul>
-							<li><code>handlersMapsOrStrings</code> (<code>Object / String</code>): One or more arguments. Each object maps handler names to JavaScript functions; a <code>String</code> imports a group of handlers previously registered with <code>.public(name)</code>. The arguments are merged from left to right; if a name is repeated, the first one is kept and a warning is logged to the console. If a <code>String</code> does not match any registered group, or an argument is not an object, the error is shown in the console and the returned object has no methods (calling <code>.start()</code> throws a <code>TypeError</code>). With <code>_handlers.errors(false)</code>, that argument is skipped and the others are used.</li>
-							<li><b>Shortcuts:</b> If the value of a key is a <code>String</code> or an array of handler names (instead of a function), that key is a shortcut that expands to those handlers. For example, <code>{ 'triple-step': ['step', 'step', 'step'] }</code>. Shortcuts can be nested; a circular reference produces an error.</li>
-						</ul>
-						<p><b>Methods:</b></p>
-						<p>Calling <code>_handlers(...)</code> returns an object with the <code>.start()</code>, <code>.end()</code>, and <code>.public()</code> methods. The global <code>_handlers</code> function also exposes <code>.console()</code> and <code>.errors()</code>:</p>
-						<ul>
-							<li><b><code>.start(startNode?)</code></b>: Finds the elements with <code>data-e-handler</code> in the DOM and initializes them. If <code>startNode</code> is omitted, the whole document is processed. If it is given but empty (<code>null</code>, which <code>getElementById</code> and <code>querySelector</code> return when they find nothing, or <code>''</code>), or it is a selector that finds no element, it is an error and nothing is processed.
-								<ul class="padding">
-									<li><b>Scope:</b> <code>startNode</code> (a <code>Node</code> or a CSS selector in a <code>String</code>) limits the search to that element and its descendants. If <code>startNode</code> itself has <code>data-e-handler</code>, it is processed too (and then it needs <code>data-e-handler-id</code>); otherwise, it acts only as a container. The elements of a <code>ShadowRoot</code> are processed only if the <code>ShadowRoot</code> itself, or a node inside it, is passed as <code>startNode</code>, and they are ended the same way, with <code>.end()</code> on it. The ones in the document of an <code>&lt;iframe&gt;</code>, if that document is passed.</li>
-									<li><b>Groups:</b> Every handler that appears in the scope must be in the group; otherwise, <code>.start()</code> fails with <code>Unknown handler</code>. To have several groups on one page, start each one with its own <code>startNode</code>. An element is started only once, by one group: if another group (or the same one, written again as an object with new functions) calls <code>.start()</code> on elements that are already started, nothing of that group is registered on them. They keep the functions they were started with, and <code>.start()</code> shows one warning in the console with the number of the ones that have some handler with the name of one of that group; to start them with the other group, call <code>.end()</code> first. With <code>_handlers.errors(false)</code>, an element that is not started, and has no handler of the group, is left for another group.</li>
-									<li><b>Repeated calls:</b> The list of nodes found is stored per <code>startNode</code> (the same <code>Node</code>, the same selector, or no argument), even if it is empty, and all groups share it; that is why <code>.start()</code> must be called once the elements exist. A second <code>.start()</code> on the same <code>startNode</code> reuses that list and does not duplicate the listeners, but it runs the <code>data-e-handler-start</code> and <code>data-e-handler-end-start</code> handlers again. To scan again, call <code>.end()</code> with the same argument first; it also scans again when all the elements started from it have been ended. The ones in the list that are not started and are no longer in the page are skipped. An element that was already started from another <code>startNode</code>, or by another group, is not duplicated either: for it, any later <code>.start()</code> is a repeated call, which only runs those two lists of handlers again, with the functions it was started with. A started element keeps the ID, the handlers, the events, and the modes it was started with: changing its attributes has no effect until <code>.end()</code> is called, followed by <code>.start()</code> again. The only exception is those two lists, <code>data-e-handler-start</code> and <code>data-e-handler-end-start</code>, which are read on every <code>.start()</code>.</li>
-								</ul>
-							</li>
-							<li><b><code>.end(startNode?)</code></b>: The reverse of <code>.start()</code>. Ends the elements that <code>.start()</code> found with that <code>startNode</code> (whether that call started them or they already were), even if they are now somewhere else or out of the DOM, and the ones inside it (for a selector, inside the element that it found at the start and the one that it finds now), even if they were started from another one. The group tells which ones by the names of its handlers, not by its functions: an element is ended if the group has some handler of its <code>data-e-handler</code>, so the group can be written again in each call. Without <code>startNode</code>, it ends the ones of the whole document, and also the ones that are no longer in any document because their HTML was replaced or removed without <code>.end()</code>. It undoes what <code>.start()</code> registered, not what the attributes say now: it removes their events, also during <code>_events.pause()</code> (if Events was already paused when Handlers was loaded, the listeners registered in that pause stay, without effect), and deletes the state contexts of the handlers in their <code>data-e-handler</code>, <code>data-e-handler-start</code>, and <code>data-e-handler-end-start</code>, including those written in the <code>handler.id</code> form (the handlers that appear only in <code>-connect</code>, <code>-success</code>, or <code>-error</code> keep the data they stored in another context, without the element: they do not run with it until the next <code>.start()</code> with the same ID gives it the new element and its attributes; if it is the same element, the data that a handler in progress assigns later in its context, <code>this.ready</code> included, also reaches the new one (deleting it with <code>delete</code> does not), except in browsers without <code>Proxy</code>, such as Internet Explorer). What a handler has in progress (a request, a timer, the rest of its list) goes on with the context and the element it had. Like <code>.start()</code>, it fails with an empty <code>startNode</code>. It does not remount unmounted elements (with <code>unmount()</code> or with <code>data-e-handler-ignore</code>). The ones that <code>.start()</code> found with that <code>startNode</code> (or, without it, a <code>.start()</code> without arguments) are ended like the others: if you are going to need them, mount them first or keep their context, whose <code>mount()</code> still returns them to their place, and then start them again (for example, with <code>.start(element)</code>). The rest keep their events and their context, even if the comment that takes their place is inside <code>startNode</code>, unless there is an element in that scope with their same ID and some of their handlers (the same function, not only the same name): then they are ended, and the ID is free for it. <code>.end()</code> without arguments also ends the ones whose comment is no longer in the page. To end one at any time, pass that element to <code>.end()</code>.</li>
-							<li><b><code>.public(name)</code></b>: Registers the group of handlers under <code>name</code>, a <code>String</code> of 1 to 128 characters. If the name is already registered, it does not replace it and shows an error in the console; with <code>_handlers.errors(false)</code>, it does not replace it either. After that, <code>_handlers('name', ...)</code> imports those handlers by name.</li>
-							<li><b><code>_handlers.console(on)</code></b>: Controls the library’s console messages. <code>true</code> enables <code>log</code>, <code>info</code>, <code>warn</code>, and <code>error</code>; <code>false</code> silences all of them. It also accepts the names of the channels to enable: <code>_handlers.console('warn', 'error')</code> enables those two without disabling the others, so to keep only those, call <code>_handlers.console(false)</code> first. Enabled by default. It does not affect the errors, which depend on <code>_handlers.errors()</code>.</li>
-							<li><b><code>_handlers.errors(on)</code></b>: With <code>true</code> (the default), library errors (unknown handler, missing required attribute, exception inside a handler…) interrupt the operation in progress; with <code>false</code>, they are ignored silently and execution continues without what caused the error (an element, handler, event list, argument, or <code>startNode</code>). The <code>_events</code> dependency check, which runs when the library loads, always throws its exception.</li>
-						</ul>
-						<p><b>Errors:</b></p>
-						<p>Errors in <code>.start()</code>, <code>.end()</code>, and <code>.public()</code> do not reach the calling code: the Estructura core catches them and shows them in the console at once, as <code>Estructura (handlers): Method "start" error: …</code>. The method stops at that point: if it is <code>.start()</code>, the remaining elements are left unprocessed and no listener is registered, because listeners are registered at the end. Errors in a handler run by an event appear in the console as an uncaught exception from the listener. What a handler throws is not modified: the library’s error is a new one, which says in which handler it happened and carries the original in its <code>cause</code> property.</p>
+		<section>
+			<h2 id="demo">Live demo</h2>
+			<p>Double-click the text below. Each double-click runs through a chain of three middleware handlers (the <code>middlewares-test</code> shortcut, which repeats the <code>middleware</code> handler three times) that share the <code>data</code> object, and a new timestamp is appended to the end of the text. The console shows the context (<code>this</code>) and the data of each step.</p>
+			<p class="docs-demo"><span id="test" data-e-handler="middlewares-test" data-e-handler-middleware data-e-handler-id="test" data-e-handler-event="dblclick.test">Double-click this text</span></p>
+		</section>
 
-						<h3 id="html_attributes">2. HTML attributes</h3>
-						<p>Handlers are associated with elements through the following <code>data-*</code> attributes:</p>
-						<ul>
-							<li><b><code>data-e-handler</code></b> (<code>String</code>): <b>Required</b>. List of handlers or shortcuts, separated by commas or spaces. A dot (<code>.</code>) or a vertical bar (<code>|</code>) separates the handler name from an instance ID: <code>status.notice</code> runs the <code>status</code> handler with the context (<code>this</code>) of the <code>notice</code> instance if it exists, and otherwise with the element’s own context. With several IDs (<code>status.notice.summary</code>), the handler runs once for each one, in that order. That is why a handler name cannot contain dots or vertical bars.</li>
-							<li><b><code>data-e-handler-id</code></b> (<code>String</code>): <b>Required</b>. The element’s instance ID. The library removes whitespace (<code>"btn - signup"</code> becomes <code>"btn-signup"</code>). Each handler keeps its own state context for each ID. Use a different ID on each element: if two elements share an ID and a handler, both use the context created for the first one (with its <code>liveElement</code>), and when the first one is ended with <code>.end()</code>, the second one stops responding.</li>
-							<li><b><code>data-e-handler-event</code></b> (<code>String</code>): Optional. The DOM event or events that run the handlers, separated by commas or spaces (e.g., <code>"click"</code>, <code>"submit"</code>, <code>"click focusout"</code>). If present, it cannot be empty. Names are normalized as in Events: <code>"CLICK"</code> and <code>"onclick"</code> are equivalent to <code>"click"</code>. The part after a dot (such as <code>.test</code> in <code>dblclick.test</code>) is ignored, because the library uses its own namespace for its listeners. In the handlers of <code>wheel</code>, <code>mousewheel</code>, <code>touchstart</code>, and <code>touchmove</code>, <code>event.preventDefault()</code> has no effect, because browsers make the listeners of <code>&lt;html&gt;</code> passive for those events: if you need to prevent scrolling, register them with Events on the element itself and <code>{ passive: false }</code>, for example from a <code>data-e-handler-start</code> handler.</li>
-							<li><b><code>data-e-handler-middleware</code></b> (<code>Boolean</code>): Optional. If present, the element’s handlers (including those in <code>data-e-handler-start</code> and <code>data-e-handler-end-start</code>) run in middleware mode (see section 5).</li>
-							<li><b><code>data-e-handler-propagation</code></b> (<code>Boolean</code>): Optional. By default, when a bubbling event runs an element’s handlers, the handlers of ancestor elements for that same event do not run. If the element whose handlers ran includes this attribute, execution continues to the next ancestor with handlers for that event; to go further up, that ancestor also needs the attribute. Only the attribute counts: calling <code>event.stopPropagation()</code> inside a handler does not change this behavior. However, because handlers run in the capture phase, before the event reaches the element, that call prevents the listeners registered with <code>addEventListener</code> or with Events on the elements of the page from receiving it. The elements that get the event are decided when it arrives: a handler that ends, replaces, or starts others does not change which ones they are. If one of them has been ended by its turn, its handlers do not run, unless another element started with the same ID and the same handlers has taken its place. Between an element inside an open <code>ShadowRoot</code> and the ones outside it the attribute counts the same, but the order changes (see <b>Event delegation</b>): the ones outside run first, and if one calls <code>event.stopPropagation()</code>, the ones inside do not run.</li>
-							<li><b><code>data-e-handler-ignore</code></b> (<code>Boolean</code>): Optional. If present, the element is unmounted on start (it is replaced by a comment), its events are not registered, and the elements with handlers inside it are not processed. If the element is not in the document at that moment, it is not unmounted and keeps the attribute. Its context offers only <code>mount()</code>, <code>unmount()</code>, and <code>mounted</code>, and it is used from outside (see section 4). After <code>mount()</code>, the element returns to the DOM, but neither it nor the ones inside it respond to events until <code>.start()</code> is called again with the same <code>startNode</code> (with <code>.end()</code> before it or not) or with that element, which then starts them. While it is unmounted, <code>.start()</code> does not process them, and <code>.end()</code> with that <code>startNode</code> deletes its context (see <code>.end()</code>).</li>
-							<li><b><code>data-e-handler-start</code></b> (<code>String</code>): Optional. Handlers that run <b>immediately</b> when the element is processed, with an empty object instead of the event. If the attribute is empty, all the handlers in <code>data-e-handler</code> run.</li>
-							<li><b><code>data-e-handler-end-start</code></b> (<code>String</code>): Optional. Same as the previous one, but the handlers run <b>at the end</b> of <code>.start()</code>, once all the elements have been processed and their listeners registered, in the order of the elements in the document.</li>
-						</ul>
-
-						<h3 id="handler_attributes">3. Per-handler attributes</h3>
-						<p>For each handler, the library also reads attributes whose names are built from the handler name in <code>kebab-case</code>. For example, for the <code>myRequest</code> handler the attributes are <code>data-e-my-request-success</code>, <code>data-e-my-request-error</code>, etc. They are read from the copy of the element taken in <code>.start()</code> (<code>this.initialElement</code>), so changing them later has no effect until <code>.end()</code> is called, followed by <code>.start()</code> again. In the <code>-success</code>, <code>-error</code>, and <code>-connect</code> lists, the <code>handler.id</code> form limits execution to the <code>id</code> instance of that handler.</p>
-						<ul>
-							<li><code>data-e-[handler]-success</code>: Handlers that run when a value is assigned to <code>this.success</code>.</li>
-							<li><code>data-e-[handler]-error</code>: Handlers that run when a value is assigned to <code>this.error</code>.</li>
-							<li><code>data-e-[handler]-connect</code>: Handlers connected to this one, which the handler can invoke with <code>this.connect()</code> (see below). On start, the library creates a context for each of them under this element’s ID.</li>
-							<li><code>data-e-[handler]-middleware</code>: If present, this handler’s <code>-success</code> and <code>-error</code> handlers run in middleware mode.</li>
-						</ul>
-						<p><b>Connections with <code>this.connect(state, data, ids?)</code></b></p>
-						<p><code>this.connect()</code> acts on the instances of the handlers listed in <code>data-e-[handler]-connect</code>. Without <code>ids</code>, it reaches all the instances of those handlers (those of any element); with <code>ids</code> (a <code>String</code> or an array of instance IDs), only those; with an empty array, none. Its effect depends on the arguments:</p>
-						<ul>
-							<li><code>this.connect(value)</code> (without <code>data</code>): runs each connected handler with <code>value</code> as the first argument and with the context (<code>this</code>) of the target instance.</li>
-							<li><code>this.connect('property', value)</code>: assigns <code>value</code> to <code>this.property</code> in the context of each target instance. With <code>'success'</code> or <code>'error'</code>, the assignment triggers its <code>-success</code> or <code>-error</code> chain.</li>
-						</ul>
-						<p>The reserved names (<code>liveElement</code>, <code>initialElement</code>, <code>connect</code>, <code>ready</code>, <code>mount</code>, <code>unmount</code>, and <code>mounted</code>) cannot be used as <code>state</code> in the assignment form, <code>this.connect('ready', value)</code>: the call is skipped with a warning in the console. Without <code>data</code>, <code>this.connect('ready')</code> delivers <code>'ready'</code> like any other value.</p>
-						<pre><code>&lt;p data-e-handler="status" data-e-handler-id="notice"&gt;&lt;/p&gt;
+		<section id="docs">
+			<h2 id="initialization">1. Initialization and methods</h2>
+			<p>The library exposes the global function <code>_handlers</code>. It relies on <code>_events</code> to register the elements’ listeners.</p>
+			<p class="docs-label">Syntax</p>
+			<pre><code class="language-javascript">_handlers(...handlersMapsOrStrings).start(startNode?);</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p class="docs-label">Arguments</p>
+			<ul>
+				<li>
+					<p><code>handlersMapsOrStrings</code> (<code>Object / String</code>): One or more arguments. Each object maps handler names to JavaScript functions; a <code>String</code> imports a group of handlers previously registered with <code>.public(name)</code>. The arguments are merged from left to right; if a name is repeated, the first one is kept and a warning is logged to the console.</p>
+					<p>If a <code>String</code> does not match any registered group, or an argument is not an object, the error is shown in the console and the returned object has no methods (calling <code>.start()</code> throws a <code>TypeError</code>). With <code>_handlers.errors(false)</code>, that argument is skipped and the others are used.</p>
+				</li>
+				<li>
+					<p><b>Shortcuts:</b> If the value of a key is a <code>String</code> or an array of handler names (instead of a function), that key is a shortcut that expands to those handlers. For example, <code>{ 'triple-step': ['step', 'step', 'step'] }</code>. Shortcuts can be nested; a circular reference produces an error.</p>
+					<p>A value that is neither a function, a <code>String</code>, nor an array of names, such as the <code>false</code> of <code>{ admin: isAdmin &amp;&amp; show }</code>, is skipped with a warning in the console.</p>
+				</li>
+			</ul>
+			<h3 id="methods">Methods</h3>
+			<p>Calling <code>_handlers(...)</code> returns an object with the <code>.start()</code>, <code>.end()</code>, and <code>.public()</code> methods. The global <code>_handlers</code> function also exposes <code>.console()</code> and <code>.errors()</code>:</p>
+			<ul class="docs-api">
+				<li id="initialization_start">
+					<p class="docs-term"><code>.start(startNode?)</code></p>
+					<p>Finds the elements with <code>data-e-handler</code> in the DOM and initializes them. If <code>startNode</code> is omitted, the whole document is processed. If it is given but empty (<code>null</code>, which <code>getElementById</code> and <code>querySelector</code> return when they find nothing, or <code>''</code>), or it is a selector that finds no element, it is an error and nothing is processed.</p>
+					<ul>
+						<li>
+							<p><b>Scope:</b> <code>startNode</code> (a <code>Node</code> or a CSS selector in a <code>String</code>) limits the search to that element and its descendants. If <code>startNode</code> itself has <code>data-e-handler</code>, it is processed too (and then it needs <code>data-e-handler-id</code>); otherwise, it acts only as a container.</p>
+							<p>The elements of a <code>ShadowRoot</code> are processed only if the <code>ShadowRoot</code> itself, or a node inside it, is passed as <code>startNode</code>, and they are ended the same way, with <code>.end()</code> on it. The ones in the document of an <code>&lt;iframe&gt;</code>, if that document is passed.</p>
+						</li>
+						<li>
+							<p><b>Groups:</b> Every handler that appears in the scope must be in the group; otherwise, <code>.start()</code> fails with <code>Unknown handler</code>. To have several groups on one page, start each one with its own <code>startNode</code>.</p>
+							<p>An element is started only once, by one group: if another group (or the same one, written again as an object with new functions) calls <code>.start()</code> on elements that are already started, nothing of that group is registered on them.</p>
+							<p>They keep the functions they were started with, and <code>.start()</code> shows one warning in the console with the number of the ones that have some handler with the name of one of that group; to start them with the other group, call <code>.end()</code> first.</p>
+							<p>With <code>_handlers.errors(false)</code>, an element that is not started, and has no handler of the group, is left for another group.</p>
+						</li>
+						<li>
+							<p><b>Repeated calls:</b> The list of nodes found is stored per <code>startNode</code> (the same <code>Node</code>, the same selector, or no argument), even if it is empty, and all groups share it; that is why <code>.start()</code> must be called once the elements exist.</p>
+							<p>A second <code>.start()</code> on the same <code>startNode</code> reuses that list and does not duplicate the listeners, but it runs the <code>data-e-handler-start</code> and <code>data-e-handler-end-start</code> handlers again. To scan again, call <code>.end()</code> with the same argument first; it also scans again when all the elements started from it have been ended.</p>
+							<p>The ones in the list that are not started and are no longer in the page are skipped. An element that was already started from another <code>startNode</code>, or by another group, is not duplicated either: for it, any later <code>.start()</code> is a repeated call, which only runs those two lists of handlers again, with the functions it was started with.</p>
+							<p>A started element keeps the ID, the handlers, the events, and the modes it was started with: changing its attributes has no effect until <code>.end()</code> is called, followed by <code>.start()</code> again. The only exception is those two lists, <code>data-e-handler-start</code> and <code>data-e-handler-end-start</code>, which are read on every <code>.start()</code>.</p>
+						</li>
+					</ul>
+				</li>
+				<li id="initialization_end">
+					<p class="docs-term"><code>.end(startNode?)</code></p>
+					<p>The reverse of <code>.start()</code>. Ends the elements that <code>.start()</code> found with that <code>startNode</code> (whether that call started them or they already were), even if they are now somewhere else or out of the DOM, and the ones inside it (for a selector, inside the element that it found at the start and the one that it finds now), even if they were started from another one.</p>
+					<p>The group tells which ones by the names of its handlers, not by its functions: an element is ended if the group has some handler of its <code>data-e-handler</code>, so the group can be written again in each call.</p>
+					<p>Without <code>startNode</code>, it ends the ones of the whole document, and also the ones that are no longer in any document because their HTML was replaced or removed without <code>.end()</code>, or because the <code>&lt;iframe&gt;</code> that showed them has loaded another page.</p>
+					<p>It undoes what <code>.start()</code> registered, not what the attributes say now: it removes their events, also during <code>_events.pause()</code> (if Events was already paused when Handlers was loaded, the listeners registered in that pause stay, without effect), and deletes the state contexts of the handlers in their <code>data-e-handler</code>, <code>data-e-handler-start</code>, and <code>data-e-handler-end-start</code>, including those written in the <code>handler.id</code> form (the handlers that appear only in <code>-connect</code>, <code>-success</code>, or <code>-error</code> keep the data they stored, if any, in another context, without the element: they do not run with it until the next <code>.start()</code> with the same ID gives it the new element and its attributes; if it is the same element, the data that a handler in progress assigns later in its context, <code>this.ready</code> included, also reaches the new one (deleting it with <code>delete</code> does not), except in browsers without <code>Proxy</code>, such as Internet Explorer).</p>
+					<p>What a handler has in progress (a request, a timer, the rest of its list) goes on with the context and the element it had. Like <code>.start()</code>, it fails with an empty <code>startNode</code>. It does not remount unmounted elements (with <code>unmount()</code> or with <code>data-e-handler-ignore</code>).</p>
+					<p>The ones that <code>.start()</code> found with that <code>startNode</code> (or, without it, a <code>.start()</code> without arguments) are ended like the others: if you are going to need them, mount them first or keep their context, whose <code>mount()</code> still returns them to their place, and then start them again (for example, with <code>.start(element)</code>).</p>
+					<p>The rest keep their events and their context, even if the comment that takes their place is inside <code>startNode</code>, unless there is an element in that scope with their same ID and some of their handlers (the same function, not only the same name): then they are ended, and the ID is free for it.</p>
+					<p><code>.end()</code> without arguments also ends the ones whose comment is no longer in the page. To end one at any time, pass that element to <code>.end()</code>.</p>
+				</li>
+				<li id="initialization_public">
+					<p class="docs-term"><code>.public(name)</code></p>
+					<p>Registers the group of handlers under <code>name</code>, a <code>String</code> of 1 to 128 characters. If the name is already registered, it does not replace it and shows an error in the console; with <code>_handlers.errors(false)</code>, it does not replace it either. After that, <code>_handlers('name', ...)</code> imports those handlers by name.</p>
+				</li>
+				<li id="initialization_handlers_console">
+					<p class="docs-term"><code>_handlers.console(on)</code></p>
+					<p>Controls the library’s console messages. <code>true</code> enables <code>log</code>, <code>info</code>, <code>warn</code>, and <code>error</code>; <code>false</code> silences all of them. It also accepts the names of the channels to enable: <code>_handlers.console('warn', 'error')</code> enables those two without disabling the others, so to keep only those, call <code>_handlers.console(false)</code> first. Enabled by default. It does not affect the errors, which depend on <code>_handlers.errors()</code>.</p>
+				</li>
+				<li id="initialization_handlers_errors">
+					<p class="docs-term"><code>_handlers.errors(on)</code></p>
+					<p>With <code>true</code> (the default), library errors (unknown handler, missing required attribute, exception inside a handler…) interrupt the operation in progress; with <code>false</code>, they are ignored silently and execution continues without what caused the error (an element, handler, event list, argument, or <code>startNode</code>). The <code>_events</code> dependency check, which runs when the library loads, always throws its exception.</p>
+				</li>
+			</ul>
+			<h3 id="errors">Errors</h3>
+			<p>Errors in <code>.start()</code>, <code>.end()</code>, and <code>.public()</code> do not reach the calling code: the Estructura core catches them and shows them in the console at once, as <code>Estructura (handlers): Method "start" error: …</code>.</p>
+			<p>The method stops at that point: if it is <code>.start()</code>, the remaining elements are left unprocessed and no listener is registered, because listeners are registered at the end. Errors in a handler run by an event appear in the console as an uncaught exception from the listener.</p>
+			<p>What a handler throws is not modified: the library’s error is a new one, which says in which handler it happened and carries the original in its <code>cause</code> property.</p>
+			<h2 id="html_attributes">2. HTML attributes</h2>
+			<p>Handlers are associated with elements through the following <code>data-*</code> attributes:</p>
+			<ul class="docs-api">
+				<li id="html_attributes_data_e_handler">
+					<p class="docs-term"><code>data-e-handler</code> <span class="docs-type">String</span> <span class="docs-need">Required</span></p>
+					<p>List of handlers or shortcuts, separated by commas or spaces. A dot (<code>.</code>) or a vertical bar (<code>|</code>) separates the handler name from an instance ID: <code>status.notice</code> runs the <code>status</code> handler with the context (<code>this</code>) of the <code>notice</code> instance if it exists, and otherwise with the element’s own context.</p>
+					<p>With several IDs (<code>status.notice.summary</code>), the handler runs once for each one, in that order. That is why a handler name cannot contain dots or vertical bars.</p>
+				</li>
+				<li id="html_attributes_data_e_handler_id">
+					<p class="docs-term"><code>data-e-handler-id</code> <span class="docs-type">String</span> <span class="docs-need">Required</span></p>
+					<p>The element’s instance ID. The library removes whitespace (<code>"btn - signup"</code> becomes <code>"btn-signup"</code>). Each handler keeps its own state context for each ID. Use a different ID on each element: if two elements share an ID and a handler, both use the context created for the first one (with its <code>liveElement</code>), and when the first one is ended with <code>.end()</code>, the second one stops responding.</p>
+				</li>
+				<li id="html_attributes_data_e_handler_event">
+					<p class="docs-term"><code>data-e-handler-event</code> <span class="docs-type">String</span></p>
+					<p>Optional. The DOM event or events that run the handlers, separated by commas or spaces (e.g., <code>"click"</code>, <code>"submit"</code>, <code>"click focusout"</code>). If present, it cannot be empty. Names are normalized as in Events: <code>"CLICK"</code> and <code>"onclick"</code> are equivalent to <code>"click"</code>.</p>
+					<p>The part after a dot (such as <code>.test</code> in <code>dblclick.test</code>) is ignored, because the library uses its own namespace for its listeners.</p>
+					<p>In the handlers of <code>wheel</code>, <code>mousewheel</code>, <code>touchstart</code>, and <code>touchmove</code>, <code>event.preventDefault()</code> has no effect, because browsers make the listeners of <code>&lt;html&gt;</code> passive for those events: if you need to prevent scrolling, register them with Events on the element itself and <code>{ passive: false }</code>, for example from a <code>data-e-handler-start</code> handler.</p>
+				</li>
+				<li id="html_attributes_data_e_handler_middleware">
+					<p class="docs-term"><code>data-e-handler-middleware</code> <span class="docs-type">Boolean</span></p>
+					<p>Optional. If present, the element’s handlers (including those in <code>data-e-handler-start</code> and <code>data-e-handler-end-start</code>) run in middleware mode (see section 5).</p>
+				</li>
+				<li id="html_attributes_data_e_handler_propagation">
+					<p class="docs-term"><code>data-e-handler-propagation</code> <span class="docs-type">Boolean</span></p>
+					<p>Optional. By default, when a bubbling event runs an element’s handlers, the handlers of ancestor elements for that same event do not run. If the element whose handlers ran includes this attribute, execution continues to the next ancestor with handlers for that event; to go further up, that ancestor also needs the attribute.</p>
+					<p>Only the attribute counts: calling <code>event.stopPropagation()</code> inside a handler does not change this behavior. However, because handlers run in the capture phase, before the event reaches the element, that call prevents the listeners registered with <code>addEventListener</code> or with Events on the elements of the page from receiving it.</p>
+					<p>The elements that get the event are decided when it arrives: a handler that ends, replaces, or starts others does not change which ones they are. If one of them has been ended by its turn, its handlers do not run, unless another element started with the same ID and the same handlers has taken its place.</p>
+					<p>Between an element inside an open <code>ShadowRoot</code> and the ones outside it the attribute counts the same, but the order changes (see <b>Event delegation</b>): the ones outside run first, and if one calls <code>event.stopPropagation()</code>, the ones inside do not run.</p>
+				</li>
+				<li id="html_attributes_data_e_handler_ignore">
+					<p class="docs-term"><code>data-e-handler-ignore</code> <span class="docs-type">Boolean</span></p>
+					<p>Optional. If present, the element is unmounted on start (it is replaced by a comment), its events are not registered, and the elements with handlers inside it are not processed. If the element is not in the document at that moment, it is not unmounted and keeps the attribute.</p>
+					<p>Its context offers only <code>mount()</code>, <code>unmount()</code>, and <code>mounted</code>, and it is used from outside (see section 4).</p>
+					<p>After <code>mount()</code>, the element returns to the DOM, but neither it nor the ones inside it respond to events until <code>.start()</code> is called again with the same <code>startNode</code> (with <code>.end()</code> before it or not) or with that element, which then starts them.</p>
+					<p>While it is unmounted, <code>.start()</code> does not process them, and <code>.end()</code> with that <code>startNode</code> deletes its context (see <code>.end()</code>).</p>
+				</li>
+				<li id="html_attributes_data_e_handler_start">
+					<p class="docs-term"><code>data-e-handler-start</code> <span class="docs-type">String</span></p>
+					<p>Optional. Handlers that run <b>immediately</b> when the element is processed, with an empty object instead of the event. If the attribute is empty, all the handlers in <code>data-e-handler</code> run.</p>
+				</li>
+				<li id="html_attributes_data_e_handler_end_start">
+					<p class="docs-term"><code>data-e-handler-end-start</code> <span class="docs-type">String</span></p>
+					<p>Optional. Same as the previous one, but the handlers run <b>at the end</b> of <code>.start()</code>, once all the elements have been processed and their listeners registered, in the order of the elements in the document.</p>
+				</li>
+			</ul>
+			<h2 id="handler_attributes">3. Per-handler attributes</h2>
+			<p>For each handler, the library also reads attributes whose names are built from the handler name in <code>kebab-case</code>.</p>
+			<p>For example, for the <code>myRequest</code> handler the attributes are <code>data-e-my-request-success</code>, <code>data-e-my-request-error</code>, etc. They are read from the copy of the element taken in <code>.start()</code> (<code>this.initialElement</code>), so changing them later has no effect until <code>.end()</code> is called, followed by <code>.start()</code> again.</p>
+			<p>In the <code>-success</code>, <code>-error</code>, and <code>-connect</code> lists, the <code>handler.id</code> form limits execution to the <code>id</code> instance of that handler.</p>
+			<ul class="docs-api">
+				<li id="handler_attributes_data_e_handler_success">
+					<p class="docs-term"><code>data-e-[handler]-success</code></p>
+					<p>Handlers that run when a value is assigned to <code>this.success</code>.</p>
+				</li>
+				<li id="handler_attributes_data_e_handler_error">
+					<p class="docs-term"><code>data-e-[handler]-error</code></p>
+					<p>Handlers that run when a value is assigned to <code>this.error</code>.</p>
+				</li>
+				<li id="handler_attributes_data_e_handler_connect">
+					<p class="docs-term"><code>data-e-[handler]-connect</code></p>
+					<p>Handlers connected to this one, which the handler can invoke with <code>this.connect()</code> (see below). On start, the library creates a context for each of them under this element’s ID.</p>
+				</li>
+				<li id="handler_attributes_data_e_handler_middleware">
+					<p class="docs-term"><code>data-e-[handler]-middleware</code></p>
+					<p>If present, this handler’s <code>-success</code> and <code>-error</code> handlers run in middleware mode.</p>
+				</li>
+			</ul>
+			<h3 id="connections_with_this_connect">Connections with <code>this.connect(state, data, ids?)</code></h3>
+			<p><code>this.connect()</code> acts on the instances of the handlers listed in <code>data-e-[handler]-connect</code>. Without <code>ids</code>, it reaches all the instances of those handlers (those of any element); with <code>ids</code> (a <code>String</code> or an array of instance IDs), only those; with an empty array, none. Its effect depends on the arguments:</p>
+			<ul>
+				<li><code>this.connect(value)</code> (without <code>data</code>): runs each connected handler with <code>value</code> as the first argument and with the context (<code>this</code>) of the target instance.</li>
+				<li><code>this.connect('property', value)</code>: assigns <code>value</code> to <code>this.property</code> in the context of each target instance. With <code>'success'</code> or <code>'error'</code>, the assignment triggers its <code>-success</code> or <code>-error</code> chain.</li>
+			</ul>
+			<p>The reserved names (<code>liveElement</code>, <code>initialElement</code>, <code>connect</code>, <code>ready</code>, <code>mount</code>, <code>unmount</code>, and <code>mounted</code>) cannot be used as <code>state</code> in the assignment form, <code>this.connect('ready', value)</code>: the call is skipped with a warning in the console. Without <code>data</code>, <code>this.connect('ready')</code> delivers <code>'ready'</code> like any other value.</p>
+			<pre><code class="language-html">&lt;p data-e-handler="status" data-e-handler-id="notice"&gt;&lt;/p&gt;
 &lt;button data-e-handler="send" data-e-handler-id="btn-send" data-e-handler-event="click"
 	data-e-send-connect="status"&gt;Send&lt;/button&gt;
 
@@ -196,65 +305,98 @@ _handlers({
 		this.liveElement.textContent = message;
 	}
 }).start();
-&lt;/script&gt;</code><button aria-live="polite" class="copy">Copy</button></pre>
-						<p>Without the third argument, <code>status</code> would also run on the <code>btn-send</code> instance that <code>data-e-send-connect</code> creates, and it would change the button’s text.</p>
-
-						<h3 id="execution_context">4. Execution context</h3>
-						<p>Inside a handler, <code>this</code> is the instance’s state context: an object without a prototype (<code>Object.create(null)</code>), specific to each combination of handler and ID, where you can keep data between runs. The handler is the function: if the group gives it two names, both use the same context on the same element. It also offers:</p>
-						<ul>
-							<li><b><code>this.liveElement</code></b> (<code>Node</code>): The element in the DOM.</li>
-							<li><b><code>this.initialElement</code></b> (<code>Node</code>): A copy of the element, with its content, taken in <code>.start()</code>. It keeps the original attributes even if the element changes later. It is an inert copy, in a separate document: its custom elements are not initialized, and its images and videos are not downloaded. The copy of an element that is inside another one with handlers is the corresponding part of the copy of the latter, so it can have a <code>parentNode</code>: to insert it in the page, use <code>document.importNode(this.initialElement, true)</code>, and do not move or change the copy or its content, because nested elements share those nodes.</li>
-							<li><b><code>this.ready</code></b> (<code>Boolean</code>): Set to <code>true</code> when the instance is registered. The library does not modify it again, so you can use it as your own flag.</li>
-							<li><b><code>this.mounted</code></b> (<code>Boolean</code>): <b>Read-only</b>. Indicates whether the element is mounted in the DOM or unmounted with <code>unmount()</code> or <code>data-e-handler-ignore</code>. Assigning a value to it logs a warning to the console and has no effect.</li>
-							<li><b><code>this.mount()</code></b> (<code>Function</code>): Inserts the element back in its original position, in place of the comment left by <code>unmount()</code>. Returns the element; if it cannot, it logs a warning and returns <code>undefined</code>.</li>
-							<li><b><code>this.unmount()</code></b> (<code>Function</code>): Removes the element from the DOM and leaves a comment with the instance ID in its place. The element is kept in a <code>DocumentFragment</code>, which is what it returns. If the page inserts it somewhere else with that fragment, it stays there, like any other element, and <code>mount()</code> only removes the comment. If the element has several handlers, use the same context for <code>unmount()</code> and <code>mount()</code>: each context keeps its own mount state, including the one that <code>mounted</code> reads.</li>
-							<li><b><code>this.success</code></b>: Assigning a value to it runs the <code>data-e-[handler]-success</code> handlers and passes them that value. Each one runs on all of its instances, once per ID and with that instance’s context, not only on this element’s instance; to limit it, use the <code>handler.id</code> form in the attribute. Reading it returns the last value assigned, or <code>false</code> if none has been.</li>
-							<li><b><code>this.error</code></b>: Same as <code>this.success</code>, with the <code>data-e-[handler]-error</code> handlers.</li>
-							<li><b><code>this.connect(state, data, ids?)</code></b> (<code>Function</code>): Acts on the connected handlers (see section 3).</li>
-						</ul>
-						<p>From outside a handler, an instance’s context is the property named after its ID on the handler function. For example, if <code>var myHandlers = { panel: function () { … } }</code> is passed to <code>_handlers(myHandlers)</code>, the context of the element with <code>data-e-handler-id="panel-1"</code> is <code>myHandlers.panel['panel-1']</code>, and <code>myHandlers.panel['panel-1'].mount()</code> mounts it again. <code>.end()</code> deletes that property: to mount it afterwards, keep the context in a variable first (see <code>.end()</code>). The ID can also be the name of a property that functions already have, such as <code>name</code> or <code>call</code>: while the instance exists, its context takes the place of that property, and <code>.end()</code> puts it back (except in the handlers that appear only in <code>-connect</code>, <code>-success</code>, or <code>-error</code>, which keep a context). If the property cannot be replaced (<code>prototype</code> in a function defined with <code>function</code>, or any ID in a frozen function), or it is one that you added to the function, <code>.start()</code> fails with an error that names the ID.</p>
-
-						<h3 id="execution_modes">5. Execution modes</h3>
-						<p>The arguments each handler receives depend on the execution mode:</p>
-						<h4 id="sequential_mode">Sequential mode (default)</h4>
-						<p>Handlers run one after another, and each one receives the same arguments. If one throws an exception, the following ones in its list do not run (except with <code>_handlers.errors(false)</code>), but the ones of other elements for that same event do. If one ends its own element with <code>.end()</code>, the following ones still run, with the context they had.</p>
-						<ul>
-							<li><b>Event handlers:</b> Receive the DOM event (or an empty object if they run through <code>data-e-handler-start</code> or <code>data-e-handler-end-start</code>).
-								<pre><code>function myHandler(event) {
+&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>Without the third argument, <code>status</code> would also run on the <code>btn-send</code> instance that <code>data-e-send-connect</code> creates, and it would change the button’s text.</p>
+			<h2 id="execution_context">4. Execution context</h2>
+			<p>Inside a handler, <code>this</code> is the instance’s state context: an object without a prototype (<code>Object.create(null)</code>), specific to each combination of handler and ID, where you can keep data between runs. The handler is the function: if the group gives it two names, both use the same context on the same element. It also offers:</p>
+			<ul class="docs-api">
+				<li id="execution_context_this_liveelement">
+					<p class="docs-term"><code>this.liveElement</code> <span class="docs-type">Node</span></p>
+					<p>The element in the DOM.</p>
+				</li>
+				<li id="execution_context_this_initialelement">
+					<p class="docs-term"><code>this.initialElement</code> <span class="docs-type">Node</span></p>
+					<p>A copy of the element, with its content, taken in <code>.start()</code>. It keeps the original attributes even if the element changes later. It is an inert copy, in a separate document: its custom elements are not initialized, and its images and videos are not downloaded.</p>
+					<p>The copy of an element that is inside another one with handlers is the corresponding part of the copy of the latter, so it can have a <code>parentNode</code>: to insert it in the page, use <code>document.importNode(this.initialElement, true)</code>, and do not move or change the copy or its content, because nested elements share those nodes.</p>
+				</li>
+				<li id="execution_context_this_ready">
+					<p class="docs-term"><code>this.ready</code> <span class="docs-type">Boolean</span></p>
+					<p>Set to <code>true</code> when the instance is registered. The library does not modify it again, so you can use it as your own flag.</p>
+				</li>
+				<li id="execution_context_this_mounted">
+					<p class="docs-term"><code>this.mounted</code> <span class="docs-type">Boolean</span></p>
+					<p><b>Read-only</b>. Indicates whether the element is mounted in the DOM or unmounted with <code>unmount()</code> or <code>data-e-handler-ignore</code>. Assigning a value to it logs a warning to the console and has no effect.</p>
+				</li>
+				<li id="execution_context_this_mount">
+					<p class="docs-term"><code>this.mount()</code> <span class="docs-type">Function</span></p>
+					<p>Inserts the element back in its original position, in place of the comment left by <code>unmount()</code>. Returns the element; if it cannot, it logs a warning and returns <code>undefined</code>.</p>
+				</li>
+				<li id="execution_context_this_unmount">
+					<p class="docs-term"><code>this.unmount()</code> <span class="docs-type">Function</span></p>
+					<p>Removes the element from the DOM and leaves a comment with the instance ID in its place. The element is kept in a <code>DocumentFragment</code>, which is what it returns. If the page inserts it somewhere else with that fragment, it stays there, like any other element, and <code>mount()</code> only removes the comment.</p>
+					<p>If the element has several handlers, use the same context for <code>unmount()</code> and <code>mount()</code>: each context keeps its own mount state, including the one that <code>mounted</code> reads.</p>
+				</li>
+				<li id="execution_context_this_success">
+					<p class="docs-term"><code>this.success</code></p>
+					<p>Assigning a value to it runs the <code>data-e-[handler]-success</code> handlers and passes them that value. Each one runs on all of its instances, once per ID and with that instance’s context, not only on this element’s instance; to limit it, use the <code>handler.id</code> form in the attribute. Reading it returns the last value assigned, or <code>false</code> if none has been.</p>
+				</li>
+				<li id="execution_context_this_error">
+					<p class="docs-term"><code>this.error</code></p>
+					<p>Same as <code>this.success</code>, with the <code>data-e-[handler]-error</code> handlers.</p>
+				</li>
+				<li id="execution_context_this_connect">
+					<p class="docs-term"><code>this.connect(state, data, ids?)</code> <span class="docs-type">Function</span></p>
+					<p>Acts on the connected handlers (see section 3).</p>
+				</li>
+			</ul>
+			<p>From outside a handler, an instance’s context is the property named after its ID on the handler function.</p>
+			<p>For example, if <code>var myHandlers = { panel: function () { … } }</code> is passed to <code>_handlers(myHandlers)</code>, the context of the element with <code>data-e-handler-id="panel-1"</code> is <code>myHandlers.panel['panel-1']</code>, and <code>myHandlers.panel['panel-1'].mount()</code> mounts it again.</p>
+			<p><code>.end()</code> deletes that property: to mount it afterwards, keep the context in a variable first (see <code>.end()</code>).</p>
+			<p>The ID can also be the name of a property that functions already have, such as <code>name</code> or <code>call</code>: while the instance exists, its context takes the place of that property, and <code>.end()</code> puts it back (except in the handlers that appear only in <code>-connect</code>, <code>-success</code>, or <code>-error</code>, if they keep a context with data).</p>
+			<p>If the property cannot be replaced (<code>prototype</code> in a function defined with <code>function</code>, or any ID in a frozen function), or it is one that you added to the function, <code>.start()</code> fails with an error that names the ID.</p>
+			<h2 id="execution_modes">5. Execution modes</h2>
+			<p>The arguments each handler receives depend on the execution mode:</p>
+			<h3 id="sequential_mode">Sequential mode (default)</h3>
+			<p>Handlers run one after another, and each one receives the same arguments. If one throws an exception, the following ones in its list do not run (except with <code>_handlers.errors(false)</code>), but the ones of other elements for that same event do. If one ends its own element with <code>.end()</code>, the following ones still run, with the context they had.</p>
+			<ul>
+				<li>
+					<p><b>Event handlers:</b> Receive the DOM event (or an empty object if they run through <code>data-e-handler-start</code> or <code>data-e-handler-end-start</code>).</p>
+					<pre><code class="language-javascript">function myHandler(event) {
 	// event: the DOM event, or an empty object at startup
 	console.log("Source element:", this.liveElement);
-}</code><button aria-live="polite" class="copy">Copy</button></pre>
-							</li>
-							<li><b>Success or error handlers:</b> Receive the value assigned to <code>this.success</code> or <code>this.error</code>.
-								<pre><code>function myHandlerSuccess(data) {
+}</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+				</li>
+				<li>
+					<p><b>Success or error handlers:</b> Receive the value assigned to <code>this.success</code> or <code>this.error</code>.</p>
+					<pre><code class="language-javascript">function myHandlerSuccess(data) {
 	// data: the value assigned to this.success or this.error
 	console.log("Success data received:", data);
-}</code><button aria-live="polite" class="copy">Copy</button></pre>
-							</li>
-						</ul>
-
-						<h4 id="middleware_mode">Middleware mode</h4>
-						<p>It is enabled with <code>data-e-handler-middleware</code> (event handlers) or with <code>data-e-[handler]-middleware</code> (success and error handlers). The handlers form a synchronous chain: each one receives the <code>next</code> function and decides whether to continue, modify the data, or stop the chain. If a handler calls <code>next</code> later (for example, inside a promise or a <code>setTimeout</code>), the rest of the chain runs at that moment, with the contexts there were at the beginning, even if the element has been ended meanwhile, or replaced by another one with the same ID. The shared <code>data</code> object starts empty (<code>Object.create(null)</code>).</p>
-						<ul>
-							<li><b>Event middleware handlers:</b> Receive the event, the <code>data</code> object, and the <code>next</code> function.
-								<pre><code>function myMiddleware(event, data, next) {
+}</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+				</li>
+			</ul>
+			<h3 id="middleware_mode">Middleware mode</h3>
+			<p>It is enabled with <code>data-e-handler-middleware</code> (event handlers) or with <code>data-e-[handler]-middleware</code> (success and error handlers). The handlers form a synchronous chain: each one receives the <code>next</code> function and decides whether to continue, modify the data, or stop the chain.</p>
+			<p>If a handler calls <code>next</code> later (for example, inside a promise or a <code>setTimeout</code>), the rest of the chain runs at that moment, with the contexts there were at the beginning, even if the element has been ended meanwhile, or replaced by another one with the same ID. The shared <code>data</code> object starts empty (<code>Object.create(null)</code>).</p>
+			<ul>
+				<li>
+					<p><b>Event middleware handlers:</b> Receive the event, the <code>data</code> object, and the <code>next</code> function.</p>
+					<pre><code class="language-javascript">function myMiddleware(event, data, next) {
 	data.timestamp = Date.now();
 	return next(data); // Continues with the next handler
-}</code><button aria-live="polite" class="copy">Copy</button></pre>
-							</li>
-							<li><b>Success or error middleware handlers:</b> Receive the value assigned to <code>this.success</code> or <code>this.error</code>, the <code>data</code> object, and the <code>next</code> function.
-								<pre><code>function myMiddlewareSuccess(payload, data, next) {
+}</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+				</li>
+				<li>
+					<p><b>Success or error middleware handlers:</b> Receive the value assigned to <code>this.success</code> or <code>this.error</code>, the <code>data</code> object, and the <code>next</code> function.</p>
+					<pre><code class="language-javascript">function myMiddlewareSuccess(payload, data, next) {
 	data.result = payload;
 	return next(data);
-}</code><button aria-live="polite" class="copy">Copy</button></pre>
-							</li>
-						</ul>
-						<p>If a handler does not call <code>next(data)</code>, the following handlers in the chain do not run.</p>
-
-						<h3 id="examples">6. Examples</h3>
-
-						<p><b>Public handlers and deferred start</b></p>
-						<pre><code>// 1. Register a group of common handlers under the name "common"
+}</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+				</li>
+			</ul>
+			<p>If a handler does not call <code>next(data)</code>, the following handlers in the chain do not run.</p>
+			<h2 id="examples">6. Examples</h2>
+			<h3 id="public_handlers_and_deferred_start">Public handlers and deferred start</h3>
+			<pre><code class="language-javascript">// 1. Register a group of common handlers under the name "common"
 _handlers({
 	logger: function (event) {
 		console.log("Action detected on element id:", this.liveElement.id);
@@ -274,9 +416,9 @@ _handlers("common", {
 	moduleOk: function (data) {
 		console.log("Flow completed with data:", data);
 	}
-}).start();</code><button aria-live="polite" class="copy">Copy</button></pre>
-						<p>Imported handlers are used by their name (<code>logger</code>), without the group name. As in the quick start, the script above must run once the button exists in the DOM:</p>
-						<pre><code>&lt;!-- Each click runs the "logger" and "validator" handlers. In addition, "validator"
+}).start();</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<p>Imported handlers are used by their name (<code>logger</code>), without the group name. As in the quick start, the script above must run once the button exists in the DOM:</p>
+			<pre><code class="language-html">&lt;!-- Each click runs the "logger" and "validator" handlers. In addition, "validator"
      runs once at the end of .start() (data-e-handler-end-start). --&gt;
 &lt;button id="action"
 	data-e-handler="logger, validator"
@@ -285,10 +427,9 @@ _handlers("common", {
 	data-e-handler-end-start="validator"
 	data-e-validator-success="moduleOk"&gt;
 	Process form
-&lt;/button&gt;</code><button aria-live="polite" class="copy">Copy</button></pre>
-
-						<p><b>Propagation to the parent element</b></p>
-						<pre><code>&lt;!-- The parent container responds to the click only because the child declares 'data-e-handler-propagation' --&gt;
+&lt;/button&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h3 id="propagation_to_the_parent_element">Propagation to the parent element</h3>
+			<pre><code class="language-html">&lt;!-- The parent container responds to the click only because the child declares 'data-e-handler-propagation' --&gt;
 &lt;div data-e-handler="parentLogger" data-e-handler-id="box-parent" data-e-handler-event="click"&gt;
 	&lt;button data-e-handler="childAction" data-e-handler-id="btn-child" data-e-handler-event="click" data-e-handler-propagation&gt;
 		Run and propagate to the parent
@@ -304,26 +445,74 @@ _handlers({
 		console.log('Child:', this.liveElement);
 	}
 }).start();
-&lt;/script&gt;</code><button aria-live="polite" class="copy">Copy</button></pre>
-
-						<h3 id="technical_details">7. Technical details</h3>
-						<div class="features">
-							<p><strong>Event delegation:</strong> Bubbling events are caught on the <code>&lt;html&gt;</code> element of the document, in the capture phase, with a single listener and a single callback per event type for all scopes and groups, whatever the number of elements; that is why handlers run in the order of the elements, from the innermost to the outermost, and not in the order in which they were started. <code>.end()</code> removes it when no element with that event is left. If the page pauses it with Events (<code>_events(document.documentElement).off('click', { pause: true })</code>), the elements already started do not respond until it is resumed, and the ones started during the pause respond from another listener; if the page removes it (without <code>pause</code>), the next <code>.start()</code> that starts or repeats an element with that event registers it again. The handlers of the elements inside a <code>ShadowRoot</code> run from another listener, on it, after the page has received the event: if the element inside has <code>data-e-handler-propagation</code>, the handlers of the elements outside run before its own, and if it does not, they do not run. In a closed <code>ShadowRoot</code> (<code>mode: 'closed'</code>) the page cannot see the element inside, so the handlers outside always run, and first. The elements of a <code>ShadowRoot</code> around a <code>&lt;slot&gt;</code> also receive the events of the content of the page shown in it. A started element that is moved to another place of the page, or to an open <code>ShadowRoot</code>, still responds (in the <code>ShadowRoot</code>, <code>event.target</code> is then the element that contains it); if it is moved to a closed one, <code>.end()</code> and <code>.start()</code> must be called with it. Events that do not bubble (<code>load</code>, <code>unload</code>, <code>error</code>, <code>scroll</code>, <code>resize</code>, <code>abort</code>, <code>focus</code>, <code>blur</code>, <code>mouseenter</code>, <code>mouseleave</code>, <code>pointerenter</code>, and <code>pointerleave</code>) are registered on each element. Any other event dispatched without bubbling (<code>bubbles: false</code>) runs only the handlers of its own element. The library does not add properties to the browser’s <code>Event</code> objects.</p>
-							<p><strong>Propagation defined in the HTML:</strong> Only <code>data-e-handler-propagation</code> decides whether a bubbling event, after running an element’s handlers, also runs those of the next ancestor with handlers; the handlers’ code does not change it. This applies only to bubbling events.</p>
-							<p><strong>Isolated state per instance:</strong> Each combination of handler and ID has its own context, created with <code>Object.create(null)</code>, with no inherited properties.</p>
-							<p><strong>Mounting and unmounting:</strong> <code>unmount()</code> replaces the element with a comment and keeps it in a <code>DocumentFragment</code>; <code>mount()</code> returns it to the same position. An unmounted element depends on that comment: if it is removed from the page, <code>mount()</code> can no longer return it.</p>
-							<p><strong>Attributes read on start:</strong> The per-handler attributes (<code>-success</code>, <code>-error</code>, <code>-connect</code>, <code>-middleware</code>) are read from <code>this.initialElement</code>, the copy taken in <code>.start()</code>; later changes to the element do not affect them.</p>
-							<p><strong>Cycle-free shortcuts:</strong> If two or more shortcuts reference each other in a cycle, the library produces an error instead of entering an infinite loop.</p>
-							<p><strong>Cleanup:</strong> <code>.end()</code> removes the events of the elements in its scope, as <code>.start()</code> registered them, and deletes the contexts of the handlers in their <code>data-e-handler</code>, <code>data-e-handler-start</code>, and <code>data-e-handler-end-start</code>. An element whose HTML was replaced or removed without <code>.end()</code> stays registered until it is ended (with <code>.end()</code> on the <code>startNode</code> it was started from, or without arguments), or until <code>.start()</code> finds a new element in the document with the same ID and the same handler (the same function), which takes its place. If the group is written again for each view, its functions are others: call <code>.end()</code> before replacing the HTML.</p>
-							<p><strong>Third-party HTML:</strong> <code>.start()</code> runs what the <code>data-e-*</code> attributes of all the elements in its scope say. Before inserting HTML that you did not write into it, remove those attributes.</p>
-						</div>
-					</div>
-				</section>
-		</main>
-
-	<footer class="center-y padding docs-footer">
-		<p>&copy; 2026 <a href="https://okzgn.com">OKZGN</a></p>
+&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+			<h2 id="technical_details">7. Technical details</h2>
+			<p><strong>Event delegation:</strong> Bubbling events are caught on the <code>&lt;html&gt;</code> element of the document, in the capture phase, with a single listener and a single callback per event type for all scopes and groups, whatever the number of elements; that is why handlers run in the order of the elements, from the innermost to the outermost, and not in the order in which they were started.</p>
+			<p><code>.end()</code> removes it when no element with that event is left. If the page pauses it with Events (<code>_events(document.documentElement).off('click', { pause: true })</code>), the elements already started do not respond until it is resumed, and the ones started during the pause respond from another listener; if the page removes it (without <code>pause</code>), the next <code>.start()</code> that starts or repeats an element with that event registers it again.</p>
+			<p>The handlers of the elements inside a <code>ShadowRoot</code> run from another listener, on it, after the page has received the event: if the element inside has <code>data-e-handler-propagation</code>, the handlers of the elements outside run before its own, and if it does not, they do not run.</p>
+			<p>In a closed <code>ShadowRoot</code> (<code>mode: 'closed'</code>) the page cannot see the element inside, so the handlers outside always run, and first. The elements of a <code>ShadowRoot</code> around a <code>&lt;slot&gt;</code> also receive the events of the content of the page shown in it.</p>
+			<p>A started element that is moved to another place of the page, or to an open <code>ShadowRoot</code>, still responds (in the <code>ShadowRoot</code>, <code>event.target</code> is then the element that contains it); if it is moved to a closed one, <code>.end()</code> and <code>.start()</code> must be called with it.</p>
+			<p>Events that do not bubble (<code>load</code>, <code>unload</code>, <code>error</code>, <code>scroll</code>, <code>resize</code>, <code>abort</code>, <code>focus</code>, <code>blur</code>, <code>mouseenter</code>, <code>mouseleave</code>, <code>pointerenter</code>, and <code>pointerleave</code>) are registered on each element. Any other event dispatched without bubbling (<code>bubbles: false</code>) runs only the handlers of its own element.</p>
+			<p>The library does not leave properties of its own in the browser’s <code>Event</code> objects.</p>
+			<p><strong>Propagation defined in the HTML:</strong> Only <code>data-e-handler-propagation</code> decides whether a bubbling event, after running an element’s handlers, also runs those of the next ancestor with handlers; the handlers’ code does not change it. This applies only to bubbling events.</p>
+			<p><strong>Isolated state per instance:</strong> Each combination of handler and ID has its own context, created with <code>Object.create(null)</code>, with no inherited properties.</p>
+			<p><strong>Mounting and unmounting:</strong> <code>unmount()</code> replaces the element with a comment and keeps it in a <code>DocumentFragment</code>; <code>mount()</code> returns it to the same position. An unmounted element depends on that comment: if it is removed from the page, <code>mount()</code> can no longer return it.</p>
+			<p><strong>Attributes read on start:</strong> The per-handler attributes (<code>-success</code>, <code>-error</code>, <code>-connect</code>, <code>-middleware</code>) are read from <code>this.initialElement</code>, the copy taken in <code>.start()</code>; later changes to the element do not affect them.</p>
+			<p><strong>Cycle-free shortcuts:</strong> If two or more shortcuts reference each other in a cycle, the library produces an error instead of entering an infinite loop.</p>
+			<p><strong>Cleanup:</strong> <code>.end()</code> removes the events of the elements in its scope, as <code>.start()</code> registered them, and deletes the contexts of the handlers in their <code>data-e-handler</code>, <code>data-e-handler-start</code>, and <code>data-e-handler-end-start</code>.</p>
+			<p>An element whose HTML was replaced or removed without <code>.end()</code> stays registered until it is ended (with <code>.end()</code> on the <code>startNode</code> it was started from, or without arguments), or until <code>.start()</code> finds a new element in the document with the same ID and the same handler (the same function), which takes its place.</p>
+			<p>If the group is written again for each view, its functions are others: call <code>.end()</code> before replacing the HTML.</p>
+			<p><strong>Third-party HTML:</strong> <code>.start()</code> runs what the <code>data-e-*</code> attributes of all the elements in its scope say. Before inserting HTML that you did not write into it, remove those attributes.</p>
+		</section>
+	</main>
+</div>
+	<footer class="site-footer">
+		<div class="site-footer-inner">
+			<nav aria-label="Site map">
+				<div>
+					<h2>Documentation</h2>
+					<ul>
+					<li><a href="../../guide/">Guide</a></li>
+					<li><a href="../../#import">Import</a></li>
+					<li><a href="../../examples/auth-multiuser-interface/">Authentication</a></li>
+					<li><a href="../../examples/pos-services-and-products/">Point of sale</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Extensions</h2>
+					<ul>
+					<li><a href="../../extensions/dom/">DOM</a></li>
+					<li><a href="../../extensions/events/">Events</a></li>
+					<li><a href="../../extensions/reactive/">Reactive</a></li>
+					<li><a href="../../extensions/components/">Components</a></li>
+					<li><a href="../../extensions/handlers/">Handlers</a></li>
+					<li><a href="../../extensions/routing/">Routing</a></li>
+					<li><a href="../../extensions/http/">HTTP</a></li>
+					<li><a href="../../extensions/sqlite.frontend/">SQLite Frontend</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Project</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/estructura" target="_blank" rel="noopener noreferrer">Core repository</a></li>
+					<li><a href="https://github.com/estructura-js/estructura-js.github.io" target="_blank" rel="noopener noreferrer">Website repository</a></li>
+					<li><a href="https://npmjs.com/estructura-js" target="_blank" rel="noopener noreferrer">npm package</a></li>
+					<li><a href="https://github.com/okzgn/estructura#notes-on-previous-and-current-versions" target="_blank" rel="noopener noreferrer">Release notes</a></li>
+					<li><a href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/" target="_blank" rel="noopener noreferrer">Rationale (article)</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Original prototypes</h2>
+					<ul>
+					<li><a href="https://github.com/okzgn/emerald-prototype-2024-js" target="_blank" rel="noopener noreferrer">Emerald (2016–2024)</a></li>
+					<li><a href="https://okzgn.github.io/emerald-prototype-2024-js/" target="_blank" rel="noopener noreferrer">Emerald: website</a></li>
+					<li><a href="https://github.com/okzgn/componentes-prototype-2025-js" target="_blank" rel="noopener noreferrer">Componentes (2025)</a></li>
+					</ul>
+				</div>
+			</nav>
+			<p class="site-footer-legal">&copy; 2026 <a href="https://okzgn.com">OKZGN</a>. Core: MIT license. Extensions: AGPL v3 or commercial license.</p>
+		</div>
 	</footer>
-</div></div>
+</div>
 </body>
 </html>

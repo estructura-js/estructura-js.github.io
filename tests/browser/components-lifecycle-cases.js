@@ -432,8 +432,8 @@
       });
       T.check('Y-CMP-2: scan() leaves it to the coordinator above, without saying that nothing was started', status('ycmp2_b') === 'ready' && messages.length === 0, messages);
 
-      // The ones that no coordinator starts: alone, inside another one without a name, added to one that has finished,
-      // and inside one that is not in the scanned part
+      // The ones that no coordinator starts: alone, inside one that is not in the scanned part, and added to one that has
+      // finished. The second one, inside another one without a name, is started by it (X-CMP-8)
       var counts = [];
       async function scanned(html, select) {
         var holder = make(html), found = await captured(async function () { _components.scan(select ? holder.querySelector(select) : holder); });
@@ -449,7 +449,7 @@
         _components.scan(_components.get('ycmp2d').element.parentNode);
       });
       counts.push(messages.length);
-      T.check('Control: when nobody starts it, scan() says it', status('ycmp2_c') === 'none' && counts.join() === '1,1,1,2', counts);
+      T.check('Control: when nobody starts it, scan() says it', status('ycmp2_c') === 'none' && counts.join() === '1,0,1,1', counts);
     });
 
     await block('CMP-3: content of a component that fails', async function () {

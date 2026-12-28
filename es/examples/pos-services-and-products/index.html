@@ -15,11 +15,11 @@
 	<meta name="description" content="Punto de Venta de Servicios y Productos.">
 	<meta name="author" content="OKZGN">
 
-	<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
-	<meta name="theme-color" content="#13110b" media="(prefers-color-scheme: dark)">
+	<meta name="theme-color" content="#fbf8ef" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#15130d" media="(prefers-color-scheme: dark)">
 
 	<meta name="format-detection" content="telephone=no">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; child-src 'none'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; font-src 'self'; child-src 'none'; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'">
 
 	<meta property="og:title" content="Punto de Venta de Servicios y Productos">
 	<meta property="og:description" content="Punto de Venta de Servicios y Productos en línea.">
@@ -108,7 +108,7 @@
 					<label for="app-search">Buscar</label>
 					<input id="app-search" type="search" name="search" autocomplete="off" placeholder="Buscar en facturación">
 				</div>
-				<div class="app-toolbar-actions" aria-label="Opciones de la sección" data-pvsp-workspace-toolbar>
+				<div class="app-toolbar-actions" role="group" aria-label="Opciones de la sección" data-pvsp-workspace-toolbar>
 					<button type="button" data-primary data-pvsp-action="new">Nuevo</button>
 					<button type="button" data-pvsp-action="filter">Filtrar</button>
 					<button type="button" data-pvsp-action="export">Exportar</button>
@@ -119,9 +119,9 @@
 				<p class="demo-note">Maqueta: las secciones y los paneles funcionan. Los registros, la búsqueda, los botones que la acompañan y la configuración son de muestra.</p>
 				<section class="app-view" data-pvsp-view="workspace" data-pvsp-workspace-region data-hidden="no" aria-label="Registros de la sección">
 					<div class="app-table-wrapper">
-						<div class="app-table-scroll">
+						<div class="app-table-scroll" role="group" aria-labelledby="app-table-caption" tabindex="0">
 						<table class="app-data-table" data-pvsp-table>
-							<caption class="visually-hidden">Registros de la sección seleccionada</caption>
+							<caption id="app-table-caption" class="visually-hidden">Registros de la sección seleccionada</caption>
 							<thead>
 								<tr>
 									<th scope="col" data-pvsp-column="1">Columna 1</th>
@@ -234,7 +234,7 @@
 	</main>
 
 	<footer>
-	    <span>&copy; 2026 <a href="https://okzgn.com">OKZGN</a> · <a class="site-lang" href="../../../examples/pos-services-and-products/" hreflang="en" lang="en">English</a></span>
+	    <span><a href="../../">Documentación</a> · <a target="_blank" rel="noopener noreferrer" href="https://github.com/estructura-js/estructura-js.github.io/tree/main/es/examples/pos-services-and-products">Código</a> · <a class="site-lang" href="../../../examples/pos-services-and-products/" hreflang="en" lang="en">English</a> · &copy; 2026 <a href="https://okzgn.com">OKZGN</a></span>
 	</footer>
 </body>
 </html>

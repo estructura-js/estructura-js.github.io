@@ -1,5 +1,5 @@
 /*!
-Estructura / Components extension v1.24.1
+Estructura / Components extension v1.24.2
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -143,7 +143,13 @@ For commercial licensing, please visit one of the following:
 
     parsed_order_cache = Object.create(null),
     parsed_order_cache_keys = [],
-    resource_cache_keys = [];
+    resource_cache_keys = [],
+
+    // Absolute URLs of the files requested from the current address of the page (see get_absolute_url)
+    absolute_urls = Object.create(null),
+    absolute_urls_base = null,
+    absolute_urls_count = 0,
+    MAX_ABSOLUTE_URLS = 1000;
 
   _lock_options(_components, 'components', { args: 'array', handlers: 'hidden', collision: 'general' });
 
@@ -157,16 +163,35 @@ For commercial licensing, please visit one of the following:
     MAX_QUEUE_SIZE = 50,
     MAX_QUEUED_IDS = 1000;
 
-  // Dependencies that each waiting component (by ID) still waits for: used to detect circular dependencies
-  // and to fail the components that wait for a dependency that leaves the registry
-  var waiting_on = Object.create(null);
+  // The waits of the components that require others (see evaluate_dependencies): by the key of the one that waits, and
+  // the list of each one that is waited for
+  var
+    waiting_on = Object.create(null),
+    waits_by_dependency = Object.create(null);
 
   var has_own = Object.prototype.hasOwnProperty;
 
   // Centralized MutationObserver system
   var
     global_observer = null,
+    observed_body = null,
     observed_instances = [],
+    // Nodes that have left the page in the current task, as far as they have been read (see was_in_page)
+    removed_nodes = [],
+    // Changing its text makes the observer run when the current task ends (see wake_observer)
+    wake_node = null,
+    // The registry is by key: the ID of each instance. Only one whose ID has been taken by another one in the current task
+    // has a provisional key (see release_id): those ones, by their ID. The list can have some that are not in that state.
+    released_instances = Object.create(null),
+    released_seq = 0,
+    // The IDs given back in the current task (see settle_id)
+    returned_ids = [],
+    // A component waits for another instance than the one that it had found (see check_page)
+    has_moved_waits = false,
+    // To know which one of two instances had an ID first
+    instance_seq = 0,
+    // Changes when everything is destroyed (see coordinator_of)
+    registry_seq = 0,
     random_errors_id = '_e_components_' + (new Date()).getTime();
 
   // Execution markers of injected component scripts. The wrapper reports when the script starts (0),
@@ -174,8 +199,8 @@ For commercial licensing, please visit one of the following:
   // any thrown value, even one that cannot be tagged (frozen Error, DOMException).
   var
     element_instances_key = random_errors_id + '_instances',
-    // Property of the element of a coordinator without ID that has been started (see is_unnamed_subcoordinator)
-    element_started_key = random_errors_id + '_started',
+    // Property of the element of a coordinator, also of one without ID, which is not registered (see coordinator_of)
+    element_coordinator_key = random_errors_id + '_coordinator',
     script_run_hook = random_errors_id + '_run',
     script_runs = Object.create(null),
     script_run_seq = 0,
@@ -219,10 +244,27 @@ For commercial licensing, please visit one of the following:
       return;
     }
     if (run.threw) {
-      callback(run.error);
+      callback(as_error(run.error, run.id));
       return;
     }
     callback(null);
+  }
+
+  /**
+   * The listeners of "error" always receive an Error, although the JS of a component can throw any object: that one is
+   * then in "cause".
+   * @param {*} thrown
+   * @param {string} id - Component ID.
+   * @returns {Error}
+   */
+  function as_error(thrown, id) {
+    try {
+      if (thrown instanceof Error || Object.prototype.toString.call(thrown) === '[object Error]') return thrown;
+    } catch (unreadable) {}
+    var error = new Error(error_message(thrown));
+    error.name = id;
+    error.cause = thrown;
+    return error;
   }
 
   var main = {}
@@ -235,6 +277,7 @@ For commercial licensing, please visit one of the following:
    * @returns {Object|undefined}
    */
   main.get = function(id) {
+    settle_id(id);
     return instances[id];
   };
 
@@ -245,6 +288,7 @@ For commercial licensing, please visit one of the following:
    * @param {*} data - Data associated with the event.
    */
   main.emit = function(target_id, event, data) {
+    settle_id(target_id);
     var state = component_states[target_id];
 
     if (state === 'failed') {
@@ -257,7 +301,10 @@ For commercial licensing, please visit one of the following:
       console.warn('_components: "' + target_id + '" is a coordinator; events can only be sent to components. Discarding event "' + event + '".');
       return;
     }
-    if (inst && state === 'ready') {
+    // A component that has just become ready can still have its queue: what is sent meanwhile (by a component that was
+    // waiting for it) goes after the events that were sent before
+    var is_flushing = !!inst && state === 'ready' && !!event_queues[target_id];
+    if (inst && state === 'ready' && !is_flushing) {
       inst.emitter.emit(event, data);
     } else {
       if (!event_queues[target_id]) {
@@ -269,7 +316,7 @@ For commercial licensing, please visit one of the following:
           limit_unknown_queues();
         }
       }
-      if (event_queues[target_id].length < MAX_QUEUE_SIZE) {
+      if (is_flushing || event_queues[target_id].length < MAX_QUEUE_SIZE) {
         event_queues[target_id].push({ event: event, data: data });
       } else {
         console.warn('_components: Event queue limit (' + MAX_QUEUE_SIZE + ') exceeded for ID "' + target_id + '". Discarding event "' + event + '".');
@@ -307,6 +354,8 @@ For commercial licensing, please visit one of the following:
       roots = search_root.querySelectorAll('[data-e-components]'),
       len = roots.length;
     for (var i = 0; i < len; i++) {
+      // What the previous ones notify can have replaced the rest
+      if (!is_connected(roots[i]) && root_of(roots[i]) !== root_of(search_root)) continue;
       // Skipped: elements that already have an instance (scanning twice does not duplicate them) and
       // coordinators that a parent coordinator will start (inside, or on, one of its child components, or without a name)
       if (!has_registered_instance(roots[i]) && !is_started_by_parent_coordinator(roots[i], search_root) && !is_unnamed_subcoordinator(roots[i])) {
@@ -335,6 +384,7 @@ For commercial licensing, please visit one of the following:
     global_state_observers = [];
     // The components destroyed below do not make the ones waiting for them fail
     waiting_on = Object.create(null);
+    waits_by_dependency = Object.create(null);
 
     // Also the coordinators without an ID, which are only in the DOM observer
     var list = [];
@@ -354,28 +404,26 @@ For commercial licensing, please visit one of the following:
     applied_js = Object.create(null);
     resource_cache = Object.create(null);
     resource_cache_keys = [];
+    absolute_urls = Object.create(null);
+    absolute_urls_count = 0;
     parsed_order_cache = Object.create(null);
     parsed_order_cache_keys = [];
     component_counters = Object.create(null);
     event_queues = Object.create(null);
     unknown_queues = [];
+    registry_seq++;
     stop_global_observer();
   };
 
   /**
-   * Removes an ID from the registry. A dependency that leaves it before it is ready can never be ready, so
-   * the components waiting for it fail (except when it hands over to its fallback, which keeps the ID).
-   * @param {string} id
-   * @param {boolean} [is_handover] - True when a fallback instance takes the same ID.
+   * Removes what the registry keeps with a key. The components that wait for it are not told (see leave_registry).
+   * @param {string} key
    */
-  main._unregisterInstance = function(id, is_handover) {
-    delete instances[id];
-    delete component_states[id];
-    delete event_queues[id];
-    delete component_counters[id];
-    if (!is_handover) {
-      fail_waiters_of(id);
-    }
+  main._unregisterInstance = function(key) {
+    delete instances[key];
+    delete component_states[key];
+    delete event_queues[key];
+    delete component_counters[key];
   };
 
   main._registerStateObserver = function(fn) {
@@ -608,9 +656,16 @@ For commercial licensing, please visit one of the following:
   }
 
   function find_nearest_origin(element) {
-    var origin = find_nearest_attr(element, 'data-e-components-origin');
-    if (origin) {
-      return normalize_origin(origin);
+    var current = element;
+    while (current) {
+      // The "origin" option of a coordinator is like the attribute of its element: what is inside inherits it
+      var
+        coordinator = current[element_instances_key] && registered_instances_of(current).filter(function(instance) { return !!instance._origin_option; })[0],
+        origin = coordinator ? coordinator._origin_option : current.getAttribute('data-e-components-origin');
+      if (origin) {
+        return normalize_origin(origin);
+      }
+      current = current.parentElement;
     }
     var global_origin = global_config.origin;
     if (global_origin) {
@@ -700,6 +755,36 @@ For commercial licensing, please visit one of the following:
     return build_origin(protocol, host);
   }
 
+  function resolve_url(url, base) {
+    if (typeof URL === 'function') {
+      try { return new URL(url, base).href; } catch (e) {}
+    }
+    var anchor = document.createElement('a');
+    anchor.href = url;
+    return anchor.href;
+  }
+
+  /**
+   * The absolute URL, which is what identifies a file: "./card/.js" and "/card/.js" can be the same one, and the same
+   * relative URL is another one when the address of the page changes (history.pushState). They are kept until then, or
+   * until there are too many.
+   * @param {string} url
+   * @returns {string}
+   */
+  function get_absolute_url(url) {
+    var base = document.baseURI || window.location.href;
+    if (base !== absolute_urls_base || absolute_urls_count >= MAX_ABSOLUTE_URLS) {
+      absolute_urls = Object.create(null);
+      absolute_urls_base = base;
+      absolute_urls_count = 0;
+    }
+    if (!absolute_urls[url]) {
+      absolute_urls[url] = resolve_url(url, base);
+      absolute_urls_count++;
+    }
+    return absolute_urls[url];
+  }
+
   function normalize_allowed_origin(origin) {
     var entry = String(origin).trim();
     if (entry === '*') return entry;
@@ -754,6 +839,25 @@ For commercial licensing, please visit one of the following:
     delete resource_cache[cache_key];
     var idx = resource_cache_keys.indexOf(cache_key);
     if (idx > -1) resource_cache_keys.splice(idx, 1);
+  }
+
+  /**
+   * Makes room for one more resource: the oldest entries that are not in flight leave the cache. While all of them are,
+   * the limit is exceeded.
+   */
+  function limit_resource_cache() {
+    var i = 0;
+    while (resource_cache_keys.length >= MAX_CACHE_ENTRIES && i < resource_cache_keys.length) {
+      var
+        key = resource_cache_keys[i],
+        entry = resource_cache[key];
+      if (entry && entry.status === 'loading') {
+        i++;
+      } else {
+        resource_cache_keys.splice(i, 1);
+        delete resource_cache[key];
+      }
+    }
   }
 
   /**
@@ -881,7 +985,7 @@ For commercial licensing, please visit one of the following:
    */
   function fetch_and_apply_resource(type, url, timeout, element, component_id, callback, is_cancelled) {
     var
-      cache_key = type + ':' + url,
+      cache_key = type + ':' + get_absolute_url(url),
       valid_types = ['css', 'html', 'js'];
 
     if (valid_types.indexOf(type) === -1) {
@@ -911,8 +1015,6 @@ For commercial licensing, please visit one of the following:
         } else {
           callback(null);
         }
-      } else if (entry.status === 'failed') {
-        callback(entry.error);
       } else {
         entry.callbacks.push({
           cb: function(err, data) {
@@ -933,38 +1035,22 @@ For commercial licensing, please visit one of the following:
 
     // Defensive control of maximum cached resource size (prevents duplicate entries)
     if (resource_cache_keys.indexOf(cache_key) === -1) {
-      if (resource_cache_keys.length >= MAX_CACHE_ENTRIES) {
-        // Evict the oldest entry that is not in flight; if all are loading, the limit is exceeded temporarily
-        var keys_len = resource_cache_keys.length;
-        for (var k = 0; k < keys_len; k++) {
-          var
-            candidate_key = resource_cache_keys[k],
-            candidate = resource_cache[candidate_key];
-          if (!candidate || candidate.status !== 'loading') {
-            resource_cache_keys.splice(k, 1);
-            delete resource_cache[candidate_key];
-            break;
-          }
-        }
-      }
+      limit_resource_cache();
       resource_cache_keys.push(cache_key);
     }
 
     var cache_entry = {
       status: 'loading',
       data: null,
-      error: null,
       callbacks: []
     };
     resource_cache[cache_key] = cache_entry;
 
+    // It leaves the cache before anyone receives the error: whoever tries again right then makes a new request
     var fail_entry = function(err) {
-      cache_entry.status = 'failed';
-      cache_entry.error = err;
-
+      remove_failed_resource(cache_key, cache_entry);
       callback(err);
       notify_resource_waiters(cache_entry, err, null);
-      remove_failed_resource(cache_key, cache_entry);
     };
 
     _http({
@@ -993,45 +1079,40 @@ For commercial licensing, please visit one of the following:
             return;
           }
           apply_resource_to_dom(type, response_text, element, component_id, function(err) {
-            if (!err) {
-              cache_entry.status = 'loaded';
-            } else {
-              cache_entry.status = 'failed';
-              cache_entry.error = err;
+            if (err) {
+              fail_entry(err);
+              return;
             }
-            callback(err);
-            notify_resource_waiters(cache_entry, err, response_text);
-            if (err) remove_failed_resource(cache_key, cache_entry);
+            cache_entry.status = 'loaded';
+            callback(null);
+            notify_resource_waiters(cache_entry, null, response_text);
           });
         } else {
           // CSS and JS are applied once per URL for every instance: if all the instances that asked for
           // it have left the DOM, it is not applied nor marked as applied, and it leaves the cache so
           // that a later load requests it again
           if (initiator_cancelled && all_waiters_cancelled(cache_entry.callbacks)) {
-            var discarded = cancelled_error(type, url);
-            cache_entry.status = 'failed';
-            cache_entry.error = discarded;
-            remove_failed_resource(cache_key, cache_entry);
-            callback(discarded);
-            notify_resource_waiters(cache_entry, discarded, null);
+            fail_entry(cancelled_error(type, url));
             return;
           }
           apply_resource_to_dom(type, response_text, element, component_id, function(err) {
-            if (!err) {
-              cache_entry.status = 'loaded';
-              if (type === 'css') applied_css[cache_key] = true;
-              if (type === 'js') applied_js[cache_key] = true;
-            } else {
-              cache_entry.status = 'failed';
-              cache_entry.error = err;
+            if (err) {
+              fail_entry(err);
+              return;
             }
-            callback(err);
-            notify_resource_waiters(cache_entry, err, response_text);
-            if (err) remove_failed_resource(cache_key, cache_entry);
+            cache_entry.status = 'loaded';
+            if (type === 'css') applied_css[cache_key] = true;
+            if (type === 'js') applied_js[cache_key] = true;
+            callback(null);
+            notify_resource_waiters(cache_entry, null, response_text);
           });
         }
       },
-      onError: fail_entry
+      onError: fail_entry,
+      // By the browser: when the user stops the load of the page, for example
+      onAbort: function() {
+        fail_entry(new Error('_components: The browser canceled the request of ' + url + '.'));
+      }
     });
   }
 
@@ -1067,7 +1148,7 @@ For commercial licensing, please visit one of the following:
         // Wrap JS code in a try-catch block while maintaining scope compatibility
         if (component_id) {
           token = String(++script_run_seq);
-          script_runs[token] = {};
+          script_runs[token] = { id: component_id };
           var
             safe_component_id = component_id
               .replace(/\\/g, '\\\\')
@@ -1180,39 +1261,53 @@ For commercial licensing, please visit one of the following:
    * Follows what waits for what, from "node" until the component "target" is reached: a component waits for its
    * dependencies (waiting_on), and a coordinator for the children and sub-coordinators that it has started and
    * that have not finished yet (_pending), so a cycle can go through coordinators at any depth.
-   * @param {string|Object} node - ID of a component or coordinator, or a coordinator instance (also without ID).
-   * @param {string} target - ID of the component that would wait.
+   * @param {string|Object} node - Key of a component or coordinator, or its instance (a coordinator can have no ID).
+   * @param {string} target - Key of the component that would wait.
    * @param {Array} seen - Nodes already visited.
-   * @returns {Array|null} Nodes from "node" to "target", or null when "target" is not reached.
+   * @returns {Array|null} IDs from "node" to "target", or null when "target" is not reached.
    */
   function find_wait_path(node, target, seen) {
-    if (node === target) {
-      return [node];
-    }
     var
-      is_id = typeof node === 'string',
-      inst = is_id ? instances[node] : node,
+      inst = typeof node === 'string' ? instances[node] : node,
+      key = inst ? inst._key : node,
       edges = [];
+    if (key === target) {
+      return [id_of_key(key)];
+    }
     if (seen.indexOf(inst || node) !== -1) {
       return null;
     }
     seen.push(inst || node);
-    if (is_id && waiting_on[node]) {
-      for (var dep in waiting_on[node].deps) {
+    if (key && waiting_on[key]) {
+      for (var dep in waiting_on[key].deps) {
         edges.push(dep);
       }
     }
-    if (inst && !inst.emitter && inst._pending) {
+    // One that has finished waits for nothing, although it still starts the coordinators inside it
+    if (inst && !inst.emitter && !has_finished(inst)) {
       edges = edges.concat(inst._pending);
     }
     for (var i = 0; i < edges.length; i++) {
       var path = find_wait_path(edges[i], target, seen);
       if (path) {
-        path.unshift(is_id ? node : (node.id || '(coordinator without ID)'));
+        path.unshift(key ? id_of_key(key) : '(coordinator without ID)');
         return path;
       }
     }
     return null;
+  }
+
+  // For the messages: the key of an instance is not its ID while another one has it (see release_id)
+  function id_of_key(key) {
+    return instances[key] ? instances[key].id : key;
+  }
+
+  /**
+   * @param {Object} coordinator
+   * @returns {boolean} True when it is ready or has failed.
+   */
+  function has_finished(coordinator) {
+    return coordinator._state === 'ready' || coordinator._state === 'failed';
   }
 
   function remove_pending(coordinator, item) {
@@ -1222,24 +1317,61 @@ For commercial licensing, please visit one of the following:
     }
   }
 
-  /**
-   * Makes the components that are waiting for a dependency fail when it leaves the registry.
-   * @param {string} id
-   */
-  function fail_waiters_of(id) {
-    var waiting = [];
-    for (var key in waiting_on) {
-      if (has_own.call(waiting_on[key].deps, id)) {
-        waiting.push(waiting_on[key]);
+  function add_dependency(wait, key) {
+    wait.deps[key] = true;
+    waits_by_dependency[key] = waits_by_dependency[key] || [];
+    waits_by_dependency[key].push(wait);
+  }
+
+  function remove_dependency(wait, key) {
+    var
+      waits = waits_by_dependency[key] || [],
+      idx = waits.indexOf(wait);
+    delete wait.deps[key];
+    if (idx > -1) {
+      waits.splice(idx, 1);
+      if (!waits.length) {
+        delete waits_by_dependency[key];
       }
     }
-    for (var i = 0; i < waiting.length; i++) {
+  }
+
+  // A copy: what they do changes the list
+  function waits_for(key) {
+    return (waits_by_dependency[key] || []).slice(0);
+  }
+
+  // The components that wait for one whose state has changed, or for an ID that another one has now
+  function check_waits(key) {
+    waits_for(key).forEach(function(wait) {
       try {
-        waiting[i].on_gone(id);
+        wait.check();
+      } catch (e) {
+        console.error('_components: Error in a component that required "' + id_of_key(key) + '":', e);
+      }
+    });
+  }
+
+  function set_registry_state(instance, state) {
+    component_states[instance._key] = state;
+    main._notifyStateChange(instance.id, state);
+    // The state observers can have changed its key
+    check_waits(instance._key);
+  }
+
+  /**
+   * Makes the components that are waiting for a dependency fail when it leaves the registry.
+   * @param {string} key
+   * @param {string} id - The one of the messages.
+   */
+  function fail_waiters_of(key, id) {
+    waits_for(key).forEach(function(wait) {
+      try {
+        wait.on_gone(id);
       } catch (e) {
         console.error('_components: Error failing a component that required "' + id + '":', e);
       }
-    }
+    });
   }
 
   /**
@@ -1259,11 +1391,12 @@ For commercial licensing, please visit one of the following:
       for (var dep in entry.deps) {
         var cycle = find_wait_path(dep, ids[i], []);
         if (cycle) {
-          cycle.unshift(ids[i]);
+          var id = id_of_key(ids[i]);
+          cycle.unshift(id);
           try {
             entry.on_cycle(cycle);
           } catch (e) {
-            console.error('_components: Error failing the circular wait of "' + ids[i] + '":', e);
+            console.error('_components: Error failing the circular wait of "' + id + '":', e);
           }
           break;
         }
@@ -1275,12 +1408,12 @@ For commercial licensing, please visit one of the following:
    * Waits until the required components are ready.
    * @param {string} required_str - IDs separated by commas or spaces.
    * @param {Object} [parent_coordinator] - Coordinator that created the component.
-   * @param {string} own_id - ID of the waiting component.
+   * @param {string} own_key - Key of the waiting component.
    * @param {Function} on_ready
    * @param {Function} on_failure
    * @returns {Function|null} Cancels the wait.
    */
-  function evaluate_dependencies(required_str, parent_coordinator, own_id, on_ready, on_failure) {
+  function evaluate_dependencies(required_str, parent_coordinator, own_key, on_ready, on_failure) {
     if (!required_str || required_str === 'true' || required_str === 'false') {
       on_ready();
       return null;
@@ -1288,8 +1421,7 @@ For commercial licensing, please visit one of the following:
 
     var
       dep_ids = required_str.split(/[\s,]+/),
-      pending_set = Object.create(null),
-      has_active_deps = false,
+      required_ids = [],
       len = dep_ids.length,
       // The order lists component names and "required" lists IDs (the same unless data-e-component-id is set);
       // the coordinator knows in which step each of those IDs will be created
@@ -1301,11 +1433,15 @@ For commercial licensing, please visit one of the following:
       var clean_id = dep_ids[i].trim();
       if (clean_id) {
         var
-          exists_globally = !!(instances[clean_id] || component_states[clean_id]),
           id_step = step_of_id && has_own.call(step_of_id, clean_id) ? step_of_id[clean_id] : -1,
           step = id_step !== -1 ? id_step : (parsed_order ? step_index_of(parsed_order, clean_id) : -1);
 
-        if (!exists_globally) {
+        settle_id(clean_id);
+        if (id_step !== -1 && !parent_coordinator._started_ids[clean_id]) {
+          // Its own coordinator is going to start it: not the one of the view that this one replaces
+          release_id(clean_id, parent_coordinator.element);
+        }
+        if (!instances[clean_id]) {
           if (step === -1) {
             on_failure(new Error('_components: Invalid configuration: Dependency "' + clean_id + '" has not been registered or declared in the orchestration.'));
             return null;
@@ -1330,57 +1466,59 @@ For commercial licensing, please visit one of the following:
           }
         }
 
-        pending_set[clean_id] = true;
-        has_active_deps = true;
+        if (required_ids.indexOf(clean_id) === -1) {
+          required_ids.push(clean_id);
+        }
       }
     }
 
-    if (!has_active_deps) {
+    if (!required_ids.length) {
       on_ready();
       return null;
     }
 
     // A dependency that waits, directly or through others, for this component can never be ready. That includes
     // the coordinators that wait for it: its own one, and the ones above it
-    if (own_id) {
-      for (var dep in pending_set) {
-        var cycle = find_wait_path(dep, own_id, []);
-        if (cycle) {
-          cycle.unshift(own_id);
-          on_failure(new Error('_components: Invalid configuration: Circular dependency: ' + cycle.join(' -> ') + '.'));
-          return null;
-        }
+    for (var d = 0; d < required_ids.length; d++) {
+      var cycle = find_wait_path(required_ids[d], own_key, []);
+      if (cycle) {
+        cycle.unshift(id_of_key(own_key));
+        on_failure(new Error('_components: Invalid configuration: Circular dependency: ' + cycle.join(' -> ') + '.'));
+        return null;
       }
     }
 
     var
       settled = false,
-      entry = { deps: pending_set, on_gone: on_gone, on_cycle: on_cycle };
+      // By key: its own one and the ones of its dependencies can change (see rename_instance and move_waits)
+      wait = { own_key: own_key, deps: Object.create(null), check: check_states, on_gone: on_gone, on_cycle: on_cycle };
 
-    // The wait ends before on_ready/on_failure run: they change states synchronously, and this observer
-    // must not receive the notifications of its own component
+    // The wait ends before on_ready/on_failure run: they change states synchronously
     function settle() {
       settled = true;
-      cleanup();
+      for (var key in wait.deps) {
+        remove_dependency(wait, key);
+      }
+      if (waiting_on[wait.own_key] === wait) {
+        delete waiting_on[wait.own_key];
+      }
     }
 
     function check_states() {
       if (settled) return;
       var still_waiting = false;
-      for (var id in pending_set) {
-        if (has_own.call(pending_set, id)) {
-          var state = component_states[id];
-          if (state === 'failed') {
-            settle();
-            on_failure(new Error('_components: Critical failure propagated from required dependency: ' + id));
-            return;
-          }
-          // A dependency that has been ready is satisfied, even if it later leaves the registry
-          if (state === 'ready') {
-            delete pending_set[id];
-          } else {
-            still_waiting = true;
-          }
+      for (var key in wait.deps) {
+        var state = component_states[key];
+        if (state === 'failed') {
+          settle();
+          on_failure(new Error('_components: Critical failure propagated from required dependency: ' + id_of_key(key)));
+          return;
+        }
+        // A dependency that has been ready is satisfied, even if it later leaves the registry
+        if (state === 'ready') {
+          remove_dependency(wait, key);
+        } else {
+          still_waiting = true;
         }
       }
       if (!still_waiting) {
@@ -1402,21 +1540,10 @@ For commercial licensing, please visit one of the following:
       on_failure(new Error('_components: Invalid configuration: Circular dependency: ' + cycle.join(' -> ') + '.'));
     }
 
-    function on_state_update() {
-      check_states();
-    }
-
-    function cleanup() {
-      main._unregisterStateObserver(on_state_update);
-      if (own_id && waiting_on[own_id] === entry) {
-        delete waiting_on[own_id];
-      }
-    }
-
-    if (own_id) {
-      waiting_on[own_id] = entry;
-    }
-    main._registerStateObserver(on_state_update);
+    waiting_on[own_key] = wait;
+    required_ids.forEach(function(id) {
+      add_dependency(wait, id);
+    });
     check_states();
 
     return settle;
@@ -1482,7 +1609,14 @@ For commercial licensing, please visit one of the following:
     }
   };
 
-  function resolve_unique_id(id) {
+  /**
+   * An ID that no instance has: the one that is asked for, or that one with a number.
+   * @param {string} id
+   * @param {Element} element - The one that needs it (see release_id).
+   * @returns {string}
+   */
+  function resolve_unique_id(id, element) {
+    release_id(id, element);
     var resolved_id = id;
     if (instances[resolved_id]) {
       if (!component_counters[id]) {
@@ -1492,17 +1626,51 @@ For commercial licensing, please visit one of the following:
       while (instances[resolved_id]) {
         component_counters[id]++;
         resolved_id = id + '_' + component_counters[id];
+        release_id(resolved_id, element);
       }
       console.warn('_components: Duplicate ID detected for "' + id + '". Automatically registered as "' + resolved_id + '". Events sent to the original ID "' + id + '" will not reach this instance.');
     }
     return resolved_id;
   }
 
+  /**
+   * The ID of the new instance of an element. The instance that it replaces, if the element already has one, is
+   * destroyed, and the new one keeps its ID: it is still the one that the other components use.
+   * @param {string|null} wanted_id - From its attributes or its options. A coordinator can have none.
+   * @param {Object|null} previous - Instance of the same kind that the element has.
+   * @param {Element} element
+   * @returns {string|null}
+   */
+  function claim_id(wanted_id, previous, element) {
+    var kept_id = null;
+    if (previous) {
+      settle_id(previous.id);
+      var
+        key = previous._key,
+        state = key ? component_states[key] : null;
+      if (state === 'loading' || state === 'pending' || state === 'loading-fallback') {
+        // The failure of one that has just failed is already in the console (see terminate_with_error)
+        if (!previous._failure) {
+          report_failure(previous.id, new Error('Its element was initialized again before it finished loading.'));
+        }
+        set_registry_state(previous, 'failed');
+      }
+      if (previous._wanted_id === wanted_id && key === previous.id) {
+        kept_id = key;
+      }
+      previous._destroy(true);
+    }
+    if (!wanted_id) return null;
+
+    release_id(wanted_id, element);
+    return kept_id && instances[wanted_id] && !instances[kept_id] ? kept_id : resolve_unique_id(wanted_id, element);
+  }
+
   // Instances registered for an element: kept in the element itself, so that finding them does not go through the
   // whole registry (WeakMap is missing in IE10)
   function registered_instances_of(element) {
     return (element[element_instances_key] || []).filter(function(instance) {
-      return instances[instance.id] === instance;
+      return instances[instance._key] === instance;
     });
   }
 
@@ -1510,30 +1678,105 @@ For commercial licensing, please visit one of the following:
     return registered_instances_of(element).length > 0;
   }
 
-  function register_instance(resolved_id, instance) {
-    var others = registered_instances_of(instance.element);
-    for (var i = 0; i < others.length; i++) {
-      var
-        other = others[i],
-        key = other.id;
-      // Only an instance of the same kind is replaced: a node that is both a component and a coordinator
-      // keeps its loaded component when its coordinator is registered (coordinators have no emitter)
-      if (!!other.emitter === !!instance.emitter) {
-        if (component_states[key] === 'loading' || component_states[key] === 'pending' || component_states[key] === 'loading-fallback') {
-          report_failure(key, new Error('Its element was initialized again before it finished loading.'));
-          component_states[key] = 'failed';
-          main._notifyStateChange(key, 'failed');
-        }
-        other._destroy(true);
-      }
-    }
+  // A node can be both a component and a coordinator: it then has one instance of each kind (coordinators have no emitter)
+  function component_of(element) {
+    return registered_instances_of(element).filter(function(instance) { return !!instance.emitter; })[0] || null;
+  }
 
+  // Also a coordinator without ID, which is not registered. resetCache() destroys all of them, but only the observer has
+  // a list of the ones without ID: in a browser without MutationObserver nothing marks them.
+  function coordinator_of(element) {
+    var instance = element[element_coordinator_key];
+    return instance && !instance._destroyed && instance._registry === registry_seq ? instance : null;
+  }
+
+  function register_instance(instance) {
+    var key = instance._key;
+    // The one that it replaces, if it is a fallback, leaves the registry here
+    delete instances[key];
     Object.defineProperty(instance.element, element_instances_key, {
       value: registered_instances_of(instance.element).concat(instance),
       configurable: true
     });
-    instances[resolved_id] = instance;
-    component_states[resolved_id] = 'pending';
+    instances[key] = instance;
+    component_states[key] = 'pending';
+    if (key !== instance.id) {
+      add_released(instance);
+    }
+  }
+
+  /**
+   * Moves a registered instance to another key, with everything that is kept by it. The components that wait for it are
+   * not moved (see move_waits), and nothing of the page runs: what was sent to its new ID waits for announce_id().
+   * @param {Object} instance
+   * @param {string} key - It must be free.
+   * @param {string} id - The one that the page sees: the same, except for a provisional key.
+   */
+  function rename_instance(instance, key, id) {
+    var
+      old_key = instance._key,
+      // What was sent to the new ID while no component had it is also for this one
+      queue = (event_queues[old_key] || []).concat(event_queues[key] || []);
+
+    if (waiting_on[old_key]) {
+      waiting_on[key] = waiting_on[old_key];
+      waiting_on[key].own_key = key;
+      delete waiting_on[old_key];
+    }
+
+    instances[key] = instance;
+    component_states[key] = component_states[old_key];
+    delete event_queues[key];
+    if (queue.length) {
+      event_queues[key] = queue;
+    }
+    main._unregisterInstance(old_key);
+    instance._set_id(key, id);
+  }
+
+  /**
+   * The components that wait for a key go on waiting for another one.
+   * @param {string} old_key
+   * @param {string} new_key
+   * @param {Function} [filter] - Receives the instance of each one: only the ones for which it is true are moved.
+   */
+  function move_waits(old_key, new_key, filter) {
+    waits_for(old_key).forEach(function(wait) {
+      if (!filter || (instances[wait.own_key] && filter(instances[wait.own_key]))) {
+        has_moved_waits = true;
+        remove_dependency(wait, old_key);
+        if (!wait.deps[new_key]) {
+          add_dependency(wait, new_key);
+        }
+      }
+    });
+  }
+
+  // For an ID that another instance has now, which can be ready: it gets what was sent to that ID, and the components
+  // that wait for it have to look, because it does not notify it again
+  function announce_id(id) {
+    var instance = instances[id];
+    if (instance && instance.emitter && component_states[id] === 'ready') {
+      flush_queue(instance);
+    }
+    check_waits(id);
+  }
+
+  // Out of the registry for good. A dependency that leaves it before it is ready can never be ready, so the components
+  // that wait for it fail. When another one has its ID, the ones of the page wait for that one.
+  function leave_registry(instance) {
+    var key = instance._key, id = instance.id, is_id_taken;
+    main._unregisterInstance(key);
+    is_id_taken = !!instances[id];
+    if (is_id_taken) {
+      move_waits(key, id, function(waiter) { return is_connected(waiter.element); });
+    }
+    fail_waiters_of(key, id);
+    if (is_id_taken) {
+      announce_id(id);
+    } else if (key !== id) {
+      fail_waiters_of(id, id);
+    }
   }
 
   /**
@@ -1569,19 +1812,19 @@ For commercial licensing, please visit one of the following:
     }
   }
 
-  function flush_queue(target_id, instance) {
+  function flush_queue(instance) {
     // The queue belongs to the registered instance: one that has left the registry must not empty it
-    if (instances[target_id] !== instance) return;
-    var queue = event_queues[target_id];
+    if (instances[instance._key] !== instance) return;
+    var queue = event_queues[instance._key];
     if (!queue || queue.length === 0) return;
 
     var temp_queue = queue.slice(0);
-    delete event_queues[target_id];
+    delete event_queues[instance._key];
 
     var len = temp_queue.length;
     for (var i = 0; i < len; i++) {
-      if (!instances[target_id] || instances[target_id] !== instance) {
-        console.warn('_components: flushQueue aborted for "' + target_id + '": the instance was destroyed during dispatch.');
+      if (instances[instance._key] !== instance) {
+        console.warn('_components: flushQueue aborted for "' + instance.id + '": the instance was destroyed during dispatch.');
         break;
       }
       instance.emitter.emit(temp_queue[i].event, temp_queue[i].data);
@@ -1590,32 +1833,198 @@ For commercial licensing, please visit one of the following:
 
   // --- CENTRALIZED DOM AND MUTATION OBSERVER HANDLING ---
 
+  function is_connected(element) {
+    return typeof element.isConnected !== 'undefined' ? element.isConnected : document.documentElement.contains(element);
+  }
+
+  // The observer receives a change when the current task ends, also if its records have been read before
+  function wake_observer() {
+    if (global_observer) {
+      wake_node.data = wake_node.data ? '' : '1';
+    }
+  }
+
+  function read_removed_nodes(records) {
+    for (var r = 0; r < records.length; r++) {
+      var nodes = records[r].removedNodes;
+      for (var n = 0; n < nodes.length; n++) {
+        removed_nodes.push(nodes[n]);
+      }
+    }
+  }
+
+  // The changes that the observer has not received yet
+  function read_pending_records() {
+    var records = global_observer.takeRecords();
+    if (records.length) {
+      read_removed_nodes(records);
+      wake_observer();
+    }
+  }
+
+  /**
+   * True when the element of an instance has been in the page since it was started. One that is started before it is
+   * added can be added and removed in the same task: only the records of the observer know it.
+   * @param {Object} instance
+   * @returns {boolean}
+   */
+  function was_in_page(instance) {
+    // Without MutationObserver nothing is known, and nothing would give the ID back or destroy the instance
+    if (!global_observer) return false;
+    if (!instance._was_connected) {
+      read_pending_records();
+      for (var node = instance.element; node && !instance._was_connected; node = node.parentNode) {
+        instance._was_connected = removed_nodes.indexOf(node, instance._first_record) !== -1;
+      }
+    }
+    return instance._was_connected;
+  }
+
+  function has_left_page(instance) {
+    return !is_connected(instance.element) && was_in_page(instance);
+  }
+
+  function root_of(node) {
+    while (node.parentNode) {
+      node = node.parentNode;
+    }
+    return node;
+  }
+
+  function add_released(instance) {
+    released_instances[instance.id] = (released_instances[instance.id] || []).concat(instance);
+  }
+
+  // Another one can take its ID: until the current task ends, what is kept by ID is under a provisional key
+  function release_instance(instance) {
+    var id = instance.id;
+    rename_instance(instance, id + ' (removed ' + (++released_seq) + ')', id);
+    add_released(instance);
+    // The components of the page go on waiting for that ID, and not for this instance
+    move_waits(id, instance._key, has_left_page);
+    wake_observer();
+  }
+
+  /**
+   * Frees an ID whose element has left the page. The observer only knows it when the current task ends, and a view that
+   * is rendered again in this one needs the same IDs now. Its instance is not destroyed yet, because the page can put
+   * the element back in this same task, as when it sorts a list (see settle_id).
+   * @param {string} id
+   * @param {Element} element - The one that needs the ID.
+   */
+  function release_id(id, element) {
+    var holder = instances[id];
+    // Out of the page, but together with the other one: the page is going to add both of them
+    if (holder && has_left_page(holder) && root_of(holder.element) !== root_of(element)) {
+      release_instance(holder);
+    }
+  }
+
+  /**
+   * An ID is for the first one of the page that had it. One that left the page, and whose ID was taken by another one,
+   * gets it back if it is in the page again. The page has to see it at once, so this is done when the task ends and also
+   * when something asks for the ID; but nothing of the page runs until the task ends (see announce_id).
+   * @param {string} id
+   */
+  function settle_id(id) {
+    if (!released_instances[id]) return;
+
+    var
+      released = released_instances[id].filter(function(instance) {
+        return instance.id === id && instance._key !== id && instances[instance._key] === instance;
+      }),
+      returned = released.filter(function(instance) { return is_connected(instance.element); });
+    // Before giving any ID, which can ask for this one again
+    released_instances[id] = released.filter(function(instance) { return returned.indexOf(instance) === -1; });
+    if (!returned.length) return;
+
+    // A duplicate, like any other that is started while the first one is in the page
+    function rename_duplicate(instance) {
+      var new_id = resolve_unique_id(instance._wanted_id, instance.element);
+      rename_instance(instance, new_id, new_id);
+      returned_ids.push(new_id);
+    }
+
+    returned.sort(function(a, b) { return a._seq - b._seq; }).forEach(function(instance) {
+      var
+        old_key = instance._key,
+        holder = instances[id];
+      if (holder && is_connected(holder.element) && holder._seq < instance._seq) {
+        rename_duplicate(instance);
+      } else {
+        if (holder && is_connected(holder.element)) {
+          rename_duplicate(holder);
+        } else if (holder) {
+          release_instance(holder);
+        }
+        rename_instance(instance, id, id);
+      }
+      // They need the one that has the ID, whichever it is
+      move_waits(old_key, id);
+    });
+    returned_ids.push(id);
+  }
+
+  /**
+   * When a task that has changed the page ends: gives their IDs back to the instances whose element left it and is there
+   * again, and destroys the ones whose element is not in it.
+   * @param {Array} records - Changes of the page.
+   */
+  function check_page(records) {
+    var
+      detached = [],
+      len = observed_instances.length;
+    for (var i = 0; i < len; i++) {
+      var instance = observed_instances[i].instance;
+      if (is_connected(observed_instances[i].element)) {
+        instance._was_connected = true;
+      } else {
+        if (!instance._was_connected && records) {
+          read_removed_nodes(records);
+          records = null;
+        }
+        if (!was_in_page(instance)) {
+          console.warn('_components: "' + (instance.id || '(coordinator without ID)') + '" was destroyed because its element is not in the page. Add the element before starting it, or in the same task.');
+        }
+        detached.push(instance);
+      }
+    }
+
+    // Before anything of the page runs
+    Object.keys(released_instances).forEach(settle_id);
+    released_instances = Object.create(null);
+    removed_nodes = [];
+
+    destroy_all(detached);
+    while (returned_ids.length) {
+      announce_id(returned_ids.shift());
+    }
+    // One that is waited for since then can be waiting, in turn, for the one that waits
+    if (has_moved_waits) {
+      has_moved_waits = false;
+      fail_circular_waits();
+    }
+  }
+
+  // <html> is observed only to know when the whole <body> is replaced, as some navigation libraries do
+  function observe_body() {
+    if (document.body && document.body !== observed_body) {
+      observed_body = document.body;
+      global_observer.observe(observed_body, { childList: true, subtree: true });
+    }
+  }
+
   function ensure_global_observer_started() {
     if (global_observer) return;
 
-    var target = document.body || document.documentElement;
-    if (!target) return;
-
-    global_observer = new MutationObserver(function() {
-      var
-        snapshot = observed_instances.slice(0),
-        len = snapshot.length,
-        detached = [];
-      for (var i = 0; i < len; i++) {
-        var item = snapshot[i];
-        if (item && item.element) {
-          var connected = typeof item.element.isConnected !== 'undefined'
-            ? item.element.isConnected
-            : document.documentElement.contains(item.element);
-          if (!connected) {
-            detached.push(item.instance);
-          }
-        }
-      }
-      destroy_all(detached);
+    global_observer = new MutationObserver(function(records) {
+      observe_body();
+      check_page(records);
     });
-
-    global_observer.observe(target, { childList: true, subtree: true });
+    wake_node = document.createTextNode('');
+    global_observer.observe(wake_node, { characterData: true });
+    global_observer.observe(document.documentElement, { childList: true });
+    observe_body();
   }
 
   /**
@@ -1647,19 +2056,36 @@ For commercial licensing, please visit one of the following:
     if (global_observer) {
       global_observer.disconnect();
       global_observer = null;
+      observed_body = null;
     }
-    observed_instances = []; // Clear references to allow Garbage Collection (GC)
+    // Clear references to allow Garbage Collection (GC)
+    observed_instances = [];
+    removed_nodes = [];
+    released_instances = Object.create(null);
+    returned_ids = [];
   }
 
-  function setup_observer(element, instance) {
+  /**
+   * @param {Element} element
+   * @param {Object} instance
+   * @param {Object} [starter] - The one that has started it: its element contains this one, or is the same.
+   * @param {Object} [replaced] - The instance of the same element that it replaces.
+   */
+  function setup_observer(element, instance, starter, replaced) {
     if (typeof MutationObserver === 'undefined') return;
 
+    instance._was_connected = is_connected(element) || !!(starter && starter._was_connected) || !!(replaced && was_in_page(replaced));
     observed_instances.push({
       element: element,
       instance: instance
     });
 
     ensure_global_observer_started();
+    // An element that was removed before it was started has not left the page: it can be added now
+    if (!instance._was_connected) {
+      read_pending_records();
+    }
+    instance._first_record = removed_nodes.length;
   }
 
   function remove_observer(instance) {
@@ -1677,18 +2103,37 @@ For commercial licensing, please visit one of the following:
 
   // --- COMPONENT INSTANTIATION ---
 
-  function create_component_instance(element, config, parent_coordinator) {
+  /**
+   * @param {Element} element
+   * @param {Object} [config]
+   * @param {Object} [parent_coordinator] - Coordinator that starts it.
+   * @param {Object} [replaced] - The instance that this one, its fallback, takes the place of in the registry.
+   * @returns {Object}
+   */
+  function create_component_instance(element, config, parent_coordinator, replaced) {
     var
       options = resolve_config(element, config),
       id = options.id,
       component_name = options.component,
-      final_id = resolve_unique_id(id),
+      final_id = replaced ? replaced.id : claim_id(id, component_of(element), element),
+      // The one of the registry: the ID, unless it is provisional (see release_id)
+      key = replaced ? replaced._key : final_id,
     instance = {
       id: final_id,
       element: element,
       options: options,
       emitter: new EventEmitter(),
       _cleanups: [],
+      _failure: null,
+      // The instance that has taken its place in the registry (see handle_failure)
+      _fallback: null,
+      _key: key,
+      _wanted_id: replaced ? replaced._wanted_id : id,
+      _seq: replaced ? replaced._seq : ++instance_seq,
+      _set_id: function(new_key, new_id) {
+        key = this._key = new_key;
+        final_id = this.id = new_id;
+      },
       on: function(event, callback) {
         if (is_destroyed()) {
           console.warn('_components: Attempt to call "on" on a destroyed or unmounted instance with ID: "' + final_id + '".');
@@ -1718,11 +2163,12 @@ For commercial licensing, please visit one of the following:
         this.emitter.emit(event, data);
       },
       status: function() {
+        if (instance._fallback) return instance._fallback.status();
         // A destroyed instance has no state, even if a new instance has taken its ID
-        return (!instance._destroyed && component_states[final_id]) || 'pending';
+        return (!instance._destroyed && component_states[key]) || 'pending';
       },
       _destroy: function(is_reset) {
-        if (instances[final_id] !== this) {
+        if (instances[key] !== this) {
           remove_observer(this);
           return;
         }
@@ -1731,31 +2177,32 @@ For commercial licensing, please visit one of the following:
         }
         remove_observer(this);
 
-        if (this._cleanups) {
-          for (var i = 0; i < this._cleanups.length; i++) {
-            try {
-              this._cleanups[i]();
-            } catch (e) {
-              console.error('_components: Error processing component cleanup during destruction:', e);
-            }
+        // Out of the list before they run: one of them can start the element again, which destroys this instance
+        var cleanups = this._cleanups;
+        this._cleanups = [];
+        for (var i = 0; i < cleanups.length; i++) {
+          try {
+            cleanups[i]();
+          } catch (e) {
+            console.error('_components: Error processing component cleanup during destruction:', e);
           }
-          this._cleanups = [];
         }
+        if (instances[key] !== this) return;
 
         // Marked before leaving the registry: a load still in progress is discarded (its JS does not run and
         // neither the DOM nor its state change) and the callbacks given to start() receive a "destroyed" error
         this._destroyed = true;
-        main._unregisterInstance(final_id);
+        leave_registry(this);
         if (abandon_load) {
           abandon_load();
         }
       }
     };
 
-    register_instance(final_id, instance);
+    register_instance(instance);
 
     var is_destroyed = function() {
-      return !instances[final_id] || instances[final_id] !== instance;
+      return instances[key] !== instance;
     };
 
     var
@@ -1787,14 +2234,14 @@ For commercial licensing, please visit one of the following:
       }
     }
 
-    setup_observer(element, instance);
+    setup_observer(element, instance, parent_coordinator, replaced);
 
     instance.start = function(on_ready, on_failure) {
       if (instance._destroyed) {
         if (on_failure) on_failure(destroyed_error(final_id));
         return;
       }
-      var state = component_states[final_id];
+      var state = component_states[key];
       if (state === 'ready') {
         if (on_ready) on_ready();
         return;
@@ -1824,8 +2271,7 @@ For commercial licensing, please visit one of the following:
       }
       abandon_load = abandon;
 
-      component_states[final_id] = 'loading';
-      main._notifyStateChange(final_id, 'loading');
+      set_registry_state(instance, 'loading');
       // A state observer may have destroyed it meanwhile
       if (instance._destroyed) {
         abandon();
@@ -1848,12 +2294,13 @@ For commercial licensing, please visit one of the following:
           abandon();
           return;
         }
+        // Also in a shadow tree, whose changes the observer does not receive
+        instance._was_connected = instance._was_connected || is_connected(element);
         if (current_step >= steps.length) {
           var waiters = end_load();
-          component_states[final_id] = 'ready';
-          main._notifyStateChange(final_id, 'ready');
+          set_registry_state(instance, 'ready');
 
-          flush_queue(final_id, instance);
+          flush_queue(instance);
 
           instance.emit('ready');
           notify_load_waiters(waiters, 'on_ready');
@@ -1917,20 +2364,17 @@ For commercial licensing, please visit one of the following:
         }
         if (options.fallback) {
           report_failure(final_id, err, url, options.fallback);
-          component_states[final_id] = 'loading-fallback';
-          main._notifyStateChange(final_id, 'loading-fallback');
-
-          var
-            inherited_listeners = instance.emitter ? instance.emitter.listeners : null,
-            saved_event_queue = event_queues[final_id] ? event_queues[final_id].slice(0) : null;
-
-          remove_observer(instance);
-          // Hand-over: the fallback takes the same ID, so the components waiting for it keep waiting
-          main._unregisterInstance(final_id, true);
+          set_registry_state(instance, 'loading-fallback');
+          // A state observer may have destroyed it meanwhile
+          if (instance._destroyed) {
+            abandon();
+            return;
+          }
 
           // "fallbackSrc" is the fallback's own folder (like "src"); a coordinator's fallback origin is a base
           // folder (like "origin"), so the fallback component name is appended to it.
           var
+            inherited_listeners = instance.emitter.listeners,
             nearest_fallback_origin = options.fallbackSrc ? null : find_nearest_fallback_origin(element),
             resolved_fallback_src = options.fallbackSrc || (nearest_fallback_origin ? nearest_fallback_origin + options.fallback + '/' : null),
             resolved_fallback_order = options.fallbackOrder || find_nearest_fallback_order(element) || 'css,html,js',
@@ -1949,31 +2393,30 @@ For commercial licensing, please visit one of the following:
               timeout: options.timeout,
               origin: options.origin
             },
-            fallback_inst = create_component_instance(element, fallback_config, parent_coordinator);
-
-          if (saved_event_queue && saved_event_queue.length > 0) {
-            event_queues[final_id] = saved_event_queue;
-          }
+            // Hand-over: it has the same ID, so the components that wait for it, and the events that it has not
+            // received, are now for the fallback
+            fallback_inst = create_component_instance(element, fallback_config, parent_coordinator, instance);
+          remove_observer(instance);
 
           var lifecycle_events = Object.create(null);
           lifecycle_events.ready = true;
           lifecycle_events.error = true;
-          if (inherited_listeners) {
-            for (var ev in inherited_listeners) {
-              if (has_own.call(inherited_listeners, ev) && !lifecycle_events[ev]) {
-                var fns = inherited_listeners[ev];
-                for (var k = 0; k < fns.length; k++) {
-                  var fn = fns[k];
-                  if (fn && fn._is_once) {
-                    fallback_inst.emitter.once(ev, fn._original_callback);
-                  } else {
-                    fallback_inst.emitter.on(ev, fn);
-                  }
+          for (var ev in inherited_listeners) {
+            if (has_own.call(inherited_listeners, ev) && !lifecycle_events[ev]) {
+              var fns = inherited_listeners[ev];
+              for (var k = 0; k < fns.length; k++) {
+                var fn = fns[k];
+                if (fn && fn._is_once) {
+                  fallback_inst.emitter.once(ev, fn._original_callback);
+                } else {
+                  fallback_inst.emitter.on(ev, fn);
                 }
               }
             }
           }
 
+          fallback_inst._is_fallback = true;
+          instance._fallback = fallback_inst;
           fallback_inst.start(function() {
             var waiters = end_load();
             instance.emitter.emit('ready', { replacedBy: fallback_inst });
@@ -1999,14 +2442,10 @@ For commercial licensing, please visit one of the following:
           return;
         }
         var waiters = end_load();
+        // The fallback has already reported its own failure
         if (!reported_by_fallback) {
+          instance._failure = err;
           report_failure(final_id, err, url);
-          component_states[final_id] = 'failed';
-          main._notifyStateChange(final_id, 'failed');
-        }
-
-        if (event_queues[final_id]) {
-          delete event_queues[final_id];
         }
 
         // An element that is still as it was keeps its nodes, with their listeners, their focus and what the
@@ -2034,10 +2473,11 @@ For commercial licensing, please visit one of the following:
           }
         }
 
-        // Dual error notification (ensures both fallback and original listeners receive it)
-        var active_inst = instances[final_id];
-        if (!reported_by_fallback && active_inst && active_inst !== instance) {
-          active_inst.emitter.emit('error', err);
+        // With the element as it was, because a state observer can start it again. Its nodes can have done it when they
+        // were put back (a custom element): the state is then the one of the new instance.
+        if (!reported_by_fallback && !instance._destroyed) {
+          delete event_queues[key];
+          set_registry_state(instance, 'failed');
         }
         instance.emitter.emit('error', err);
 
@@ -2045,7 +2485,8 @@ For commercial licensing, please visit one of the following:
         if (on_failure) on_failure(err);
       }
 
-      var cancel_deps = evaluate_dependencies(options.required, parent_coordinator, final_id, function() {
+      // A fallback starts after the main load, whose dependencies were ready: they can have left the page since then
+      var cancel_deps = evaluate_dependencies(instance._is_fallback ? null : options.required, parent_coordinator, key, function() {
         run_step();
       }, function(err) {
         terminate_with_error(err);
@@ -2083,11 +2524,95 @@ For commercial licensing, please visit one of the following:
     return direct;
   }
 
-  function create_coordinator_instance(element, config) {
+  /**
+   * The coordinators inside another one that are not inside a child component, which are started after loading it. The
+   * one of an element that is a component too starts when the component is ready: not if the component has failed, if it
+   * is still loading, or if the orchestration has halted before its step.
+   * @param {Object} coordinator
+   * @returns {Array} Elements.
+   */
+  function scan_free_subcoordinators(coordinator) {
+    var root = coordinator.element;
+    return scan_direct_subcoordinators(root).filter(function(element) {
+      var current = element.parentElement, component = component_of(element);
+      if (component ? component_states[component._key] !== 'ready' : coordinator._is_in_order(element)) return false;
+      while (current && current !== root) {
+        if (current.hasAttribute('data-e-component')) return false;
+        current = current.parentElement;
+      }
+      return true;
+    });
+  }
+
+  /**
+   * Starts the coordinators of several elements and, when each one finishes, the free ones that it has, at any depth.
+   * One that has been started before (the JS of a component can do it, with scan()) is waited for, not started again:
+   * only the ones that failed are, when "owner" is tried again.
+   * @param {Array} elements
+   * @param {Object} owner - The coordinator that waits for them.
+   * @param {Function} [done] - Receives the first failure, or null.
+   */
+  function run_subcoordinators(elements, owner, done) {
+    var
+      remaining = elements.length,
+      failure = null;
+    if (!remaining) {
+      if (done) done(null);
+      return;
+    }
+
+    elements.forEach(function(element) {
+      var
+        started = coordinator_of(element),
+        is_reused = !!started && !(owner._is_restart && started._state === 'failed'),
+        is_waiting = is_reused && !has_finished(started),
+        coordinator = is_reused ? started : create_coordinator_instance(element, null, owner);
+      owner._pending.push(coordinator);
+
+      function settle(err) {
+        remove_pending(owner, coordinator);
+        failure = failure || err || null;
+        if (--remaining === 0 && done) done(failure);
+      }
+
+      function on_finished(err) {
+        // Destroyed before it finished: not a failure, and nothing else starts inside it
+        if (is_destroyed_error(err)) {
+          settle(null);
+          return;
+        }
+        run_subcoordinators(scan_free_subcoordinators(coordinator), owner, function(inner_err) {
+          settle(err || inner_err);
+        });
+      }
+
+      if (is_reused && started._state === 'failed') {
+        on_finished(started._failure);
+      } else {
+        coordinator.start(on_finished);
+      }
+
+      // Its children evaluated their dependencies before "owner" waited for it
+      if (is_waiting) {
+        fail_circular_waits();
+      }
+    });
+  }
+
+  /**
+   * @param {Element} element
+   * @param {Object} [config]
+   * @param {Object} [starter] - Coordinator that starts it, when it is inside another one, or component of the element.
+   * @returns {Object}
+   */
+  function create_coordinator_instance(element, config, starter) {
     var
       options = resolve_config(element, config),
-      coordinator_id = options.components || null,
-      final_id = coordinator_id ? resolve_unique_id(coordinator_id) : null,
+      previous = coordinator_of(element),
+      wanted_id = options.components || null,
+      final_id = claim_id(wanted_id, previous, element),
+      // As in a component
+      key = final_id,
 
       is_starting = false,
       start_callbacks = [],
@@ -2096,18 +2621,33 @@ For commercial licensing, please visit one of the following:
       id: final_id,
       element: element,
       options: options,
-      // Children (IDs) and sub-coordinators (instances) that it has started and is still waiting for
+      // Instances of the children and sub-coordinators that it has started and is still waiting for
       _pending: [],
-      _destroy: function(is_reset) {
-        if (final_id && instances[final_id] !== this) {
+      // As in "component_states", which only has the ones with an ID
+      _state: 'pending',
+      _failure: null,
+      // Started again: what failed inside it is tried again too
+      _is_restart: !!previous,
+      // Only from the call: the attribute is read when each component starts (see find_nearest_origin)
+      _origin_option: config && config.origin ? String(config.origin) : null,
+      _registry: registry_seq,
+      _key: key,
+      _wanted_id: wanted_id,
+      _seq: ++instance_seq,
+      _set_id: function(new_key, new_id) {
+        key = this._key = new_key;
+        final_id = this.id = new_id;
+      },
+      _destroy: function() {
+        if (key && instances[key] !== this) {
           remove_observer(this);
           return;
         }
         remove_observer(this);
         // Its orchestration stops before the next step, and its state is not written again
         this._destroyed = true;
-        if (final_id) {
-          main._unregisterInstance(final_id);
+        if (key) {
+          leave_registry(this);
         }
       },
       start: function(on_finished) {
@@ -2115,22 +2655,15 @@ For commercial licensing, please visit one of the following:
           if (on_finished) on_finished(destroyed_error(final_id));
           return;
         }
-        if (final_id && component_states[final_id] === 'ready') {
+        if (instance._state === 'ready') {
           if (on_finished) on_finished();
           return;
         }
-        if (is_starting) {
-          if (on_finished) start_callbacks.push(on_finished);
-          return;
-        }
-        is_starting = true;
-        if (!final_id) { Object.defineProperty(element, element_started_key, { value: true, configurable: true }); }
         if (on_finished) start_callbacks.push(on_finished);
-
-        if (final_id) {
-          component_states[final_id] = 'loading';
-          main._notifyStateChange(final_id, 'loading');
-        }
+        if (is_starting) return;
+        is_starting = true;
+        instance._failure = null;
+        set_state('loading');
 
         function finish_coordinator(err) {
           is_starting = false;
@@ -2138,10 +2671,10 @@ For commercial licensing, please visit one of the following:
           // A destroyed coordinator has no state any more: its callers get a "destroyed" error
           if (instance._destroyed) {
             err = destroyed_error(final_id);
-          } else if (final_id) {
-            if (err) report_failure(final_id, err);
-            component_states[final_id] = err ? 'failed' : 'ready';
-            main._notifyStateChange(final_id, component_states[final_id]);
+          } else {
+            instance._failure = err || null;
+            if (err && final_id) report_failure(final_id, err);
+            set_state(err ? 'failed' : 'ready');
           }
           var list = start_callbacks;
           start_callbacks = [];
@@ -2155,54 +2688,16 @@ For commercial licensing, please visit one of the following:
           }
         }
 
-        function scan_and_init_subcoordinators(root, done) {
-          var
-            sub_coords = scan_direct_subcoordinators(root),
-            total = sub_coords.length;
-          if (total === 0) return done();
-
-          var
-            initialized = 0,
-            critical_failed = null;
-
-          for (var i = 0; i < total; i++) {
-            var coordinator_inst = create_coordinator_instance(sub_coords[i], null);
-            instance._pending.push(coordinator_inst);
-
-            (function(coord) {
-              coord.start(function(coord_err) {
-                var settle = function(err) {
-                  remove_pending(instance, coord);
-                  initialized++;
-                  if (err && !critical_failed) {
-                    critical_failed = err;
-                  }
-                  if (initialized === total) {
-                    done(critical_failed);
-                  }
-                };
-                // Destroyed before it finished: not a failure, and nothing else starts inside it
-                if (is_destroyed_error(coord_err)) {
-                  settle(null);
-                  return;
-                }
-                // Then its own free sub-coordinators (not inside its child components)
-                start_free_subcoordinators(coord.element, function(sub_err) {
-                  settle(coord_err || sub_err);
-                }, instance);
-              });
-            })(coordinator_inst);
-          }
-        }
-
+        // The direct children by name (data-e-component)
         function scan_direct_children() {
           var
             all_descendants = element.querySelectorAll('[data-e-component]'),
-            direct = [],
+            direct = Object.create(null),
             len = all_descendants.length;
           for (var i = 0; i < len; i++) {
             var
               el = all_descendants[i],
+              name = el.getAttribute('data-e-component'),
               current = el.parentElement;
             while (current && current !== element) {
               if (current.hasAttribute('data-e-components')) {
@@ -2211,51 +2706,132 @@ For commercial licensing, please visit one of the following:
               current = current.parentElement;
             }
             if (current === element) {
-              direct.push(el);
+              (direct[name] = direct[name] || []).push(el);
             }
           }
           return direct;
         }
 
         var
-          direct_children_nodes = scan_direct_children(),
+          first_children = scan_direct_children(),
           order_steps = parse_order_string(options.order),
-          current_step = 0;
-
-        // The first direct child with that name (data-e-component)
-        function find_child_node(child_name) {
-          var nodes_len = direct_children_nodes.length;
-          for (var j = 0; j < nodes_len; j++) {
-            if (direct_children_nodes[j].getAttribute('data-e-component') === child_name) {
-              return direct_children_nodes[j];
-            }
-          }
-          return null;
-        }
-
-        // Step in which each ID will be created: the order lists names, and the dependencies of its children
-        // list IDs (data-e-component-id, or the name when the element does not set one)
-        var step_of_id = Object.create(null);
-        for (var s = 0; s < order_steps.length; s++) {
-          for (var n = 0; n < order_steps[s].length; n++) {
-            var child_node = find_child_node(order_steps[s][n]);
-            if (child_node) {
-              var expected_id = child_node.getAttribute('data-e-component-id') || order_steps[s][n];
-              if (!has_own.call(step_of_id, expected_id)) {
-                step_of_id[expected_id] = s;
-              }
-            }
-          }
-        }
+          current_step = 0,
+          // Step in which each ID is created: the order lists names, and the dependencies of its children list IDs
+          step_of_id = Object.create(null),
+          declared_ids = [],
+          // The elements of each step (see find_nodes)
+          declared_nodes = [];
         instance._step_of_id = step_of_id;
+        // The IDs of the children that it has started
+        instance._started_ids = Object.create(null);
+        instance._is_in_order = function(node) {
+          return declared_nodes.some(function(nodes) { return nodes.indexOf(node) !== -1; });
+        };
+
+        /**
+         * The element of each name of a step, or null: the first direct child with that name. The page can have changed
+         * them while the previous steps were loading.
+         * @param {number} step
+         * @returns {Array}
+         */
+        function find_nodes(step) {
+          var children = null;
+          return order_steps[step].map(function(name) {
+            var
+              nodes = first_children[name] || [],
+              present = nodes.filter(function(node) { return element.contains(node); });
+            // Rendered again: it is the one that there is now
+            if (nodes.length && !present.length) {
+              children = children || scan_direct_children();
+              present = children[name] || [];
+            }
+            // Moved to another place of the page, like a dialog to the end of <body>: it is still its child
+            return present[0] || nodes.filter(is_connected)[0] || null;
+          });
+        }
+
+        // The ID of a child: data-e-component-id, or the name when the element does not set one
+        function id_of(node, name) {
+          return node.getAttribute('data-e-component-id') || name;
+        }
+
+        function declare_step(step, nodes) {
+          (declared_ids[step] || []).forEach(function(id) {
+            delete step_of_id[id];
+          });
+          declared_ids[step] = [];
+          declared_nodes[step] = nodes;
+          nodes.forEach(function(node, n) {
+            if (!node) return;
+            var id = id_of(node, order_steps[step][n]);
+            if (!has_own.call(step_of_id, id)) {
+              step_of_id[id] = step;
+              declared_ids[step].push(id);
+            }
+          });
+        }
+
+        /**
+         * Starts a child, and then the coordinators that it has.
+         * @param {Element} node
+         * @param {string} name
+         * @param {Function} done - Receives whether it is a failure that stops the orchestration.
+         */
+        function start_child(node, name, done) {
+          var
+            id = id_of(node, name),
+            existing = component_of(node),
+            // One that failed is tried again, with the same ID
+            is_reused = !!existing && component_states[existing._key] !== 'failed',
+            is_waiting = is_reused && component_states[existing._key] !== 'ready',
+            child = is_reused ? existing : create_component_instance(node, null, instance),
+            old_key = child._key;
+          instance._started_ids[id] = true;
+          if (is_reused && old_key !== id) {
+            settle_id(id);
+            release_id(id, node);
+            // It got another ID because of a component that is not in the page any more
+            if (!instances[id]) {
+              rename_instance(child, id, id);
+              move_waits(old_key, id);
+              announce_id(id);
+            }
+          }
+
+          // Waited for until it reports back (before it starts, so that its dependencies can see it)
+          instance._pending.push(child);
+
+          function settle(is_failure) {
+            remove_pending(instance, child);
+            done(is_failure);
+          }
+
+          child.start(function() {
+            // Destroyed by a listener of its "ready" event: nothing else starts inside it
+            if (!component_of(node)) {
+              settle(false);
+              return;
+            }
+            // A child that is also a coordinator (component + coordinator on the same node) starts its own
+            // coordinator, also when data-e-components has no value (it is then not registered)
+            run_subcoordinators(node.hasAttribute('data-e-components') ? [node] : scan_direct_subcoordinators(node), instance, function(err) {
+              settle(!!err);
+            });
+          }, function(err) {
+            var required = child.options.required;
+            // One that has been destroyed does not stop the orchestration
+            settle(!is_destroyed_error(err) && required !== null && required !== undefined && required !== false && required !== 'false');
+          });
+
+          // A reused instance evaluated its dependencies before this coordinator waited for it
+          if (is_waiting) {
+            fail_circular_waits();
+          }
+        }
 
         function run_coordinator_step() {
           // Destroyed (e.g., removed from the DOM): the following steps do not start
-          if (instance._destroyed) {
-            finish_coordinator();
-            return;
-          }
-          if (current_step >= order_steps.length) {
+          if (instance._destroyed || current_step >= order_steps.length) {
             finish_coordinator();
             return;
           }
@@ -2264,113 +2840,63 @@ For commercial licensing, please visit one of the following:
 
           var
             group = order_steps[current_step],
-            count = group.length,
-            finished = 0,
-            critical_failed = false;
-
-          function check_progress(child_id, success, is_critical) {
-            finished++;
-            if (!success) {
-              var
-                child_inst = instances[child_id],
-                is_required = false;
-              if (is_critical) {
-                is_required = true;
-              } else if (child_inst && child_inst.options.required !== null && child_inst.options.required !== undefined) {
-                var req_val = child_inst.options.required;
-                if (req_val !== 'false' && req_val !== false) {
-                  is_required = true;
-                }
-              }
-
-              if (is_required) {
-                critical_failed = true;
-              }
+            // Before the first one starts, because it can require another one of the same step
+            nodes = find_nodes(current_step),
+            remaining = group.length,
+            has_failed = false;
+          declare_step(current_step, nodes);
+          // The ones that failed are tried again: another one of the step that requires them must wait for the new
+          // instance, and not find the one that failed
+          nodes.forEach(function(node) {
+            var previous = node && component_of(node);
+            if (previous && component_states[previous._key] === 'failed' && !instance._destroyed) {
+              create_component_instance(node, null, instance);
             }
+          });
 
-            if (finished === count) {
-              if (critical_failed) {
-                finish_coordinator(new Error('_components: Orchestration halted due to a failure in a required component.'));
-              } else {
-                current_step++;
-                run_coordinator_step();
-              }
+          function on_child_done(is_failure) {
+            has_failed = has_failed || is_failure;
+            if (--remaining > 0) return;
+            if (has_failed) {
+              finish_coordinator(new Error('_components: Orchestration halted due to a failure in a required component.'));
+            } else {
+              current_step++;
+              run_coordinator_step();
             }
           }
 
-          for (var i = 0; i < count; i++) {
-            var
-              child_name = group[i],
-              matched_node = find_child_node(child_name);
-
-            if (!matched_node) {
-              console.warn('_components: "' + child_name + '" is in the order of ' + (final_id ? 'the coordinator "' + final_id + '"' : 'a coordinator without ID') + ', but none of its direct children has that data-e-component. Skipped.');
-              check_progress(child_name, true);
-              continue;
+          group.forEach(function(name, n) {
+            // What the previous ones notify can have destroyed the coordinator
+            if (nodes[n] && !instance._destroyed) {
+              start_child(nodes[n], name, on_child_done);
+              return;
             }
-
-            var
-              child_id = matched_node.getAttribute('data-e-component-id') || child_name,
-              existing_inst = instances[child_id],
-              // An instance registered for another element with the same ID is not reused (the new one gets a unique ID)
-              child_inst = (existing_inst && existing_inst.element === matched_node) ? existing_inst : create_component_instance(matched_node, null, instance);
-
-            // Waited for until it reports back (before it starts, so that its dependencies can see it)
-            instance._pending.push(child_inst.id);
-
-            (function(c_id, c_inst) {
-              var child_done = function(success, is_critical) {
-                remove_pending(instance, c_id);
-                check_progress(c_id, success, is_critical);
-              };
-              c_inst.start(function() {
-                var on_children_done = function(err) {
-                  if (err) {
-                    child_done(false, true); // Added isCritical flag for correct propagation
-                  } else {
-                    child_done(true);
-                  }
-                };
-                // A child that is also a coordinator (component + coordinator on the same node) starts its own
-                // coordinator, also when data-e-components has no value (it is then not registered)
-                if (c_inst.element.hasAttribute('data-e-components')) {
-                  var own_coordinator = create_coordinator_instance(c_inst.element, null);
-                  instance._pending.push(own_coordinator);
-                  own_coordinator.start(function(coord_err) {
-                    // Destroyed before it finished: not a failure, and nothing else starts inside it
-                    if (is_destroyed_error(coord_err)) {
-                      remove_pending(instance, own_coordinator);
-                      on_children_done(null);
-                      return;
-                    }
-                    start_free_subcoordinators(c_inst.element, function(sub_err) {
-                      remove_pending(instance, own_coordinator);
-                      on_children_done(coord_err || sub_err);
-                    }, instance);
-                  });
-                } else {
-                  scan_and_init_subcoordinators(c_inst.element, on_children_done);
-                }
-              }, function() {
-                child_done(false);
-              });
-            })(child_inst.id, child_inst);
-
-            // A reused instance evaluated its dependencies before this coordinator waited for it
-            if (child_inst === existing_inst) {
-              fail_circular_waits();
+            if (!nodes[n]) {
+              console.warn('_components: "' + name + '" is in the order of ' + (final_id ? 'the coordinator "' + final_id + '"' : 'a coordinator without ID') + ', but none of its direct children has that data-e-component. Skipped.');
             }
-          }
+            on_child_done(false);
+          });
         }
 
+        order_steps.forEach(function(group, step) {
+          declare_step(step, find_nodes(step));
+        });
         run_coordinator_step();
       }
     };
 
-    if (final_id) {
-      register_instance(final_id, instance);
+    function set_state(state) {
+      instance._state = state;
+      if (key) {
+        set_registry_state(instance, state);
+      }
     }
-    setup_observer(element, instance);
+
+    Object.defineProperty(element, element_coordinator_key, { value: instance, configurable: true });
+    if (key) {
+      register_instance(instance);
+    }
+    setup_observer(element, instance, starter);
 
     return instance;
   }
@@ -2379,11 +2905,17 @@ For commercial licensing, please visit one of the following:
   // or will start when it finishes. It has no ID, so it is not registered: scan() cannot start it.
   function is_unnamed_subcoordinator(element) {
     if (element.getAttribute('data-e-components') || element.hasAttribute('data-e-component')) return false;
-    if (element[element_started_key]) return true;
+    if (element[element_coordinator_key]) return true;
     var above = element.parentElement;
     while (above && !above.hasAttribute('data-e-components')) { above = above.parentElement; }
-    return !!above && !!above.getAttribute('data-e-components') && registered_instances_of(above).some(function(instance) {
-      return component_states[instance.id] !== 'ready' && component_states[instance.id] !== 'failed';
+    if (!above) return false;
+    // The one above has no ID either: it is started in the same way
+    if (!above.getAttribute('data-e-components')) {
+      var coordinator = coordinator_of(above);
+      return coordinator ? !has_finished(coordinator) : is_unnamed_subcoordinator(above);
+    }
+    return registered_instances_of(above).some(function(instance) {
+      return component_states[instance._key] !== 'ready' && component_states[instance._key] !== 'failed';
     });
   }
 
@@ -2406,37 +2938,6 @@ For commercial licensing, please visit one of the following:
     return false;
   }
 
-  // Starts the direct sub-coordinators of "root" that are not inside one of its child components
-  // (those are started by the coordinator itself after loading each child). Used for nodes that are
-  // both a component and a coordinator. "owner" is the coordinator that waits for them, if any.
-  function start_free_subcoordinators(root, done, owner) {
-    var
-      sub_coords = scan_direct_subcoordinators(root),
-      pending = [],
-      failed = null;
-    for (var i = 0; i < sub_coords.length; i++) {
-      var current = sub_coords[i].parentElement, inside_component = false;
-      while (current && current !== root) {
-        if (current.hasAttribute('data-e-component')) { inside_component = true; break; }
-        current = current.parentElement;
-      }
-      if (!inside_component && !has_registered_instance(sub_coords[i])) pending.push(sub_coords[i]);
-    }
-    var remaining = pending.length;
-    if (!remaining) { if (done) done(null); return; }
-    for (var j = 0; j < pending.length; j++) {
-      (function(coord) {
-        if (owner) owner._pending.push(coord);
-        coord.start(function(err) {
-          if (owner) remove_pending(owner, coord);
-          // One destroyed before it finished is not a failure
-          if (err && !is_destroyed_error(err) && !failed) failed = err;
-          if (--remaining === 0 && done) done(failed);
-        });
-      })(create_coordinator_instance(pending[j], null));
-    }
-  }
-
   function initialize(element, config) {
     if (!element || element.nodeType !== 1) {
       console.error('_components: Expected an element or a plain object with options; nothing was started. For a list of nodes, call it with each element. Received:', element);
@@ -2447,24 +2948,28 @@ For commercial licensing, please visit one of the following:
       is_coordinator = !!options.components,
       is_component = !!options.component;
 
-    // Nothing else starts inside a coordinator destroyed before it finished
+    // On a component, which has started it, the element can have left the page meanwhile
+    function run_coordinator(component) {
+      var coordinator = create_coordinator_instance(element, config, component);
+      coordinator.start(function(err) {
+        if (is_destroyed_error(err)) return;
+        run_subcoordinators(scan_free_subcoordinators(coordinator).filter(function(inner) {
+          // The ones that scan() has started take care of what they have
+          return coordinator._is_restart || !coordinator_of(inner);
+        }), coordinator);
+      });
+      return coordinator;
+    }
+
     if (is_component) {
-      var comp_instance = create_component_instance(element, config);
-      comp_instance.start(function() {
-        if (is_coordinator) {
-          var coord_instance = create_coordinator_instance(element, config);
-          coord_instance.start(function(err) {
-            if (!is_destroyed_error(err)) start_free_subcoordinators(element);
-          });
-        }
+      var component = create_component_instance(element, config);
+      component.start(function() {
+        if (is_coordinator) run_coordinator(component);
       });
-      return comp_instance;
-    } else if (is_coordinator) {
-      var coord_instance = create_coordinator_instance(element, config);
-      coord_instance.start(function(err) {
-        if (!is_destroyed_error(err)) start_free_subcoordinators(element);
-      });
-      return coord_instance;
+      return component;
+    }
+    if (is_coordinator) {
+      return run_coordinator();
     }
     console.warn('_components: The element has no "data-e-component" attribute and no non-empty "data-e-components" attribute (nor the "component" or "components" option); nothing was started:', element);
   }

@@ -388,6 +388,37 @@ test('W-HND-1: an element moved with the fragment of unmount() is where the page
   }
 });
 
+test('Z-HND-8: a handler of "blur" that unmounts the element while unmount() takes it out of the page', () => {
+  for (const names of ['edit', 'edit leave']) {
+    const dom = setup(), steps = [];
+    const box = dom.el('div', { id: 'box' });
+    const field = dom.el('input', { 'data-e-handler': names, 'data-e-handler-id': 'f', 'data-e-handler-event': 'keydown blur' }, box);
+    // As Chrome does: "blur" is fired before the removal, and it fails if a listener has already taken the element out
+    const replaceChild = box.replaceChild;
+    let is_focused = true;
+    box.replaceChild = function (node, old) {
+      if (old === field && is_focused) {
+        is_focused = false;
+        dom.dispatch(field, 'blur');
+        if (field._parent !== box) { throw new Error('NotFoundError: perhaps it was moved in a "blur" event handler'); }
+      }
+      return replaceChild.call(this, node, old);
+    };
+    const handlers = {
+      // With two handlers, each one unmounts it with its own context
+      edit(event) { if (names === 'edit' || event.type === 'keydown') { steps.push([event.type, this.unmount().nodeType, this.mounted]); } },
+      leave(event) { if (event.type === 'blur') { steps.push([event.type, this.unmount().nodeType, this.mounted]); } }
+    };
+    dom._handlers(handlers).start();
+    dom.dispatch(field, 'keydown', { bubbles: true });
+    assert.deepEqual(steps, [['blur', 11, false], ['keydown', 11, false]], names);
+    assert.deepEqual([dom.errors, box.childNodes.map((node) => node.nodeName)], [[], ['#comment']]);
+
+    assert.equal(handlers.edit.f.mount(), field);
+    assert.deepEqual([handlers.edit.f.mounted, box.childNodes], [true, [field]]);
+  }
+});
+
 test('V-HND-3: what was closed with unmount() and ended gets nothing more, and is not kept in memory', async () => {
   const dom = setup();
   const ran = [];

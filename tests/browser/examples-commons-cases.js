@@ -70,7 +70,9 @@
   }
 
   function signOut() {
-    commons.signout.call({ initialElement: { dataset: {} } });
+    var connected = [];
+    commons.signout.call({ initialElement: { dataset: {} }, connect: function (value) { connected.push(value); } });
+    return connected;
   }
 
   try {
@@ -203,14 +205,26 @@
     }
     var notices = [
       { loading: 'Wait.', message: 'm' }, { loading: true, message: 'm' }, { loading: true }, { error: 'Wrong.', message: 'm' }, { error: true, message: 'm' }, { error: true },
-      { success: 'Done.', message: 'm' }, { message: 'm' }, {}, 'text', new Error('failed')
+      { success: 'Done.', message: 'm' }, { message: 'm' }, {}, 'text', new Error('failed'), Object.assign(new Error('failed'), { notice: 'n' })
     ].map(notify);
     T.check('T-EXA-6: notification shows the text of the data, its message or a default one, and marks its element', notices.join() === [
       'Wait.|hidden loading|success Wait.', 'm|hidden loading|success m', 'Loading…|hidden loading|success Loading…',
       'Wrong.|error hidden|error Wrong.', 'm|error hidden|error m', 'Error.|error hidden|error Error.',
       'Done.|hidden success|success Done.', 'm|hidden success|success m', 'Success.|hidden success|success Success.',
-      'text|error hidden success|error text', 'failed|error hidden success|error failed'
+      'text|error hidden|error text', 'failed|error hidden|error failed', 'n|error hidden|error n'
     ].join(), notices);
+
+    // null: there is nothing to say
+    var original = document.createElement('p');
+    original.textContent = 'Original.';
+    commons.notification.call({ initialElement: original, liveElement: notice }, null);
+    T.check('X-EXA-16: with null, notification hides the notice and leaves its original text', notice.outerHTML === '<p data-hidden="">Original.</p>', notice.outerHTML);
+
+    // originalContent, for what a session leaves in the page: the sign out runs the handlers of its -connect
+    var used = document.createElement('p');
+    used.innerHTML = 'Report of <b>Ana</b>';
+    commons.originalContent.call({ initialElement: original, liveElement: used });
+    T.check('X-EXA-15: originalContent leaves the element as it was, and signout runs its connected handlers', used.innerHTML === 'Original.' && signOut().join('|') === [null].join('|'), used.outerHTML);
 
     // textFromObject: only the texts
     var field = document.createElement('p');
@@ -245,16 +259,53 @@
     catch (e) { message = e.message; }
     T.check('EXA-4: without a list of fields it says so', message === 'listFromObjectsArray: Fields list must have comma separated values.', message);
 
+    // The storage of the tab is blocked: the session is kept in memory
+    var storage = Object.getOwnPropertyDescriptor(window, 'sessionStorage'), former = commons, blockedError = null, inMemory = [];
+    Object.defineProperty(window, 'sessionStorage', { configurable: true, get: function () { throw new DOMException('Access is denied for this document.', 'SecurityError'); } });
+    try {
+      await load('/examples/shared/estructura.handlers.commons.js?blocked');
+      commons.routes.signedIn = former.routes.signedIn;
+      inMemory.push(readSession().error);
+      commons.signedInSession(signInData('Username'));
+      read = readSession();
+      inMemory.push(read.session && read.session.user);
+      signOut();
+      inMemory.push(readSession().error);
+    }
+    catch (e) { blockedError = describe(e); }
+    finally {
+      Object.defineProperty(window, 'sessionStorage', storage);
+      T.check('X-EXA-4: with the storage of the tab blocked, the handlers work and the session is kept in memory',
+        !blockedError && commons !== former && inMemory.join() === 'Session not found or expired.,Username,Session not found or expired.', [blockedError, inMemory]);
+      commons = former;
+    }
+
+    // An error stays for longer than what went well
+    var realTimeout = window.setTimeout, times = [];
+    window.setTimeout = function (callback, time) { times.push(time); return 0; };
+    try {
+      notify({ success: 'Done.' });
+      commons.temporalShow.call({ initialElement: notice, liveElement: notice });
+      notify({ error: 'Wrong.' });
+      commons.temporalShow.call({ initialElement: notice, liveElement: notice });
+    }
+    finally { window.setTimeout = realTimeout; }
+    T.check('X-EXA-11: each notice has its own time, and an error more than the others', times.length === 2 && times[1] > times[0], times);
+
     // forms, as the sign-in form runs it, with the given response text
     var form = document.createElement('form');
-    form.innerHTML = '<input name="user" value="user"><input name="password" value="secret">';
+    form.innerHTML = '<input name="user" value="user"><input name="password" type="password" value="secret">';
     document.body.appendChild(form);
     var submit = function (responseText) {
       var ctx = { liveElement: form, initialElement: { dataset: { eHandlerId: 'signin-form', eHandlerData: '/auth/signin' } }, delivered: [] };
-      ctx.connect = function (state, data) { ctx.delivered.push([state, data instanceof Error ? data.message : data]); };
+      // The first one removes the notice of the previous attempt
+      ctx.connect = function (state, data) { ctx.delivered.push([state, data instanceof Error ? data.message + '|' + data.notice : data]); };
       var error;
       request = null;
-      respond = function (options) { options.onSuccess(responseText); };
+      // As _http delivers it with { responseType: 'json' }
+      respond = function (options) {
+        if (options.responseType === 'json') { options.onSuccess(JSON.parse(responseText)); }
+      };
       try { commons.forms.call(ctx, { preventDefault: function () {} }); }
       catch (e) { error = describe(e); }
       finally { respond = null; }
@@ -264,22 +315,63 @@
     var absolute = document.createElement('i');
     absolute.dataset.eHandlerData = 'auth/signin?next=https://example.com';
     respond = null;
-    commons.forms.call({ liveElement: form, initialElement: absolute, connect: function () {} }, { preventDefault: function () {} });
+    var waiting = { liveElement: form, initialElement: absolute, connect: function (state) { waiting.delivered.push(state); }, delivered: [] };
+    commons.forms.call(waiting, { preventDefault: function () {} });
     T.check('EXA-7: a relative address with a URL in its query is still relative', request.url === '/test/auth/signin?next=https://example.com', request.url);
 
-    var sent = submit('{"signin-form": {"success": "Access granted."}}');
+    // X-EXA-2: a second click before the response, and after it
+    var first = request, states = [form.getAttribute('aria-busy')];
+    commons.forms.call(waiting, { preventDefault: function () {} });
+    states.push(request === first);
+    first.onError(new Error('late'));
+    states.push(form.getAttribute('aria-busy'));
+    commons.forms.call(waiting, { preventDefault: function () {} });
+    states.push(request === first);
+    request.onError(new Error('late'));
+    // Two connections for each request: the notice that is removed, and the new one
+    T.check('X-EXA-2: a form sends nothing else until its response arrives, or until the time limit', states.join() === 'true,true,,false' && waiting.delivered.join() === 'error,error,error,error' && first.timeout > 0, [states, waiting.delivered, first.timeout]);
+
+    var sent = submit('{"signin-form": "Wrong password."}'), password = form.querySelector('[type="password"]'), kept = password.value;
+    sent = submit('{"signin-form": {"success": "Access granted."}}');
+    T.check('X-EXA-3: the password stays while it has to be corrected, and leaves the form once it has been used', kept === 'secret' && password.value === '' && form.querySelector('[name="user"]').value === 'user', [kept, password.value]);
     T.check('H-12.1d: forms requests its route from the folder of the page ("/test/auth/signin", without the file name)', sent.url === '/test/auth/signin', sent.url);
-    T.check('Control: forms delivers the object of its ID as success', JSON.stringify(sent.delivered) === '[["success",{"success":"Access granted."}]]', sent);
-    sent = submit('{"error": "Wrong password."}');
-    T.check('Control: forms delivers {"error": ...} as an error', !sent.thrown && JSON.stringify(sent.delivered) === '[["error","forms: Wrong password."]]', sent);
-    sent = submit('null');
-    T.check('H-12.1d: a "null" JSON response is delivered as an error instead of throwing a TypeError',
-      !sent.thrown && JSON.stringify(sent.delivered) === '[["error","forms: Response format not supported, Object required."]]', sent);
+    T.check('Control: forms delivers the object of its ID as success', JSON.stringify(sent.delivered) === '[["error",null],["success",{"success":"Access granted."}]]', sent);
+    sent = [submit('{"error": "Wrong password."}'), submit('{"signin-form": "Wrong password."}')];
+    T.check('Control: forms delivers what the server rejects as an error, with the words of the server', sent.every(function (one) {
+      return !one.thrown && JSON.stringify(one.delivered) === '[["error",null],["error","Wrong password.|Wrong password."]]';
+    }), sent);
+    // X-EXA-17: one that is stopped with the browser, and data with which the session cannot be opened
+    var stopped = request;
+    form.setAttribute('aria-busy', 'true');
+    stopped.onAbort();
+    T.check('X-EXA-17: a request that is stopped with the browser lets the form be sent again', !form.hasAttribute('aria-busy'));
+    password.value = 'secret';
+    var unopened = { liveElement: form, initialElement: { dataset: { eHandlerId: 'signin-form', eHandlerData: '/auth/signin' } }, delivered: [] }, warning, warnOnce = console.warn;
+    unopened.connect = function (state, data) {
+      if (state === 'success') { throw new Error('no token'); }
+      unopened.delivered.push(data && data.message + '|' + data.notice);
+    };
+    respond = function (options) { options.onSuccess({ 'signin-form': {} }); };
+    console.warn = function (label, text) { warning = label + ' ' + text; };
+    try { commons.forms.call(unopened, { preventDefault: function () {} }); }
+    catch (e) { unopened.delivered.push(describe(e)); }
+    finally { respond = null; console.warn = warnOnce; }
+    T.check('X-EXA-17: an answer with which the session cannot be opened is an error with its notice, and the password stays', unopened.delivered.join(',') === ',no token|The request could not be completed. Try again.' && warning === 'forms: no token' && password.value === 'secret' && !form.hasAttribute('aria-busy'), [unopened.delivered, warning, password.value]);
+
+    // What is not an answer for the person who uses the page is in the console, for whoever develops it
+    var warned = [], realWarn = console.warn, wrong = ['null', '"text"', '3', '[]', '{}', '{"signin-form": 3}', '{"signin-form": null}', '{"signin-form": ""}', '{"error": ""}', '{"error": null}', '{"error": {"code": 1}}'];
+    console.warn = function (label, text) { warned.push(label + ' ' + text); };
+    try { sent = wrong.map(submit); }
+    finally { console.warn = realWarn; }
+    T.check('H-12.1d: a "null" JSON response, or another one that is not the expected one, is delivered as an error, with a notice that can be understood', sent.every(function (one) {
+      return !one.thrown && one.delivered.length === 2 && one.delivered[1][0] === 'error' && /\|The request could not be completed\. Try again\.$/.test(one.delivered[1][1]);
+    }) && warned.length === wrong.length && warned[0] === 'forms: Response format not supported, Object required.' && warned[4] === 'forms: Response Object."signin-form" required as Object.', [sent, warned]);
     var failed = { liveElement: form, initialElement: absolute, connect: function (state, data) { failed.delivered = [state, data]; } }, networkError = new Error('offline');
     respond = function (options) { options.onError(networkError); };
     commons.forms.call(failed, { preventDefault: function () {} });
     respond = null;
     T.check('REP-3: forms delivers a request that fails as an error', failed.delivered[0] === 'error' && failed.delivered[1] === networkError, failed.delivered);
+    T.check('X-EXA-12: its notice is for the person who uses the page', notify(networkError).split('|')[0] === 'The request could not be completed. Try again.', notify(networkError));
     document.body.removeChild(form);
 
     T.done();

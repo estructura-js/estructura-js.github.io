@@ -1,5 +1,5 @@
 /*!
-Estructura / Handlers extension v1.24.1
+Estructura / Handlers extension v1.24.2
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -279,6 +279,7 @@ For commercial licensing, please visit one of the following:
     _e_scopes = _e_cache_create(),      // start node -> scope of .start() and .end()
     _e_elements = _e_cache_create(),    // element -> its instance: an element is started once, by one group
     _e_roots = _e_cache_create(),       // node with delegated listeners -> its event types: see _e_listeners
+    _e_windows = _e_cache_create(),     // document that had a window when something was started in it: see _is_connected
     _e_listener_last = 0,
     _e_last_start = 0;                  // Number of the last .start()
 
@@ -439,26 +440,30 @@ For commercial licensing, please visit one of the following:
 
   // Takes the context of an ended instance off its handler function. The context itself is not touched: what the
   // handler has in progress (a request, a timer, the rest of its list) goes on with it and with its element. The
-  // handlers of the -connect, -success and -error lists ("keep") get another context in its place, without the element
-  // and with the data that they stored, for the next .start() with the same ID (see also _e_context_link). For the
+  // handlers of the -connect, -success and -error lists ("keep") that stored something get another context in its place,
+  // without the element and with those data, for the next .start() with the same ID (see also _e_context_link). For the
   // others the property is deleted, or it is again the one that the context replaced.
   function _e_context_end(fn, id, ctx) {
-    var state = ctx[_e_state_mark], ended;
-    if (state.keep) {
-      fn[id] = _e_context_rest(ctx);
+    var state = ctx[_e_state_mark], rest = state.keep ? _e_context_rest(ctx) : null, data, ended;
+    if (rest) {
+      data = _e_context_data(ctx);
+      // An empty one is of no use, and a page that shows thousands of rows, each with its ID, would keep one for each
+      if (!_own_names(data).length && ctx.ready === true && ctx.success === false && ctx.error === false && !rest[_e_state_mark].component) { rest = null; }
       if (_e_ended_contexts) {
         ended = _e_ended_contexts.get(state.element) || [];
-        ended.push({ ctx: ctx, rest: fn[id], data: _e_context_data(ctx), ready: ctx.ready });
+        ended.push({ ctx: ctx, rest: rest, fn: fn, id: id, data: data, ready: ctx.ready });
         _e_ended_contexts.set(state.element, ended);
       }
     }
+
+    if (rest) { fn[id] = rest; }
     else if (state.replaced) { Object.defineProperty(fn, id, state.replaced); }
     else { delete fn[id]; }
   }
 
-  // Element -> the contexts that .end() took off it: { ctx, rest, data, ready }, with the one that it left in the place
-  // of each one and what both had then. A Map would keep the elements in memory, so without WeakMap nothing is noted.
-  // Nor without Proxy, which _e_context_link needs.
+  // Element -> the contexts that .end() took off it: { ctx, rest, fn, id, data, ready }, with the one that it left in
+  // the place of each one, if any, and what both had then. A Map would keep the elements in memory, so without WeakMap
+  // nothing is noted. Nor without Proxy, which _e_context_link needs.
   var _e_ended_contexts = typeof WeakMap === 'function' && typeof Proxy === 'function' ? new WeakMap() : null;
 
   function _own_names(object) {
@@ -484,13 +489,16 @@ For commercial licensing, please visit one of the following:
     return rest;
   }
 
-  // An element is started again where .end() left "rest", now its context. A handler can still be using the previous one
-  // (it is the one that called .end() and .start(), or it waits for a request): what it stores there from now on goes to
-  // the new one, where the next handlers look for it. Only the data is shared: the previous one keeps its element, its
-  // copy and its lists. Another element with the same ID has nothing to do with it. "line" is common to all the contexts
-  // that the element has had, and only has the one in use: a handler that never ends does not keep the ones in between.
-  function _e_context_link(element, rest) {
-    var ended = _e_ended_contexts && _e_ended_contexts.get(element) || [], found = ended.filter(function (item) { return item.rest === rest; })[0];
+  // An element is started again with "rest", the context that .end() left, or a new one if it left none ("is_new"). A
+  // handler can still be using the previous one (it is the one that called .end() and .start(), or it waits for a
+  // request): what it stores there from now on goes to the one in use, where the next handlers look for it. Only the
+  // data is shared: the previous one keeps its element, its copy and its lists. Another element with the same ID has
+  // nothing to do with it. "line" is common to all the contexts that the element has had, and only has the one in use: a
+  // handler that never ends does not keep the ones in between.
+  function _e_context_link(element, rest, fn, id, is_new) {
+    var
+      ended = _e_ended_contexts && _e_ended_contexts.get(element) || [],
+      found = ended.filter(function (item) { return is_new ? !item.rest && item.fn === fn && item.id === id : item.rest === rest; }).pop();
     if (!found) { return; }
 
     ended.splice(ended.indexOf(found), 1);
@@ -552,8 +560,12 @@ For commercial licensing, please visit one of the following:
   }
 
   // isConnected, or in browsers without it (IE, Edge Legacy) a walk up to a document: contains() cannot replace it
-  // there, because it fails with comment nodes such as the placeholder that unmount() leaves.
+  // there, because it fails with comment nodes such as the placeholder that unmount() leaves. A document that has lost
+  // its window (the one that an <iframe> showed before it was loaded again, or the one of a closed window) keeps its
+  // nodes, but they are in no page. Its "location" is null, although Firefox can give it the window of the next one.
   function _is_connected(node) {
+    var node_document = node && (node.nodeType === 9 ? node : _native(node, 'ownerDocument'));
+    if (node_document && !(node_document.defaultView && node_document.location) && _e_cache_get(_e_windows, node_document)) { return false; }
     if (node && typeof node.isConnected === 'boolean') { return node.isConnected; }
     while (node) {
       if (node.nodeType === 9) { return true; }
@@ -622,6 +634,20 @@ For commercial licensing, please visit one of the following:
     return source;
   }
 
+  // Warns about the values of a group that are neither a function nor a shortcut. They are skipped, as they can be there on
+  // purpose ({ admin: is_admin && show }); "undefined" is an unknown handler (see _e_each_handler).
+  function _check_handlers(group) {
+    for (var name in group) {
+      var value = group[name];
+      if (typeof value === 'function' || typeof value === 'undefined') { continue; }
+
+      var wrong = (Array.isArray(value) ? value : [value]).filter(function (item) { return typeof item !== 'string'; });
+      if (wrong.length) {
+        _console.warn('_handlers: "' + name + '" must be a Function, a String or an Array of names, not: ' + _handlers.type(wrong[0]).join(', ') + '. Skipped.');
+      }
+    }
+  }
+
   function _resolve_shortcut(_source, name, visited) {
     visited = visited || Object.create(null);
     name = (name || '').trim();
@@ -631,11 +657,8 @@ For commercial licensing, please visit one of the following:
       return [];
     }
 
-    var
-      target = _source[name],
-      type = typeof target;
-
-    if (type === 'function' || type === 'undefined') {
+    var target = _source[name];
+    if (typeof target === 'function' || typeof target === 'undefined') {
       return [name];
     }
 
@@ -864,7 +887,7 @@ For commercial licensing, please visit one of the following:
   // -error lists), .end() leaves the data that the handler stored in it: see _e_context_end.
   function _e_register(instance, keep) {
     return function (name, fn) {
-      var id = instance.id, ctx = _e_context(fn, id), owner = ctx && ctx[_e_state_mark].instance, state;
+      var id = instance.id, ctx = _e_context(fn, id), owner = ctx && ctx[_e_state_mark].instance, is_new, state;
 
       instance.used[name] = fn;
 
@@ -883,9 +906,10 @@ For commercial licensing, please visit one of the following:
         return;
       }
 
-      if (ctx) { _e_context_link(instance.element, ctx); }
-      else { ctx = _e_context_create(fn, name, id, instance.component.ignored); }
+      is_new = !ctx;
+      if (is_new) { ctx = _e_context_create(fn, name, id, instance.component.ignored); }
       if (!ctx) { return; }
+      if (!is_new || !instance.component.ignored) { _e_context_link(instance.element, ctx, fn, id, is_new); }
 
       state = ctx[_e_state_mark];
       state.instance = instance;
@@ -1094,7 +1118,15 @@ For commercial licensing, please visit one of the following:
           }
         }
         catch (e) {
-          _error_from('unmount', e);
+          // Some browsers fire "blur" and "focusout" while they take out the element that has the focus: a handler of
+          // those events has unmounted it before
+          if (!instance.placeholder || _parent(element) !== instance.fragment) { _error_from('unmount', e); }
+          else {
+            this.fragment = instance.fragment;
+            this.fragmentPlaceholder = instance.placeholder;
+            this.ignored = true;
+            return this.fragment;
+          }
         }
         _console.warn('_handlers unmount: "' + id + '" Node or parent disconnected from DOM.');
       },
@@ -1123,6 +1155,9 @@ For commercial licensing, please visit one of the following:
 
     _e_cache_register(_e_elements, element, instance);
     _e_instances[instance.uid] = instance;
+
+    var element_document = _native(element, 'ownerDocument');
+    if (element_document && element_document.defaultView && !_e_cache_get(_e_windows, element_document)) { _e_cache_register(_e_windows, element_document, true); }
 
     return instance;
   }
@@ -1689,6 +1724,7 @@ For commercial licensing, please visit one of the following:
 
       // A group name that is not registered stays a String: it is skipped instead of copying its characters
       if (!_check_object(_handlers_arg)) { continue; }
+      if (typeof arguments[handler] !== 'string') { _check_handlers(_handlers_arg); }
       _extend(handlers, _handlers_arg);
     }
 
