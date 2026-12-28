@@ -1,7 +1,5 @@
-/* examples/auth-multiuser-interface/style.css — Hourly Rate Tickets.
-   Palette, type, controls, and page frame come from the base shared by the example apps, which the page links before. */
-
-/* Particular styles */
+/* examples/auth-multiuser-interface/style.css — Hourly Rate Tickets. The page links before it the tokens of the
+   documentation and the base of the example apps (examples/shared/examples.base.css) */
 
 /* As wide as the forms: its text does not widen the column */
 main .demo-note {
@@ -11,18 +9,16 @@ main .demo-note {
 }
 
 [data-e-handler-id="signedIn"] {
+    flex-grow: 1;
     width: 100%;
     height: 100%;
-    flex-grow: 1;
 }
-
 [data-e-handler-id="signedIn"] section {
-    margin: 0;
-    height: 100%;
     display: flex;
     flex-flow: column;
+    height: 100%;
+    margin: 0;
 }
-[data-e-handler-id="signedIn"] section > * { width: 100%; }
 
 /* It only has the focus after a change of view, for the screen readers and the Tab key */
 [data-e-handler-route]:focus { outline: none; }
@@ -33,6 +29,8 @@ main .demo-note {
     z-index: 10;
     left: 50%;
     bottom: calc(3rem + var(--half-space));
+    justify-content: center;
+    align-items: center;
     width: max-content;
     max-width: calc(100% - 2 * var(--space));
     padding: 0.45rem var(--space);
@@ -41,8 +39,6 @@ main .demo-note {
     background: var(--docs-card);
     box-shadow: var(--docs-shadow-m);
     transform: translateX(-50%);
-    justify-content: center;
-    align-items: center;
 }
 [data-e-handler-id="signedIn"] [data-e-handler-id="signedIn-message"][data-success] { background: var(--docs-ok-bg); }
 [data-e-handler-id="signedIn"] [data-e-handler-id="signedIn-message"][data-error] { background: var(--docs-danger-bg); }
@@ -54,17 +50,9 @@ main .demo-note {
     margin-right: var(--half-space);
 }
 
-/* App general styles */
-
-#app,
-#app .content,
-#app .options,
-#app .left-side,
-#app .right-side {
-    display: flex;
-}
-
+/* ---------- The app: the tickets, and the report next to them ---------- */
 #app {
+    display: flex;
     height: 100%;
     overflow-y: auto;
 }
@@ -72,191 +60,124 @@ main .demo-note {
 #app .content,
 #app .left-side,
 #app .right-side {
+    display: flex;
     flex-flow: column;
 }
-
-#app .left-side {
-    width: 70%;
-}
-
+#app .left-side { width: 70%; }
 #app .right-side {
+    width: 30%;
     background: var(--docs-chip);
     border-left: 1px solid var(--docs-line);
-    width: 30%;
 }
 
 #app .options {
-    border-bottom: 1px solid var(--docs-line);
+    display: flex;
+    justify-content: center;
     height: 3.5rem;
     padding: 0 var(--half-space);
+    border-bottom: 1px solid var(--docs-line);
 }
-
-#app .options,
-#app .content { justify-content: center; }
-
 #app .options > * { align-self: center; }
-
-#app .options button {
-    margin-left: var(--half-space);
-}
-
-#app .content {
-    height: calc(100% - 3.5rem);
-    max-height: calc(100% - 3.5rem);
-}
-
-#app .right-side .content p {
-    padding: var(--space);
-    text-align: center;
-}
-
-@media (max-width: 960px) {
-    #app {
-        flex-flow: column;
-    }
-    #app .left-side {
-        width: 100%;
-        height: 65%;
-        max-height: 65%;
-    }
-
-    #app .right-side {
-        border-left: 0;
-        border-top: 1px solid var(--docs-line);
-        width: 100%;
-        height: 35%;
-    }
-}
-
-/* App particular styles */
-
-#app .left-side .options {
-    justify-content: space-between;
-}
-
+#app .options button { margin-left: var(--half-space); }
+#app .left-side .options { justify-content: space-between; }
 #app .left-side .options > form {
     display: flex;
     flex-wrap: wrap;
 }
 
+#app .content {
+    justify-content: center;
+    height: calc(100% - 3.5rem);
+    max-height: calc(100% - 3.5rem);
+}
 #app .left-side .content {
     flex-grow: 1;
     justify-content: flex-start;
-    overflow-y: auto;
     overflow-x: hidden;
+    overflow-y: auto;
+}
+#app .right-side .content p {
+    padding: var(--space);
+    text-align: center;
 }
 
-@media (max-width: 960px) {
-    #app .left-side .options input[type="text"] {
-        margin-right: 0.5rem;
-    }
-
-    #app .left-side .options input[type="text"] + button {
-        margin: 0;
-    }
-}
-
-@media screen and (max-width: 520px) {
-    #app .left-side .content {
-        height: calc(100% - 6rem);
-    }
-
-    #app .left-side .options {
-        height: 6rem;
-    }
-
-    #app .left-side .options input[type="text"] {
-        margin-bottom: 0.5rem;
-        width: 100%;
-    }
-}
-
-#app .tickets-list {
-    list-style: none;
-}
-
-/* It scrolls: with the focus, also with the keys */
+/* ---------- Tickets ---------- */
+#app .tickets-list { list-style: none; }
 #app .tickets-list:focus-visible { outline-offset: -0.125rem; }
 
-/* Tickets general styles */
-
 #app .ticket {
+    display: flex;
     width: 100%;
     height: 2.5rem;
     border-bottom: 1px solid var(--docs-line);
-    display: flex;
     cursor: default;
     transition: background-color var(--docs-transition);
 }
-
-#app .ticket:hover {
-    background: var(--docs-chip);
-}
+#app .ticket:hover { background: var(--docs-chip); }
 
 #app .ticket > * {
-    align-self: center;
     display: flex;
+    align-self: center;
     margin-right: var(--half-space);
     overflow: hidden;
 }
-
 #app .ticket .n {
     width: 7rem;
+    margin-left: var(--half-space);
     font-weight: bold;
     letter-spacing: 2px;
-    margin-left: var(--half-space);
 }
-
 #app .ticket .id {
     width: 25%;
     font-weight: bold;
     letter-spacing: 1px;
 }
-
 #app .ticket .attached {
     width: calc(100% - 25% - 7rem - 2rem);
-    display: flex;
     height: 2.5rem;
     color: var(--docs-muted);
 }
-
 #app .ticket .attached span {
-    margin-right: var(--space);
     align-self: center;
+    margin-right: var(--space);
 }
-
-#app .ticket .attached .cost {
-    width: 3rem;
-}
-
-#app .ticket .attached .start, #app .ticket .attached .end {
-    width: 30%;
-}
-
+#app .ticket .attached .cost { width: 3rem; }
+#app .ticket .attached .start, #app .ticket .attached .end { width: 30%; }
 #app .ticket .attached .note {
     width: calc(100% - 60% - 3rem - 1.5rem);
     margin-right: 0;
 }
 
-/* Without room for the columns: the number and the ID, and below them the rest of the data with its name */
-@media screen and (max-width: 960px) {
+@media (max-width: 960px) {
+    #app { flex-flow: column; }
+    #app .left-side {
+        width: 100%;
+        height: 65%;
+        max-height: 65%;
+    }
+    #app .right-side {
+        width: 100%;
+        height: 35%;
+        border-left: 0;
+        border-top: 1px solid var(--docs-line);
+    }
+
+    #app .left-side .options input { margin-right: 0.5rem; }
+    #app .left-side .options input + button { margin: 0; }
+
+    /* Without room for the columns: the number and the ID, and below them the rest of the data with its name */
     #app .ticket {
         flex-wrap: wrap;
         height: auto;
         padding: 0.45rem 0;
     }
-
-    #app .ticket .id {
-        width: auto;
-    }
-
+    #app .ticket .id { width: auto; }
     #app .ticket .attached {
         flex-wrap: wrap;
         width: 100%;
         height: auto;
         margin: 0.2rem var(--half-space) 0;
     }
-
     #app .ticket .attached .cost,
     #app .ticket .attached .start,
     #app .ticket .attached .end,
@@ -264,12 +185,20 @@ main .demo-note {
         width: auto;
         font-size: var(--docs-font-xs);
     }
-
     #app .ticket .attached .cost::before,
     #app .ticket .attached .start::before,
     #app .ticket .attached .end::before {
         content: attr(title) ': ';
         font-size: inherit;
         white-space: pre;
+    }
+}
+
+@media screen and (max-width: 520px) {
+    #app .left-side .content { height: calc(100% - 6rem); }
+    #app .left-side .options { height: 6rem; }
+    #app .left-side .options input {
+        width: 100%;
+        margin-bottom: 0.5rem;
     }
 }

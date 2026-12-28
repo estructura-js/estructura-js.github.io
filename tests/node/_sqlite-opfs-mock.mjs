@@ -153,7 +153,7 @@ export async function loadOpfsWorker() {
   if (!/\bfunction writeToOpfs\s*\(/.test(source)) {
     throw new Error('The Worker no longer defines writeToOpfs() (update tests/node/_sqlite-opfs-mock.mjs)');
   }
-  const nodeBuild = pathToFileURL(path.join(ROOT, 'extensions/sqlite.frontend/_dependencies/_sqlite/node.mjs')).href;
+  const nodeBuild = new URL('./_sqlite.mjs', import.meta.url).href;
   const code = source.replace(IMPORT_LINE, [
     "import sqlite3InitModule from '" + nodeBuild + "';",
     'const self = {};',

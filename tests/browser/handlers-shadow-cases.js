@@ -58,45 +58,45 @@
     var open = page('open'), result;
     _handlers(handlers).start(open.shadow);
     result = after(function () { open.button.click(); });
-    T.check('HND-11: a ShadowRoot as start node: the click runs the handler of its button', result === 'inner button<button', result);
+    T.check('a ShadowRoot as start node: the click runs the handler of its button', result === 'inner button<button', result);
     T.check('Control: the listeners of a ShadowRoot are on it, on <html> and, for mouseenter, on the element', listeners() === 'button:mouseenter,html:click,html:custom,shadow:click,shadow:custom', listeners());
 
     _handlers(handlers).start(open.box);
     result = after(function () { open.button.click(); });
-    T.check('R-HND-5: without data-e-handler-propagation inside the ShadowRoot, the handlers outside it do not run', result === 'inner button<button', result);
+    T.check('without data-e-handler-propagation inside the ShadowRoot, the handlers outside it do not run', result === 'inner button<button', result);
 
     result = after(function () { open.paragraph.click(); });
     T.check('Control: a click inside the ShadowRoot, outside its handlers, runs the ones outside with the host as target', result === 'outer main<div', result);
 
     _handlers(handlers).end();
     result = after(function () { open.button.click(); });
-    T.check('R-HND-11: .end() of the document does not end the elements of a ShadowRoot', result === 'inner button<button', result);
+    T.check('.end() of the document does not end the elements of a ShadowRoot', result === 'inner button<button', result);
     _handlers(handlers).end(open.shadow);
     result = after(function () { open.button.click(); });
-    T.check('R-HND-11: .end(shadowRoot) ends them', result === '' && listeners() === '', { ran: result, listeners: listeners() });
+    T.check('.end(shadowRoot) ends them', result === '' && listeners() === '', { ran: result, listeners: listeners() });
     close(open);
 
     var passing = page('open', ' data-e-handler-propagation');
     _handlers(handlers).start(passing.box);
     _handlers(handlers).start(passing.shadow);
     result = after(function () { passing.button.click(); });
-    T.check('R-HND-5: with data-e-handler-propagation inside, the handlers outside run too, and before (as documented)', result === 'outer main<div,inner button<button', result);
+    T.check('with data-e-handler-propagation inside, the handlers outside run too, and before (as documented)', result === 'outer main<div,inner button<button', result);
     close(passing);
 
     var closed = page('closed');
     _handlers(handlers).start(closed.box);
     _handlers(handlers).start(closed.shadow);
     result = after(function () { closed.button.click(); });
-    T.check('R-HND-5: in a closed ShadowRoot the handlers outside always run, and before (as documented)', result === 'outer main<div,inner button<button', result);
+    T.check('in a closed ShadowRoot the handlers outside always run, and before (as documented)', result === 'outer main<div,inner button<button', result);
     close(closed);
 
     var inside = page('closed');
     _handlers(handlers).start(inside.paragraph);
     result = after(function () { inside.button.click(); });
-    T.check('R-HND-11: a node inside a ShadowRoot as start node starts its elements', result === 'inner button<button', result);
+    T.check('a node inside a ShadowRoot as start node starts its elements', result === 'inner button<button', result);
     _handlers(handlers).end(inside.paragraph);
     result = after(function () { inside.button.click(); });
-    T.check('R-HND-11: and .end() with that node ends them', result === '' && listeners() === '', { ran: result, listeners: listeners() });
+    T.check('and .end() with that node ends them', result === '' && listeners() === '', { ran: result, listeners: listeners() });
     close(inside);
 
     // An event that does not bubble is only for its target: the button, or the host when the target has no handlers
@@ -104,7 +104,7 @@
     _handlers(handlers).start(single.box);
     _handlers(handlers).start(single.shadow);
     result = after(function () { single.button.dispatchEvent(new Event('custom', { composed: true })); });
-    T.check('R-HND-5: an event that does not bubble runs only the handlers of its target inside the ShadowRoot', result === 'inner button<button', result);
+    T.check('an event that does not bubble runs only the handlers of its target inside the ShadowRoot', result === 'inner button<button', result);
     result = after(function () { single.paragraph.dispatchEvent(new Event('custom', { composed: true })); });
     T.check('Control: and the ones of the host when its target inside has none', result === 'outer div<div', result);
     result = after(function () { single.button.dispatchEvent(new Event('custom', { composed: true, bubbles: true })); });
@@ -126,7 +126,7 @@
     var during = listeners();
     _events.resume();
     result = after(function () { paused.button.click(); });
-    T.check('R-HND-9: .end() during _events.pause() removes the native listeners of the page, the ShadowRoot and the elements',
+    T.check('.end() during _events.pause() removes the native listeners of the page, the ShadowRoot and the elements',
       before === 'button:mouseenter,html:click,html:custom,shadow:click,shadow:custom' && during === '' && result === '', { before: before, during: during, ran: result });
     close(paused);
 
@@ -145,9 +145,9 @@
         var name = mode + ', ' + (pageFirst ? 'the page first' : 'the ShadowRoot first');
 
         result = after(function () { slotted.querySelector('button').click(); });
-        T.check('T-HND-1: a click on a slotted element runs once the handlers of each element around it (' + name + ')', result.split(',').sort().join() === 'inner button<button,outer main<button,wrap menu<button', result);
+        T.check('a click on a slotted element runs once the handlers of each element around it (' + name + ')', result.split(',').sort().join() === 'inner button<button,outer main<button,wrap menu<button', result);
         result = after(function () { slotted.querySelector('i').click(); });
-        T.check('T-HND-1: and one on slotted content without handlers, too (' + name + ')', result.split(',').sort().join() === 'outer main<i,wrap menu<i', result);
+        T.check('and one on slotted content without handlers, too (' + name + ')', result.split(',').sort().join() === 'outer main<i,wrap menu<i', result);
 
         _handlers(group).end(slotted);
         _handlers(group).end(around);
@@ -168,7 +168,7 @@
       _handlers(group).start(around);
 
       result = after(function () { slotted.querySelector('button').click(); });
-      T.check('T-HND-1: an element that ends itself still stops the event before the ShadowRoot around it (' + mode + ')', result === 'leave button<button', result);
+      T.check('an element that ends itself still stops the event before the ShadowRoot around it (' + mode + ')', result === 'leave button<button', result);
       result = after(function () { slotted.querySelector('button').click(); });
       T.check('Control: once it has ended, the event goes on to the ShadowRoot (' + mode + ')', result === 'wrap menu<button', result);
 
@@ -207,7 +207,7 @@
         });
       });
     });
-    T.check('T-HND-9: a started element that is moved to another place of the page, or to an open ShadowRoot, runs once there', failed.length === 0, failed);
+    T.check('a started element that is moved to another place of the page, or to an open ShadowRoot, runs once there', failed.length === 0, failed);
 
     // A panel of a ShadowRoot that hides itself when it is started, and is mounted later
     ['open', 'closed'].forEach(function (mode) {
@@ -217,7 +217,7 @@
       _handlers(group).start(parts.shadow);
       group.hide.panel.mount();
       result = after(function () { parts.shadow.querySelector('button').click(); });
-      T.check('T-HND-9: the content of a panel that was unmounted by its -start handler runs once it is mounted (' + mode + ')', result === 'inner button<button', result);
+      T.check('the content of a panel that was unmounted by its -start handler runs once it is mounted (' + mode + ')', result === 'inner button<button', result);
       _handlers(group).end(parts.shadow);
       close(parts);
     });
@@ -241,7 +241,7 @@
       _handlers(group).start(parts.button);
 
       result = after(function () { parts.button.click(); });
-      T.check('U-HND-2: an element inside a ShadowRoot gets the event as decided when it arrived at the page (' + name + ')', result === actions[name][1], result);
+      T.check('an element inside a ShadowRoot gets the event as decided when it arrived at the page (' + name + ')', result === actions[name][1], result);
       acting = function () {};
       result = after(function () { parts.button.click(); });
       T.check('Control: and the next one as its elements are now (' + name + ')', result === (actions[name][2] || actions[name][1]), result);
@@ -262,7 +262,7 @@
     _handlers(panelGroup).end();
     panelGroup.wrap.panel.mount();
     result = after(function () { panelButton.click(); });
-    T.check('U-HND-1: a panel of a ShadowRoot that was unmounted while others were ended and started can be mounted, and it responds', result === 'wrap section<button', result);
+    T.check('a panel of a ShadowRoot that was unmounted while others were ended and started can be mounted, and it responds', result === 'wrap section<button', result);
     var panelContext = panelGroup.wrap.panel;
     panelContext.unmount();
     _handlers(panelGroup).end(panelPage.shadow);
@@ -270,11 +270,11 @@
     var panelReturned = panelContext.mount();
     _handlers(panelGroup).start(panelReturned);
     result = after(function () { panelButton.click(); });
-    T.check('V-HND-1: its start node ends it, and what has its context can still mount it and start it again', panelLeft === 0 && panelReturned && result === 'wrap section<button', [panelLeft, result]);
+    T.check('its start node ends it, and what has its context can still mount it and start it again', panelLeft === 0 && panelReturned && result === 'wrap section<button', [panelLeft, result]);
     panelGroup.wrap.panel.unmount();
     stage.removeChild(panelPage.box);
     _handlers(panelGroup).end();
-    T.check('U-HND-1: and .end() ends it with a ShadowRoot that is out of the page', Object.keys(panelGroup.wrap).length === 0, Object.keys(panelGroup.wrap));
+    T.check('and .end() ends it with a ShadowRoot that is out of the page', Object.keys(panelGroup.wrap).length === 0, Object.keys(panelGroup.wrap));
 
     // An element inside the ShadowRoot of an unmounted one is also where that one is
     var hostPage = page('open', ' data-e-handler-propagation'), hostGroup = { outer: note('outer'), inner: note('inner') };
@@ -284,12 +284,12 @@
     _handlers(hostGroup).end();
     hostGroup.outer.main.mount();
     result = after(function () { hostPage.button.click(); });
-    T.check('V-HND-1: .end() of the document does not end what is inside the ShadowRoot of an unmounted element, nor that element', result === 'outer main<div,inner button<button', result);
+    T.check('.end() of the document does not end what is inside the ShadowRoot of an unmounted element, nor that element', result === 'outer main<div,inner button<button', result);
     hostGroup.outer.main.unmount();
     hostPage.box.textContent = '';
     _handlers(hostGroup).end();
     var hostLeft = Object.keys(hostGroup.outer).concat(Object.keys(hostGroup.inner));
-    T.check('V-HND-1: once its comment is not in the page, it ends the two', hostLeft.length === 0, hostLeft);
+    T.check('once its comment is not in the page, it ends the two', hostLeft.length === 0, hostLeft);
     stage.removeChild(hostPage.box);
 
     T.check('Control: no listener is left', listeners() === '', listeners());

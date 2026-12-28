@@ -1,5 +1,5 @@
 'use strict';
-// UMD wrapper of the extensions (H-01.1, H-01.2). Each extension reads the core from the global object (Handlers
+// UMD wrapper of the extensions. Each extension reads the core from the global object (Handlers
 // also Events, and Components also HTTP) and always creates its own global, whether it is loaded with <script>,
 // require(), AMD or as an ES module. require() and import() run in a new Node process, so no global is left over
 // from another test; AMD and the evaluation as an ES module run in a vm context. The extensions come from EXT_ROOT.
@@ -39,7 +39,7 @@ function runClean(code, nodeArgs) {
   return JSON.parse(result.stdout);
 }
 
-test('H-01.1: require() without the core as a global throws an error that says how to load it', async (t) => {
+test('require() without the core as a global throws an error that says how to load it', async (t) => {
   for (const name of NAMES) {
     await t.test(name, () => {
       const result = runClean(WORKER_STUB +
@@ -57,7 +57,7 @@ test('H-01.1: require() without the core as a global throws an error that says h
   }
 });
 
-test('H-01.1: with globalThis._e, require() creates the global and exports it; Handlers and Components find Events and HTTP', async (t) => {
+test('with globalThis._e, require() creates the global and exports it; Handlers and Components find Events and HTTP', async (t) => {
   const results = runClean(WORKER_STUB +
     'globalThis._e = require(' + JSON.stringify(CORE_FILE) + ');\n' +
     'const files = ' + JSON.stringify(FILES) + ', results = {};\n' +
@@ -85,7 +85,7 @@ test('H-01.1: with globalThis._e, require() creates the global and exports it; H
   }
 });
 
-test('H-01.1: with AMD, each extension registers its module and also creates the global', async (t) => {
+test('with AMD, each extension registers its module and also creates the global', async (t) => {
   const modules = [];
   const sandbox = { console: silentConsole(), Worker: FakeWorker };
   sandbox.define = function (dependencies, factory) { modules.push((typeof dependencies === 'function' ? dependencies : factory)()); };
@@ -108,7 +108,7 @@ test('H-01.1: with AMD, each extension registers its module and also creates the
   }
 });
 
-test('H-01.2: evaluated as an ES module (strict code, "this" undefined, no exports nor define), each extension creates its global', async (t) => {
+test('evaluated as an ES module (strict code, "this" undefined, no exports nor define), each extension creates its global', async (t) => {
   const sandbox = { console: silentConsole(), Worker: FakeWorker };
   vm.createContext(sandbox);
   vm.runInContext(CORE_SOURCE, sandbox, { filename: CORE_FILE });
@@ -124,7 +124,7 @@ test('H-01.2: evaluated as an ES module (strict code, "this" undefined, no expor
   }
 });
 
-test('H-01.2: imported as ES modules after globalThis._e = _e, the extensions load in order and create their globals', () => {
+test('imported as ES modules after globalThis._e = _e, the extensions load in order and create their globals', () => {
   // Each extension is imported from a data: URL, which Node always evaluates as an ES module
   const results = runClean(
     'import fs from "node:fs";\n' +
@@ -146,7 +146,7 @@ test('H-01.2: imported as ES modules after globalThis._e = _e, the extensions lo
   }
 });
 
-test('Control: as a <script>, the extensions create their globals as before', () => {
+test('Control: as a <script>, the extensions create their globals', () => {
   const sandbox = { console: silentConsole(), Worker: FakeWorker };
   vm.createContext(sandbox);
   vm.runInContext(CORE_SOURCE, sandbox, { filename: CORE_FILE });

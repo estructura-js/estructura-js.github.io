@@ -53,7 +53,7 @@
 	<header class="site-bar">
 		<div class="site-bar-inner">
 			<a class="site-brand" href="../../" aria-label="Estructura: home"><img class="site-brand-logo" src="../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
-			<span class="site-version" title="Core version">v1.24.2</span>
+			<span class="site-version" title="Core version">v1.24.3</span>
 			<nav class="site-links" aria-label="Site">
 				<a href="../../guide/">Guide</a>
 				<a href="../../#extensions" aria-current="true">Extensions</a>
@@ -104,8 +104,8 @@
 
 	<main class="docs-main">
 		<header id="description">
-			<div class="docs-title"><h1 class="title">Events</h1><span class="docs-badge" title="Release candidate">RC5</span></div>
-			<p class="docs-lead">Manages DOM events, with namespaces, registration by mode (<code>once</code>, <code>capture</code>, <code>passive</code>, <code>signal</code>), and options to pause, resume, manually trigger, or remove events.</p>
+			<div class="docs-title"><h1 class="title">Events</h1><span class="docs-badge" title="Release candidate">RC6</span></div>
+			<p class="docs-lead">Manages DOM events with namespaces, registration by mode (<code>once</code>, <code>capture</code>, <code>passive</code>, <code>signal</code>), and options to pause, resume, manually trigger, or remove events.</p>
 			<ul class="docs-facts">
 				<li><b>Global:</b> <code>_events</code></li>
 				<li><b>Compatibility:</b> <a target="_blank" rel="noopener noreferrer" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-dom-events-templating">ES5/ES6+</a></li>
@@ -115,7 +115,7 @@
 		</header>
 		<section>
 			<h2 id="install">Import</h2>
-			<p>The core is loaded first, as a UMD script: the extension uses the global variable <code>_e</code>.</p>
+			<p>The core is loaded first, as a UMD script:</p>
 			<pre><code class="language-html">&lt;!-- Core --&gt;
 &lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
 &lt;!-- Events --&gt;
@@ -125,7 +125,7 @@
 
 		<section>
 			<h2 id="quick_start">Quick start</h2>
-			<p>Add a namespace to the event (<code>.save</code>), and you can remove the listener later without keeping its function:</p>
+			<p>With a namespace in the event (<code>.save</code>), the listener can be removed later without keeping its function:</p>
 			<pre><code class="language-javascript">var button = document.querySelector('#save');
 
 _events(button).on('click.save', function (event) {
@@ -137,71 +137,57 @@ _events(button).off('click.save');</code><button type="button" aria-live="polite
 
 		<section>
 			<h2 id="demo">Live demo</h2>
-			<p>Click anywhere on the page. A listener registered with <code>_events(document.body).on('click', fn, { capture: true })</code> shows the tag name of the clicked element.</p>
+			<p>Click anywhere on the page: a listener registered with <code>_events(document.body).on('click', fn, { capture: true })</code> shows the tag name of the clicked element.</p>
 			<p class="docs-demo"><span id="test">Clicked element<b id="test_output">: none</b></span></p>
 		</section>
 
 		<section id="docs">
 			<h2 id="initialization">1. Initialization and global control</h2>
 			<ul class="docs-api">
-				<li id="initialization_events">
-					<p class="docs-term"><code>_events</code></p>
-					<p>The library’s global function.</p>
-				</li>
 				<li id="initialization_events_pause">
 					<p class="docs-term"><code>_events.pause()</code></p>
-					<p>Globally stops registered events from running, on all targets. While paused, <code>.off()</code> and manual triggers (including resuming with <code>resume</code>) have no effect either; new registrations with <code>.on(event, fn)</code> are still stored.</p>
+					<p>Stops all the registered events, on all targets. While paused, <code>.off()</code> and manual triggers (<code>resume</code> included) have no effect either; <code>.on(event, fn)</code> does register.</p>
 				</li>
 				<li id="initialization_events_resume">
 					<p class="docs-term"><code>_events.resume()</code></p>
-					<p>Globally resumes the execution of all registered events.</p>
+					<p>Resumes what <code>_events.pause()</code> stopped.</p>
 				</li>
 				<li id="initialization_events_2">
 					<p class="docs-term"><code>_events(target)</code></p>
-					<p>Selects the target the methods apply to. It can be a DOM node (<code>Node</code>), a list of nodes (<code>NodeList</code> or <code>HTMLCollection</code>; each method is applied to every node in the list), <code>document</code>, <code>window</code>, or any <code>Object</code> with the <code>addEventListener</code> and <code>removeEventListener</code> functions. If the target is not valid (for example, <code>null</code> because <code>querySelector</code> found nothing), the result has no <code>.on()</code> or <code>.off()</code>, so calling them throws a <code>TypeError</code>.</p>
+					<p>Selects the target of the methods: a DOM node (<code>Node</code>), a list of nodes (<code>NodeList</code> or <code>HTMLCollection</code>), <code>document</code>, <code>window</code>, or any <code>Object</code> with the <code>addEventListener</code> and <code>removeEventListener</code> functions. With an invalid one (for example, <code>null</code> because <code>querySelector</code> found nothing), the result has no methods, and calling them throws a <code>TypeError</code>.</p>
 				</li>
-				<li><p><code>.on()</code>, <code>.off()</code>, <code>.load()</code>, and <code>.ready()</code> return the same object, so they can be chained: <code>_events(button).on('click', fn).on('keyup', fn2)</code>.</p></li>
+				<li><p><code>.on()</code>, <code>.off()</code>, <code>.load()</code>, and <code>.ready()</code> can be chained: <code>_events(button).on('click', fn).on('keyup', fn2)</code>.</p></li>
 			</ul>
 			<h2 id="registering_events">2. Registering events</h2>
-			<p><b><code>.on(event?, fn?, config?)</code></b>: binds callbacks to the target’s events. The event name always comes first: <code>.on(fn)</code> without an event, or <code>.on('.myMenu', fn)</code> with only a namespace, is ignored, and a warning is logged to the console.</p>
-			<p>A call with an argument of another type (a number or an array instead of the name, a text instead of the callback) is also ignored with a warning, in <code>.on()</code> and in <code>.off()</code>, and so is, in <code>.on()</code> after an event name, a call with <code>undefined</code> or <code>null</code> in place of the callback (a variable without a value): this way, a mistake does not run or remove all the registrations.</p>
-			<p>If what follows the callback is not an options object (for example, the <code>true</code> of <code>addEventListener</code>), the callback is registered without options and a warning is logged.</p>
-			<p class="docs-label">Syntax</p>
-			<pre><code class="language-javascript">_events(document.querySelector('body')).on('event.namespace', function(){}, {})</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p class="docs-label">Arguments</p>
-			<p><b><code>event</code></b> (<code>String</code>):</p>
-			<p>The event name. It can optionally include a namespace after a dot to identify the registration (see <a href="#namespaces">Namespaces</a>). Several events can be given in the same string, separated by commas or spaces: <code>'click, keyup.ns'</code>.</p>
+			<p><b><code>.on(event?, fn?, config?)</code></b>: binds a callback to events of the target. Without an event name (<code>.on(fn)</code>, <code>.on('.myMenu', fn)</code>), with <code>undefined</code> or <code>null</code> as the callback, or with an argument of another type, the call is ignored with a warning in the console. If <code>config</code> is not an object (for example, the <code>true</code> of <code>addEventListener</code>), the callback is registered without options, also with a warning.</p>
+			<p><b><code>event</code></b> (<code>String</code>): one or several names, separated by commas or spaces, each one with an optional namespace after a dot: <code>'click, keyup.ns'</code> (see <a href="#namespaces">Namespaces</a>).</p>
 			<ul>
-				<li>
-					<p>Event names are lowercased, except the native names with uppercase letters, which keep them however they are written (<code>'webkittransitionend'</code> is <code>'webkitTransitionEnd'</code>): <code>DOMContentLoaded</code>, <code>DOMMouseScroll</code>, <code>MozMousePixelScroll</code>, <code>DOMActivate</code>, <code>DOMFocusIn</code>, <code>DOMFocusOut</code>, <code>webkitTransitionEnd</code>, <code>webkitAnimationStart</code>, <code>webkitAnimationIteration</code>, <code>webkitAnimationEnd</code>, <code>MSPointerDown</code>, <code>MSPointerUp</code>, <code>MSPointerMove</code>, <code>MSPointerOver</code>, <code>MSPointerOut</code>, <code>MSPointerCancel</code>, <code>MSGestureEnd</code>, <code>beginEvent</code>, <code>endEvent</code>, and <code>repeatEvent</code>.</p>
-					<p>That is why a custom event with uppercase letters that is dispatched with <code>dispatchEvent</code> (for example, <code>'myEvent'</code>) does not reach the callbacks: use lowercase names.</p>
-				</li>
-				<li>The <code>on</code> prefix is removed (<code>'onclick'</code> is equivalent to <code>'click'</code>, and <code>'onfocusin'</code> to <code>'focusin'</code>), except for events whose actual name starts with “on”: <code>'online'</code>, or any name whose <code>'on' + name</code> handler exists on the target. That is why a custom event should not start with “on”: <code>'onboarding'</code> is registered as <code>'boarding'</code>, and it does not receive the events dispatched as <code>'onboarding'</code>.</li>
-				<li>If the string, after removing leading and trailing separators, has fewer than 2 characters (for example, <code>'x'</code>), the call is ignored. An empty string (<code>''</code>), <code>null</code>, or <code>undefined</code>, on the other hand, is equivalent to not passing <code>event</code>, even when <code>config</code> follows it: <code>.on('', { resume: true })</code> is the same as <code>.on({ resume: true })</code> (except when registering: <code>.on('', fn)</code> is ignored with a warning in the console, like <code>.on(fn)</code>).</li>
+				<li>Names are lowercased, except the native ones with uppercase letters (<code>DOMContentLoaded</code>, <code>webkitTransitionEnd</code>, <code>MSPointerDown</code>…). That is why a custom event with uppercase letters (<code>'myEvent'</code>) does not reach the callbacks.</li>
+				<li>The <code>on</code> prefix is removed (<code>'onclick'</code> is <code>'click'</code>), except in the native names that start with it, such as <code>'online'</code>. That is why a custom event should not start with “on”: <code>'onboarding'</code> is registered as <code>'boarding'</code>.</li>
+				<li>A name of a single character is ignored. An empty string, <code>null</code>, or <code>undefined</code> is equivalent to not passing <code>event</code>: <code>.on('', { resume: true })</code> is <code>.on({ resume: true })</code>.</li>
 			</ul>
-			<p><b><code>fn</code></b> (<code>Function</code>):</p>
-			<p>Callback bound to the event; it receives the <code>Event</code> object as its first argument, and <code>this</code> is the target. If omitted, <code>.on()</code> manually triggers the registered callbacks (see <a href="#trigger">Manual execution</a>).</p>
+			<p><b><code>fn</code></b> (<code>Function</code>): receives the <code>Event</code> object, and <code>this</code> is the target. Without <code>fn</code>, <code>.on()</code> manually triggers the registered callbacks (see <a href="#trigger">Manual execution</a>).</p>
 			<p><b><code>config</code></b> (<code>Object</code>):</p>
 			<p class="docs-label">General configuration</p>
 			<ul class="docs-api">
 				<li id="registering_events_overwrite">
 					<p class="docs-term"><code>overwrite</code></p>
-					<p>If <code>true</code>, replaces the previous callbacks for that same event, namespace, and mode with the new one. If they were paused, the new one is not.</p>
+					<p>If <code>true</code>, the new callback replaces the previous ones of the same event, namespace, and mode.</p>
 				</li>
 				<li id="registering_events_resume">
 					<p class="docs-term"><code>resume</code></p>
-					<p>If <code>true</code> (in a manual trigger, without <code>fn</code>), resumes the matching paused events without running them. When registering (with <code>fn</code>), it has no effect, and neither does <code>execute</code>.</p>
+					<p>If <code>true</code>, in a manual trigger (without <code>fn</code>), resumes the matching paused events without running them.</p>
 				</li>
 				<li id="registering_events_execute">
 					<p class="docs-term"><code>execute</code></p>
-					<p>If <code>true</code> together with <code>resume</code>, also runs all matching callbacks at that moment, whether or not they were paused (one that a previous callback pauses again does not run). Since <code>resume</code> and <code>execute</code> are not mode options, they act on all of the event’s modes, unless <code>config</code> also includes <code>once</code>, <code>capture</code>, <code>passive</code>, or <code>signal</code>.</p>
+					<p>If <code>true</code> together with <code>resume</code>, also runs all the matching callbacks, whether or not they were paused. Both act on all the modes of the event, unless <code>config</code> includes a mode option.</p>
 				</li>
 			</ul>
 			<p class="docs-label">Mode-specific configuration</p>
 			<ul class="docs-api">
 				<li id="registering_events_once">
 					<p class="docs-term"><code>once</code></p>
-					<p>If <code>true</code>, the callback runs the first time the event occurs and is then removed (manual triggers do not count; see <a href="#trigger">Manual execution</a>).</p>
+					<p>If <code>true</code>, the callback is removed the first time the event occurs (manual triggers do not count; see <a href="#trigger">Manual execution</a>).</p>
 				</li>
 				<li id="registering_events_capture">
 					<p class="docs-term"><code>capture</code></p>
@@ -209,138 +195,78 @@ _events(button).off('click.save');</code><button type="button" aria-live="polite
 				</li>
 				<li id="registering_events_passive">
 					<p class="docs-term"><code>passive</code></p>
-					<p>If <code>true</code>, the listener is passive: <code>preventDefault()</code> has no effect (useful for scroll/touch). With <code>false</code>, the listener is not passive: this is not the same as omitting the option, because browsers make <code>wheel</code>, <code>touchstart</code>, and <code>touchmove</code> listeners passive by default on <code>window</code>, <code>document</code>, and <code>body</code>.</p>
+					<p>If <code>true</code>, <code>preventDefault()</code> has no effect (useful for scroll/touch). <code>false</code> is not the same as omitting it: browsers make the <code>wheel</code>, <code>touchstart</code>, and <code>touchmove</code> listeners of <code>window</code>, <code>document</code>, and <code>body</code> passive by default.</p>
 				</li>
 				<li id="registering_events_signal">
 					<p class="docs-term"><code>signal</code></p>
-					<p>An <code>AbortSignal</code>. Each different signal forms its own mode, with its own native listener. When the signal is aborted, the browser removes that listener and the library deletes its registration, so the event can be registered again. If the signal is already aborted, the registration is ignored. With any other value, such as <code>null</code>, the browser throws an error, and nothing is registered.</p>
+					<p>An <code>AbortSignal</code>: when it is aborted, the registration is removed. If it is already aborted, nothing is registered. With any other value, such as <code>null</code>, the browser throws an error.</p>
 				</li>
 			</ul>
-			<p>Each combination of <code>once</code>, <code>capture</code>, <code>passive</code>, and <code>signal</code> is a different mode with its own native listener; <code>passive: false</code> and omitting <code>passive</code> are different modes. In <code>once</code> and <code>capture</code>, <code>false</code> is the same as omitting them. Keys that are not mode options do not change the mode or limit the operation.</p>
+			<p>Each combination of these options, and each signal, is a different mode, with its own native listener. <code>false</code> is the same as omitting the option, except in <code>passive</code>.</p>
 			<p class="docs-label">Examples</p>
-			<p>Register an event with a namespace:</p>
-			<pre><code class="language-javascript">var target = document.querySelector('a');
-
-_events(target).on('click.myMenu', function(e){
-	console.log('Click detected');
-});</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p>Register for several events at once; with <code>once</code>, each one runs only once:</p>
-			<pre><code class="language-javascript">_events(target).on('click.notice, keyup.notice', function(e){
+			<pre><code class="language-javascript">// Several events at once; with once, each one runs the callback only once
+_events(target).on('click.notice, keyup.notice', function(e){
 	console.log('First time:', e.type);
-}, { once: true });</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p>Register with an <code>AbortSignal</code>:</p>
-			<pre><code class="language-javascript">var controller = new AbortController();
+}, { once: true });
 
-_events(window).on('resize.temporary', function(){
-	console.log('Resized');
-}, { signal: controller.signal });
-
+// With an AbortSignal
+var controller = new AbortController();
+_events(window).on('resize.temporary', onResize, { signal: controller.signal });
 controller.abort(); // Removes the listener and its registration</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h2 id="removing_events">3. Removing events</h2>
-			<p><b><code>.off(event?, config?)</code></b>: removes event registrations, selectively by name and namespace, or all at once. It does not take the callback: <code>.off('click', fn)</code> is ignored with a warning in the console. To remove a specific callback, register it with its own namespace.</p>
-			<p class="docs-label">Arguments</p>
-			<p><b><code>event</code></b> (<code>String</code>): the name of the event to unbind. It can optionally include a namespace to identify the registration, or be only the namespace (<code>'.myMenu'</code>), and it accepts several events separated by commas or spaces.</p>
-			<p>It follows the same rules as in <code>.on()</code>: with fewer than 2 characters the call is ignored, and an empty string is equivalent to not passing <code>event</code>: <code>.off('')</code> removes everything, like <code>.off()</code>, and <code>.off('', { pause: true })</code> pauses everything, like <code>.off({ pause: true })</code>.</p>
+			<p><b><code>.off(event?, config?)</code></b>: removes the registrations of an event, of a namespace (<code>'.myMenu'</code>), or, without arguments, all of them. <code>event</code> follows the rules of <code>.on()</code>: an empty string is equivalent to not passing it, so <code>.off('')</code> removes everything.</p>
+			<p>It does not take the callback: <code>.off('click', fn)</code> is ignored with a warning in the console. To remove a specific one, register it with its own namespace.</p>
 			<p><b><code>config</code></b> (<code>Object</code>):</p>
-			<p class="docs-label">General configuration</p>
 			<ul class="docs-api">
 				<li id="removing_events_pause">
 					<p class="docs-term"><code>pause</code></p>
-					<p>If <code>true</code>, pauses the matching events without removing them. They are resumed with <code>.on(event, { resume: true })</code>. A callback registered while its same event, namespace, and mode is paused is paused too; with another namespace or in another mode, it is not.</p>
+					<p>If <code>true</code>, pauses the matching events instead of removing them, until <code>.on(event, { resume: true })</code>. A callback registered meanwhile with the same event, namespace, and mode is paused too.</p>
 				</li>
 			</ul>
-			<p class="docs-label">Mode-specific configuration</p>
-			<p>Without mode options, <code>.off()</code> acts on the event in all its modes. If <code>config</code> includes any of them (<code>capture</code>, <code>once</code>, <code>passive</code>, or <code>signal</code>, even if set to <code>false</code>), it acts only on the mode that results from that exact combination: <code>{ capture: true }</code> does not affect a registration made with <code>{ capture: true, once: true }</code>.</p>
-			<p>For <code>signal</code>, you must pass the same <code>AbortSignal</code> object used when registering (<code>{ signal: mySignal }</code>); <code>signal: true</code> does not match any registration.</p>
-			<p><b>Without an event name:</b> <code>config</code> is passed as the first argument (or as the second, after <code>''</code>, <code>null</code>, or <code>undefined</code>), and mode options then do not act as filters. <code>.off({ pause: true })</code> pauses all the target’s events, but <code>.off({ capture: true })</code> removes all of them.</p>
+			<p>With mode options (<code>capture</code>, <code>once</code>, <code>passive</code>, or <code>signal</code>), <code>.off()</code> acts only on the registrations with that exact combination: <code>{ capture: true }</code> does not affect one made with <code>{ capture: true, once: true }</code>. <code>signal</code> must be the same <code>AbortSignal</code> object used when registering.</p>
+			<p><b>Without an event name,</b> mode options do not filter: <code>.off({ pause: true })</code> pauses all the target’s events, but <code>.off({ capture: true })</code> removes all of them.</p>
 			<p class="docs-label">Examples</p>
-			<ul>
-				<li>
-					<p>Removes only the event with the given namespace:</p>
-					<pre><code class="language-javascript">_events(target).off('click.myMenu')</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-				</li>
-				<li>
-					<p>Removes only the <code>click</code> registrations made with <code>capture: true</code> (and no other mode options):</p>
-					<pre><code class="language-javascript">_events(target).off('click', { capture: true })</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-				</li>
-				<li>
-					<p>Removes only the <code>resize</code> registrations made with a specific signal (the same <code>AbortSignal</code> object is passed):</p>
-					<pre><code class="language-javascript">_events(window).off('resize', { signal: controller.signal })</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-				</li>
-				<li>
-					<p>Pauses the execution of all events of that type without unbinding them from the DOM:</p>
-					<pre><code class="language-javascript">_events(target).off('click', { pause: true })</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-				</li>
-				<li>
-					<p>Resumes the paused events without running them:</p>
-					<pre><code class="language-javascript">_events(target).on('click', { resume: true })</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-				</li>
-				<li>
-					<p>Resumes the paused events and runs all the <code>click</code> callbacks at that moment:</p>
-					<pre><code class="language-javascript">_events(target).on('click', { resume: true, execute: true })</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-				</li>
-				<li>
-					<p>Pauses and resumes all the target’s events:</p>
-					<pre><code class="language-javascript">_events(target).off({ pause: true });
-_events(target).on({ resume: true });</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-				</li>
-				<li>
-					<p>Removes all the events bound to the target:</p>
-					<pre><code class="language-javascript">_events(target).off()</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-				</li>
-			</ul>
+			<pre><code class="language-javascript">_events(target).off('click.myMenu');             // Removes those of that namespace
+_events(target).off('click', { capture: true }); // Removes those of that mode
+_events(target).off();                           // Removes all of them
+
+_events(target).off('click', { pause: true });   // Pauses, without removing
+_events(target).on('click', { resume: true });   // Resumes, without running
+_events(target).off({ pause: true });            // Pauses all of them
+_events(target).on({ resume: true });            // Resumes all of them</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h2 id="namespaces">4. Namespaces</h2>
-			<p>The library lets you identify registrations with a namespace after a dot (<code>.</code>). This way you can have several callbacks for the same event on the same element and remove or trigger them separately.</p>
+			<p>A namespace after a dot (<code>.</code>) identifies a registration, so that the callbacks of the same event on the same element can be removed or triggered separately:</p>
 			<pre><code class="language-javascript">_events(window).on('resize.layout', fn1);
 _events(window).on('resize.analytics', fn2);
 
 // Remove only analytics without touching layout:
 _events(window).off('resize.analytics');</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p>Everything after the first dot forms a single identifier: in <code>'click.a.b'</code> the namespace is <code>a.b</code>, not two namespaces. That is why <code>.off('.a')</code> does not remove that registration; you have to use <code>.off('.a.b')</code>.</p>
-			<p>Unlike the event name, the namespace is case-sensitive: <code>.off('.mymenu')</code> does not remove <code>'click.myMenu'</code>. A namespace without an event name can be used to remove or trigger, but not to register: <code>.on('.myMenu', fn)</code> is ignored.</p>
+			<p>Everything after the first dot is a single identifier: <code>'click.a.b'</code> is removed with <code>.off('.a.b')</code>, not with <code>.off('.a')</code>. Unlike the event name, it is case-sensitive.</p>
 			<h2 id="trigger">5. Manual execution</h2>
-			<p>You can run the registered callbacks without the native DOM event occurring. When <code>.on()</code> is used without <code>fn</code>, the first argument (<code>event</code>) accepts the event name, only the namespace (starting with a dot), or both. In a manual trigger, the callbacks receive an empty object (<code>{}</code>) instead of the <code>Event</code> object.</p>
+			<p><code>.on()</code> without <code>fn</code> runs the registered callbacks without the native event, with an empty object (<code>{}</code>) instead of the <code>Event</code>. <code>event</code> is the name of the event, only the namespace (starting with a dot), or both:</p>
+			<pre><code class="language-javascript">_events(target).on('.myEvent'); // Those of that namespace
+_events(target).on('click');    // All those of that event
+_events(target).on();           // All those of the target</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<ul>
-				<li>The second argument is <code>config</code>: in addition to <code>resume</code> and <code>execute</code>, it accepts mode options to run only the registrations of that mode (for example, <code>.on('click', { capture: true })</code>). Without an event name, <code>config</code> goes in the first argument (<code>.on({ resume: true })</code>).</li>
+				<li><code>config</code> accepts <code>resume</code> and <code>execute</code>, and mode options to run only the registrations of that mode: <code>.on('click', { capture: true })</code>.</li>
 				<li>Paused callbacks do not run (except with <code>resume</code> and <code>execute</code>).</li>
-				<li>A manual trigger does not consume <code>once</code> registrations: the callback runs and stays registered until the native event occurs. To run it and remove it, use <code>.on('click', { once: true })</code>. Without an event name, <code>.on({ once: true })</code> runs all the target’s callbacks and removes all its <code>once</code> registrations.</li>
-				<li>If a callback throws an error, the error does not reach the caller: the Estructura core catches it and shows it in the console at once.</li>
+				<li>The <code>once</code> callbacks run and stay registered until the native event occurs. To run them and remove them, use <code>.on('click', { once: true })</code>. Without an event name, <code>.on({ once: true })</code> runs all the target’s callbacks and removes the <code>once</code> ones.</li>
+				<li>The error of a callback does not reach the caller: it is shown in the console.</li>
 			</ul>
-			<p class="docs-label">Examples</p>
-			<p>Runs only the callbacks registered with that namespace:</p>
-			<pre><code class="language-javascript">_events(target).on('.myEvent');</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p>Runs all the registered events of that type:</p>
-			<pre><code class="language-javascript">_events(target).on('click');</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p>Runs all the registered events:</p>
-			<pre><code class="language-javascript">_events(target).on();</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h2 id="special_events">6. Special events</h2>
-			<p>Shortcuts for lifecycle events. They register a normal listener, so if the event has already occurred, the callback does not run. They accept <code>config</code> as the second argument and, without <code>fn</code>, manually trigger the callbacks registered for that event:</p>
-			<ul>
-				<li>
-					<p>When the whole page has finished loading (<code>load</code>):</p>
-					<pre><code class="language-javascript">_events(window).load(fn)</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-				</li>
-				<li>
-					<p>When the page’s DOM has finished loading (<code>DOMContentLoaded</code>):</p>
-					<pre><code class="language-javascript">_events(document).ready(fn)</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-				</li>
-			</ul>
+			<p>Shortcuts for lifecycle events. They register a normal listener: if the event has already occurred, the callback does not run. They accept <code>config</code> as the second argument and, without <code>fn</code>, manually trigger the callbacks of that event:</p>
+			<pre><code class="language-javascript">_events(window).load(fn);    // The whole page has finished loading (load)
+_events(document).ready(fn); // The DOM has finished loading (DOMContentLoaded)</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h2 id="technical_considerations">7. Technical considerations</h2>
 			<ul>
-				<li><b>Memory:</b> the library uses <code>WeakMap</code> and, for the <code>signal</code> option, <code>WeakRef</code> when they are available. In browsers without them, use <code>.off()</code> before removing nodes from the DOM to avoid memory leaks.</li>
-				<li><b>Browsers without the options object:</b> where <code>addEventListener</code> does not accept an options object (IE9–11, Chrome before 51, Firefox before 49, and Safari before 10), the library passes it only <code>capture</code>. There, <code>passive</code> has no effect, and if a <code>signal</code> is aborted (those browsers need a polyfill for <code>AbortSignal</code>), the library removes the listener itself.</li>
-				<li><b>Configuration:</b> the native listener of each mode is created with the configuration of that mode’s first registration. It keeps only the event name and the mode: changing the <code>config</code> object after registering it has no effect.</li>
-				<li><b>Overwriting:</b> <code>overwrite: true</code> replaces the callbacks within the same event, namespace, and mode. It does not change the mode of an existing registration: registering with other options (for example, <code>passive: false</code> instead of <code>true</code>) creates a different listener; to change it, first remove the previous one with <code>.off()</code>.</li>
-				<li><b>Duplicates:</b> unlike <code>addEventListener</code>, registering the same function twice makes it run twice.</li>
-				<li>
-					<p><b>Changes during dispatch:</b> as in the DOM, each dispatch (a native event or a manual trigger) runs the callbacks registered when it starts.</p>
-					<p>A callback registered during the dispatch, even the one that is running, waits for the next one, and the callbacks that a previous callback removed with <code>.off()</code> or by aborting their <code>signal</code>, replaced with <code>overwrite</code>, or paused do not run.</p>
-					<p>A <code>once</code> callback is removed just before it runs, so it can be registered again for the next event; one that does not get to run stays registered.</p>
-				</li>
+				<li><b>Memory:</b> the library uses <code>WeakMap</code> and <code>WeakRef</code>. In browsers without them, use <code>.off()</code> before removing nodes from the DOM to avoid memory leaks.</li>
+				<li><b>Browsers without the options object</b> (IE9–11, Chrome before 51, Firefox before 49, and Safari before 10): <code>passive</code> has no effect, and <code>signal</code> needs a polyfill for <code>AbortSignal</code>.</li>
+				<li><b>Duplicates:</b> unlike with <code>addEventListener</code>, a function registered twice runs twice.</li>
+				<li><b>Changes during dispatch:</b> as in the DOM, each dispatch runs the callbacks registered when it starts, except those that a previous one has removed, replaced, or paused.</li>
 				<li><b><code>stopImmediatePropagation()</code>:</b> as in the DOM, the callbacks that have not run yet do not run, whatever their namespace or mode.</li>
-				<li><b>Order:</b> the callbacks of the same event and mode run grouped by namespace: first all those of the namespace that was registered first, and so on (a namespace that is an integer, such as <code>click.2</code>, goes before the others). If the order matters, use a single namespace or a single callback.</li>
-				<li><b><code>once</code> and pausing:</b> a <code>once</code> registration is removed when it runs. If the event occurs while it is paused, it neither runs nor is removed: it will run (and be removed) the next time the event occurs after it is resumed.</li>
-				<li><b>Errors:</b> if a callback throws an error, the rest still run (in a list of nodes, those of the other nodes too), and at the end a single error with all the messages is thrown, which carries in its <code>cause</code> property what the first one that failed threw. In a native event, it appears in the console as an uncaught error; in a manual trigger, the core catches it (see <a href="#trigger">Manual execution</a>).</li>
+				<li><b>Order:</b> the callbacks of the same event and mode run grouped by namespace, in the order in which the namespaces were registered (the ones that are integers, such as <code>click.2</code>, go first). If the order matters, use a single namespace.</li>
+				<li><b><code>once</code> and pausing:</b> if the event occurs while a <code>once</code> callback is paused, it neither runs nor is removed.</li>
+				<li><b>Errors:</b> if a callback throws an error, the rest still run, and at the end a single error with all the messages is thrown; its <code>cause</code> property has the first one.</li>
 			</ul>
 		</section>
 	</main>

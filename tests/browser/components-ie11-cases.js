@@ -1,4 +1,4 @@
-// Components extension in a simulated IE11 (H-08.4b): "URL" is an object, not a constructor (it only has
+// Components extension in a simulated IE11: "URL" is an object, not a constructor (it only has
 // createObjectURL/revokeObjectURL, used for blob: scripts), an <a> element keeps protocol ":" and an empty host
 // for a relative href until its href is assigned again, and XMLHttpRequest has no responseURL (so the final URL
 // after redirects is not checked again). The simulation is active only while the cases run.
@@ -83,7 +83,7 @@
     };
     await settled([relative.pathAbsolute, relative.dotRelative], 2000);
     var relativeResult = summary(relative);
-    T.check('H-08.4b: without the URL constructor (IE11), components at relative URLs of the page\'s origin load with allowedOrigins []',
+    T.check('without the URL constructor (IE11), components at relative URLs of the page\'s origin load with allowedOrigins []',
       relativeResult.pathAbsolute.status === 'ready' && relativeResult.pathAbsolute.ran === 1 &&
       relativeResult.dotRelative.status === 'ready' && relativeResult.dotRelative.ran === 1, relativeResult);
 
@@ -106,7 +106,7 @@
     var listed = { listed: make('ieListed', T.other + '/c/ieListed/') };
     await settled([listed.listed], 2000);
     var listedResult = summary(listed);
-    T.check('H-08.4b: without the URL constructor, an allowedOrigins entry is reduced to its origin, like in other browsers',
+    T.check('without the URL constructor, an allowedOrigins entry is reduced to its origin, like in other browsers',
       listedResult.listed.status === 'ready' && listedResult.listed.ran === 1, listedResult);
 
     _components({ allowedOrigins: null });

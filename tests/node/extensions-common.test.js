@@ -1,8 +1,8 @@
 'use strict';
 // What the eight extensions have in common. Each one is a single file that only needs the core, so some code is
 // repeated in all of them: these tests check that the copies are the same, that loading an extension twice keeps the
-// first load (EXT-1), and that no extension takes decisions with the default instance, whose subtypes belong to the
-// application (EXT-2).
+// first load, and that no extension takes decisions with the default instance, whose subtypes belong to the
+// application.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -44,7 +44,7 @@ function page(without_console) {
   return { sandbox, warnings, workers: () => workers, run: (code) => vm.runInContext(code, sandbox) };
 }
 
-test('EXT-3: the code that locks the options is the same in every extension', () => {
+test('the code that locks the options is the same in every extension', () => {
   const reference = functionText(SOURCES.http, '_lock_options');
   for (const name of NAMES) {
     assert.equal(functionText(SOURCES[name], '_lock_options'), reference, name);
@@ -52,7 +52,7 @@ test('EXT-3: the code that locks the options is the same in every extension', ()
 });
 
 for (const name of NAMES) {
-  test('EXT-1: a second load of ' + name + ' is ignored with a warning', () => {
+  test('a second load of ' + name + ' is ignored with a warning', () => {
     const { sandbox, warnings, workers, run } = page();
     if (name === 'handlers') { run(SOURCES.events); }
     if (name === 'components') { run(SOURCES.http); }
@@ -70,7 +70,7 @@ for (const name of NAMES) {
   });
 
   // As the README says: the core has to be loaded only once
-  test('W-EXT-1: ' + name + ' starts again after another core, without what was registered in the first load', () => {
+  test('' + name + ' starts again after another core, without what was registered in the first load', () => {
     const { sandbox, warnings, run } = page();
     const globalName = '_' + name.replace('.', '_');
     const load = () => {
@@ -92,7 +92,7 @@ for (const name of NAMES) {
     assert.ok(warnings.includes(globalName + ': this extension was already loaded. The second load was ignored.'));
   });
 
-  test('EXT-1: and in silence in an engine without console: ' + name, () => {
+  test('and in silence in an engine without console: ' + name, () => {
     const { sandbox, run } = page(true);
     if (name === 'handlers') { run(SOURCES.events); }
     if (name === 'components') { run(SOURCES.http); }
@@ -103,7 +103,7 @@ for (const name of NAMES) {
     assert.equal(sandbox['_' + name.replace('.', '_')], first);
   });
 
-  test('EXT-2: ' + name + ' does not use the subtypes of the application', () => {
+  test('' + name + ' does not use the subtypes of the application', () => {
     assert.doesNotMatch(SOURCES[name], /\b_e\.(type|fn|subtype|config)\(/);
   });
 }

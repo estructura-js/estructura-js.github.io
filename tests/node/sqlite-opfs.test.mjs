@@ -11,7 +11,7 @@ const reset = () => {
 };
 const fileOf = (name) => opfs.files.get(name);
 
-test('H-11.2: when a step of the copy fails, the handle is closed and the error is reported', async () => {
+test('when a step of the copy fails, the handle is closed and the error is reported', async () => {
   const steps = [
     ['write', (error) => error.name === 'QuotaExceededError'],
     ['short-write', (error) => error.message === 'OPFS write incomplete (2/4 bytes).'],
@@ -21,15 +21,15 @@ test('H-11.2: when a step of the copy fails, the handle is closed and the error 
   for (const [step, expected] of steps) {
     reset();
     opfs.fail.add(step);
-    await assert.rejects(writeToOpfs('/copy.db', bytes(1, 2, 3, 4)), expected, step);
+    await assert.rejects(writeToOpfs('copy.db', bytes(1, 2, 3, 4)), expected, step);
     assert.ok(opfs.log.includes('close'), step + ': ' + opfs.log.join(', '));
     // The incomplete file is removed once its handle is closed
-    assert.ok(opfs.log.indexOf('removeEntry') > opfs.log.indexOf('close'), step + ': ' + opfs.log.join(', '));
+    assert.ok(opfs.log.lastIndexOf('removeEntry') > opfs.log.indexOf('close'), step + ': ' + opfs.log.join(', '));
     assert.equal(fileOf('copy.db'), undefined, step);
   }
 });
 
-test('H-11.2: after a failed copy the file is not left locked, and a new copy works', async () => {
+test('after a failed copy the file is not left locked, and a new copy works', async () => {
   reset();
   await writeToOpfs('old.db', bytes(9, 9, 9, 9, 9, 9));
   opfs.fail.add('write');
@@ -41,7 +41,7 @@ test('H-11.2: after a failed copy the file is not left locked, and a new copy wo
   assert.equal(fileOf('old.db').locked, false);
 });
 
-test('H-11.2: if the file cannot be removed, the error of the copy is the one reported', async () => {
+test('if the file cannot be removed, the error of the copy is the one reported', async () => {
   reset();
   opfs.fail.add('flush');
   opfs.fail.add('removeEntry');
@@ -51,7 +51,7 @@ test('H-11.2: if the file cannot be removed, the error of the copy is the one re
   assert.deepEqual(opfs.log.slice(-2), ['close', 'removeEntry']);
 });
 
-test('H-11.2: .open() reports a failed copy to OPFS, and does not leave a truncated database', async () => {
+test('.open() reports a failed copy to OPFS, and does not leave a truncated database', async () => {
   // OPFS databases of the mock: they read the file that writeToOpfs() wrote
   const sqlite3 = sqlite();
   const original = sqlite3.oo1.OpfsDb;
@@ -102,8 +102,8 @@ test('H-11.2: .open() reports a failed copy to OPFS, and does not leave a trunca
 
 test('Control: a complete copy writes, truncates, flushes and closes, and keeps the file', async () => {
   reset();
-  await writeToOpfs('/complete.db', bytes(5, 6, 7));
-  assert.deepEqual(opfs.log, ['getDirectory', 'getFileHandle', 'createSyncAccessHandle', 'write', 'truncate', 'flush', 'close']);
+  await writeToOpfs('complete.db', bytes(5, 6, 7));
+  assert.deepEqual(opfs.log, ['getDirectory', 'getFileHandle', 'createSyncAccessHandle', 'getSize', 'read', 'removeEntry', 'write', 'truncate', 'flush', 'close']);
   assert.deepEqual([...fileOf('complete.db').data], [5, 6, 7]);
   // A shorter copy over a longer file leaves no bytes of the previous one
   await writeToOpfs('complete.db', bytes(8));
@@ -113,6 +113,7 @@ test('Control: a complete copy writes, truncates, flushes and closes, and keeps 
 test('Control: a file that is already open is reported and left untouched', async () => {
   reset();
   await writeToOpfs('busy.db', bytes(1, 2));
+  reset();
   fileOf('busy.db').locked = true;
   try {
     await assert.rejects(writeToOpfs('busy.db', bytes(3, 4)), { message: '"busy.db" already open.' });
@@ -124,7 +125,7 @@ test('Control: a file that is already open is reported and left untouched', asyn
   }
 });
 
-test('SQL-4, R-SQL-8: a database locked in OPFS is an error, and what was already sent does not wait for it again', async () => {
+test('a database locked in OPFS is an error, and what was already sent does not wait for it again', async () => {
   const sqlite3 = sqlite();
   const original = sqlite3.oo1.OpfsDb;
   let locked = true, attempts = 0;

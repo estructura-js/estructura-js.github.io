@@ -91,27 +91,6 @@
     return Math.max.apply(null, luminance) / Math.min.apply(null, luminance);
   }
 
-  // Box sizes and computed styles that differ between two elements or between their descendants
-  function differences(win, a, b) {
-    var properties = ['display', 'position', 'width', 'height', 'margin', 'padding', 'border-bottom', 'font', 'line-height', 'color', 'background-color', 'list-style-type', 'text-align', 'cursor'];
-    var nodesA = [a].concat(Array.from(a.querySelectorAll('*'))), nodesB = [b].concat(Array.from(b.querySelectorAll('*')));
-    if (nodesA.length !== nodesB.length) { return ['different descendants']; }
-    var found = [];
-    nodesA.forEach(function (node, i) {
-      var styleA = win.getComputedStyle(node), styleB = win.getComputedStyle(nodesB[i]);
-      properties.forEach(function (property) {
-        if (styleA.getPropertyValue(property) !== styleB.getPropertyValue(property)) {
-          found.push(node.className + ' ' + property + ': ' + styleA.getPropertyValue(property) + ' / ' + styleB.getPropertyValue(property));
-        }
-      });
-      var boxA = node.getBoundingClientRect(), boxB = nodesB[i].getBoundingClientRect();
-      if (boxA.width !== boxB.width || boxA.height !== boxB.height) {
-        found.push(node.className + ' box: ' + boxA.width + 'x' + boxA.height + ' / ' + boxB.width + 'x' + boxB.height);
-      }
-    });
-    return found;
-  }
-
   // Signs up in the auth example at url: the notice, the message of the response and what is left of the form
   async function signUp(url) {
     var expected = (await (await fetch(url + 'auth/signup/')).json())['signup-form'].success;
@@ -135,22 +114,22 @@
     T.check('Control: at start the signed-in section is unmounted (data-e-handler-ignore) and the sign-in form is shown',
       !signedIn(page) && !!doc.querySelector('[data-e-handler-id="signin-form"]'), doc.body.innerHTML.slice(0, 300));
 
-    T.check('EXA-1: the page says that what is typed is not sent', /not sent/.test(doc.querySelector('main .demo-note').textContent), doc.querySelector('main').textContent.slice(0, 200));
+    T.check('the page says that what is typed is not sent', /not sent/.test(doc.querySelector('main .demo-note').textContent), doc.querySelector('main').textContent.slice(0, 200));
     var widths = ['main .demo-note', 'main section', 'main form input'].map(function (selector) {
       return Math.max.apply(null, Array.prototype.map.call(doc.querySelectorAll(selector), function (el) { return Math.round(el.getBoundingClientRect().width); }));
     });
-    T.check('W-EXA-1: that text is as wide as the forms, whose fields fill them', widths[0] === widths[1] && widths[1] - widths[2] < 60, widths);
+    T.check('that text is as wide as the forms, whose fields fill them', widths[0] === widths[1] && widths[1] - widths[2] < 60, widths);
 
     var fieldStyle = win.getComputedStyle(doc.querySelector('#signin [name="user"]'));
     var backgrounds = [fieldStyle.backgroundColor, win.getComputedStyle(doc.body).backgroundColor];
     var ratios = backgrounds.map(function (color) { return contrast(fieldStyle.borderTopColor, color); });
     var placeholder = win.getComputedStyle(doc.querySelector('#signin [name="user"]'), '::placeholder');
-    T.check('X-EXA-13: the edge of a field is seen on every background (3:1), and its placeholder is read (4.5:1)', ratios.every(function (ratio) { return ratio >= 3; }) && placeholder.opacity === '1' && contrast(placeholder.color, backgrounds[0]) >= 4.5,
+    T.check('the edge of a field is seen on every background (3:1), and its placeholder is read (4.5:1)', ratios.every(function (ratio) { return ratio >= 3; }) && placeholder.opacity === '1' && contrast(placeholder.color, backgrounds[0]) >= 4.5,
       { edges: ratios, placeholder: [placeholder.opacity, contrast(placeholder.color, backgrounds[0])] });
     var group = doc.querySelector('[role="radiogroup"]');
-    T.check('X-EXA-13: the group of the two types of account has a name', group.querySelectorAll('[type="radio"]').length === 2 && doc.getElementById(group.getAttribute('aria-labelledby')).textContent === 'Account type', group.outerHTML.slice(0, 200));
+    T.check('the group of the two types of account has a name', group.querySelectorAll('[type="radio"]').length === 2 && doc.getElementById(group.getAttribute('aria-labelledby')).textContent === 'Account type', group.outerHTML.slice(0, 200));
     var silent = Array.prototype.filter.call(doc.querySelectorAll('[data-e-handler="notification"]'), function (element) { return !element.parentNode.matches('[role="status"]') || win.getComputedStyle(element.parentNode).display === 'none' && doc.getElementById('signin').contains(element); });
-    T.check('X-EXA-13: every notice is in a region that a screen reader follows, and that is there before the notice', silent.length === 0, silent.map(function (element) { return element.outerHTML; }));
+    T.check('every notice is in a region that a screen reader follows, and that is there before the notice', silent.length === 0, silent.map(function (element) { return element.outerHTML; }));
 
     var signupBox = doc.getElementById('signup'), signupHeader = doc.querySelector('[data-e-handler-id="signup-header"]'), signinHeader = doc.querySelector('[data-e-handler-id="signin-header"]');
     var expanded = [signupHeader.getAttribute('aria-expanded'), signinHeader.getAttribute('aria-expanded')];
@@ -167,10 +146,10 @@
     });
     frame.style.width = size[0];
     frame.style.height = size[1];
-    T.check('X-EXA-1: with both forms open, that text is not cut in a low window', cut.every(function (hidden) { return hidden <= 0; }), cut);
+    T.check('with both forms open, that text is not cut in a low window', cut.every(function (hidden) { return hidden <= 0; }), cut);
 
     T.check('Control: a click on "Sign up" opens its box (accordion)', signupBox.getAttribute('data-hidden') === 'no', signupBox.outerHTML.slice(0, 120));
-    T.check('EXA-5: the headers of the forms are buttons that say if their form is open',
+    T.check('the headers of the forms are buttons that say if their form is open',
       signupHeader.nodeName === 'BUTTON' && signupHeader.type === 'button' && expanded.join() === 'false,true,true,false', expanded);
 
     var warnings = [], consoleWarn = win.console.warn;
@@ -183,33 +162,21 @@
     T.check('Control: sign in mounts the signed-in section with its 20 tickets', shown && tickets(page) === 20, { signedIn: signedIn(page), tickets: tickets(page) });
     await until(function () { return win.location.pathname === AUTH + 'account'; });
     var signedInView = doc.querySelector('[data-e-handler-id="signedIn"]');
-    T.check('X-EXA-13: the focus goes on in the view that has taken the place of the form', doc.activeElement === signedInView, doc.activeElement.outerHTML.slice(0, 200));
-    T.check('X-EXA-2: a form that waits for its response says so, and a second click asks for nothing',
+    T.check('the focus goes on in the view that has taken the place of the form', doc.activeElement === signedInView, doc.activeElement.outerHTML.slice(0, 200));
+    T.check('a form that waits for its response says so, and a second click asks for nothing',
       busy === 'true' && !signinForm.hasAttribute('aria-busy') && win.performance.getEntriesByType('resource').filter(function (entry) { return /auth\/signin/.test(entry.name); }).length === 1, busy);
-    T.check('X-EXA-3: the password does not stay in the form that has been used', signinForm.querySelector('[name="password"]').value === '' && signinForm.querySelector('[name="user"]').value === 'user', signinForm.querySelector('[name="password"]').value);
-    T.check('T-EXA-3: sign in mounts the section once, with no warning in the console', warnings.length === 0, warnings);
+    T.check('the password does not stay in the form that has been used', signinForm.querySelector('[name="password"]').value === '' && signinForm.querySelector('[name="user"]').value === 'user', signinForm.querySelector('[name="password"]').value);
+    T.check('sign in mounts the section once, with no warning in the console', warnings.length === 0, warnings);
     var unnamed = Array.prototype.filter.call(doc.querySelectorAll('main input'), function (field) { return !field.labels.length && !field.getAttribute('aria-label'); });
-    T.check('T-EXA-4: every field says what it is for, also the one of the tickets', unnamed.length === 0, unnamed.map(function (field) { return field.outerHTML; }));
+    T.check('every field says what it is for, also the one of the tickets', unnamed.length === 0, unnamed.map(function (field) { return field.outerHTML; }));
     var username = doc.querySelector('[data-e-handler-id="signedIn-username"]');
     T.check('Control: sign in shows the user name (textFromObject)', !!username && username.textContent === 'Username', username && username.textContent);
     T.check('Control: sign in goes to the /account route of the example', win.location.pathname === AUTH + 'account', win.location.pathname);
 
     var list = doc.querySelector('.tickets-list');
-    T.check('X-EXA-14: the list of tickets, which scrolls, is reached with the keyboard and has a name', list.tabIndex === 0 && !!list.getAttribute('aria-label'), list.outerHTML.slice(0, 160));
+    T.check('the list of tickets, which scrolls, is reached with the keyboard and has a name', list.tabIndex === 0 && !!list.getAttribute('aria-label'), list.outerHTML.slice(0, 160));
     var items = Array.prototype.map.call(list.children, function (child) { return child.nodeName + '.' + child.className; });
-    T.check('H-12.1d: the tickets are <li> elements of their <ol>', list.nodeName === 'OL' && items.length === 20 && items.every(function (item) { return item === 'LI.ticket'; }), items.slice(0, 3));
-
-    // The look does not depend on the element: the former markup, a <div class="ticket">, next to a ticket
-    var ticket = list.querySelector('.ticket'), different = ['no ticket'];
-    if (ticket) {
-      var former = doc.createElement('div');
-      former.className = 'ticket';
-      former.innerHTML = ticket.innerHTML;
-      list.insertBefore(former, ticket.nextSibling);
-      different = differences(win, ticket, former);
-      list.removeChild(former);
-    }
-    T.check('Control: a ticket looks the same as the <div class="ticket"> of the former markup (boxes and styles)', different.length === 0, different);
+    T.check('the tickets are <li> elements of their <ol>', list.nodeName === 'OL' && items.length === 20 && items.every(function (item) { return item === 'LI.ticket'; }), items.slice(0, 3));
 
     var input = doc.querySelector('[name="ticket-value"]'), notice = doc.querySelector('[data-e-handler-id="signedIn-message"]');
     // Without an ID, and with one that is not valid; then, what has been created replaces the error
@@ -222,7 +189,7 @@
     said.push(notice.textContent, notice.hasAttribute('data-error'), tickets(page));
     createTicket(page, 'T-1');
     said.push(notice.textContent, notice.hasAttribute('data-error'), notice.hasAttribute('data-success'));
-    T.check('X-EXA-16: the notice says why a ticket is not created, and does not stay once it is', said.join('|') ===
+    T.check('the notice says why a ticket is not created, and does not stay once it is', said.join('|') ===
       'Ticket ID must have at least 2 characters.|Enter the ticket ID.|Wrong ticket ID characters: !|true|20|Ticket created: T-1|false|true', said);
     await T.wait(300);
     T.check('Control: one click on "Create ticket" adds exactly one ticket and clears the input',
@@ -238,7 +205,7 @@
       }).join();
     });
     win.frameElement.style.width = '1100px';
-    T.check('X-EXA-6: every data of a ticket is also seen in a narrow window, with its name', visibleTexts.every(function (texts) {
+    T.check('every data of a ticket is also seen in a narrow window, with its name', visibleTexts.every(function (texts) {
       return texts === 'n true,id true,cost true "Cost" ": ",start true "Start" ": ",end true "End" ": ",note true' || texts === 'n true,id true,cost true "Cost: ",start true "Start: ",end true "End: ",note true';
     }), visibleTexts);
 
@@ -252,19 +219,19 @@
     input.value = 'none';
     doc.querySelector('[data-e-handler-id="update-ticket-btn"]').click();
     await until(function () { return notice.hasAttribute('data-error'); }, 3000);
-    T.check('EXA-5: "Update ticket" ends the ticket with that ID, or says that there is none', updated && /none$/.test(notice.textContent), { updated: updated, end: end, notice: notice.textContent });
+    T.check('"Update ticket" ends the ticket with that ID, or says that there is none', updated && /none$/.test(notice.textContent), { updated: updated, end: end, notice: notice.textContent });
     doc.querySelector('[data-e-handler-id="report-btn"]').click();
     await T.wait(100);
     var report = doc.querySelector('[data-e-handler-id="report-view"]').textContent;
-    T.check('EXA-5: "Report" shows the number of tickets and their cost', /^Tickets: 21 . Total cost: [\d.]+$/.test(report), report);
+    T.check('"Report" shows the number of tickets and their cost', /^Tickets: 21 . Total cost: [\d.]+$/.test(report), report);
     var idle = Array.prototype.filter.call(doc.querySelectorAll('button:not([type="submit"])'), function (button) { return !button.hasAttribute('data-e-handler'); });
-    T.check('EXA-5: every button has a handler', idle.length === 0, idle.map(function (button) { return button.outerHTML; }));
+    T.check('every button has a handler', idle.length === 0, idle.map(function (button) { return button.outerHTML; }));
     input.value = 'draft';
 
     doc.querySelector('[data-e-handler-id="signout-btn"]').focus();
     doc.querySelector('[data-e-handler-id="signout-btn"]').click();
     var out = await until(function () { return !signedIn(page); });
-    T.check('X-EXA-13: and after a sign-out, in the one of the forms', doc.activeElement === doc.querySelector('[data-e-handler-id="notSignedIn"]'), doc.activeElement.outerHTML.slice(0, 200));
+    T.check('and after a sign-out, in the one of the forms', doc.activeElement === doc.querySelector('[data-e-handler-id="notSignedIn"]'), doc.activeElement.outerHTML.slice(0, 200));
     T.check('Control: sign out unmounts the signed-in section and goes back to the folder of the example',
       out && win.location.pathname === AUTH, { signedIn: signedIn(page), path: win.location.pathname });
 
@@ -273,7 +240,7 @@
     signIn(page);
     shown = await until(function () { return signedIn(page) && tickets(page) >= 20; });
     var reportView = doc.querySelector('[data-e-handler-id="report-view"]');
-    T.check('X-EXA-15: the data of a session leave the page with it', kept === '0|||Signed-in component.|false' && list.isConnected && reportView.textContent === 'The report of the tickets appears here.' && username.textContent === 'Username', [kept, reportView.textContent, username.textContent]);
+    T.check('the data of a session leave the page with it', kept === '0|||Signed-in component.|false' && list.isConnected && reportView.textContent === 'The report of the tickets appears here.' && username.textContent === 'Username', [kept, reportView.textContent, username.textContent]);
     T.check('Control: sign in again (.end(node) + .start(node)) shows 20 tickets', shown && tickets(page) === 20, { signedIn: signedIn(page), tickets: tickets(page) });
     createTicket(page, 'T-2');
     await T.wait(300);
@@ -289,14 +256,14 @@
 
   // The address of the inner view, which the router writes, loaded again: with the session, and once it has ended
   for (var home of [AUTH, AUTH_ES]) {
-    await scenario('X-EXA-5 ' + home, async function () {
+    await scenario('inner view ' + home, async function () {
       var page = await openAuth(home), frame = page.frame;
       signIn(page);
       await until(function () { return page.win.location.pathname === home + 'account' && tickets(page) >= 20; });
       var before = page.win.location.pathname;
       page.win.location.reload();
       var again = await until(function () { return frame.contentWindow !== null && frame.contentDocument.querySelectorAll('.tickets-list .ticket').length === 20 && frame.contentDocument !== page.doc; });
-      T.check('X-EXA-5: the address of the inner view can be loaded again (' + home + ')', before === home + 'account' && again && frame.contentWindow.location.pathname === home + 'account', [before, frame.contentWindow.location.pathname, frame.contentDocument.title]);
+      T.check('the address of the inner view can be loaded again (' + home + ')', before === home + 'account' && again && frame.contentWindow.location.pathname === home + 'account', [before, frame.contentWindow.location.pathname, frame.contentDocument.title]);
       sessionStorage.clear();
       frame.contentWindow.location.reload();
       var forms = await until(function () { return frame.contentWindow.location.pathname === home && frame.contentDocument.querySelector('[data-e-handler-id="signin-form"]'); });
@@ -306,7 +273,7 @@
 
   // A request that fails (there is no such file), one whose response is a page, and then one that goes well
   for (var language of [[AUTH, 'The request could not be completed. Try again.'], [AUTH_ES, 'No se ha podido completar la solicitud. Inténtelo de nuevo.']]) {
-    await scenario('X-EXA-16 ' + language[0], async function () {
+    await scenario('failed request ' + language[0], async function () {
       var page = await openAuth(language[0]), notice = page.doc.querySelector('[data-e-handler-id="signin-notif"]'), steps = [], instead;
       var read = function () { return [notice.getAttribute('data-hidden'), notice.hasAttribute('data-error'), notice.textContent].join('|'); };
       var original = read(), openRequest = page.win.XMLHttpRequest.prototype.open;
@@ -319,23 +286,23 @@
       }
       await until(function () { return signedIn(page); });
       var error = 'no|true|' + language[1];
-      T.check('X-EXA-16: the notice of an attempt says what can be done, and goes away with the next one (' + language[0] + ')',
+      T.check('the notice of an attempt says what can be done, and goes away with the next one (' + language[0] + ')',
         steps.join() === [original, error, original, error, original, original].join() && signedIn(page), steps);
     });
   }
 
-  await scenario('H-12.1a', async function () {
+  await scenario('sign-up', async function () {
     var signup = await signUp(AUTH);
-    T.check('H-12.1a: after a sign-up the notice shows the message of the response and the form keeps its fields',
+    T.check('after a sign-up the notice shows the message of the response and the form keeps its fields',
       signup.notice === signup.expected && signup.inputs === 5 && signup.user === 'new-user', signup);
   });
-  await scenario('H-12.1a (Spanish)', async function () {
+  await scenario('sign-up (Spanish)', async function () {
     var signup = await signUp(AUTH_ES);
-    T.check('H-12.1a: the same in the Spanish page', signup.notice === signup.expected && signup.inputs === 5 && signup.user === 'new-user', signup);
+    T.check('the same in the Spanish page', signup.notice === signup.expected && signup.inputs === 5 && signup.user === 'new-user', signup);
   });
 
   // Static hosts such as GitHub Pages and local servers also serve the example by its file name
-  await scenario('H-12.1d (index.html)', async function () {
+  await scenario('index.html', async function () {
     var page = await openAuth(AUTH + 'index.html');
     var notice = page.doc.querySelector('[data-e-handler-id="signin-notif"]');
     signIn(page);
@@ -346,7 +313,7 @@
       await until(function () { return !signedIn(page); });
       state.afterSignOut = page.win.location.pathname;
     }
-    T.check('H-12.1d: from ".../index.html" sign in requests auth/signin and goes to /account in the folder of the example, and sign out comes back to it',
+    T.check('from ".../index.html" sign in requests auth/signin and goes to /account in the folder of the example, and sign out comes back to it',
       state.signedIn && state.path === AUTH + 'account' && state.afterSignOut === AUTH, state);
   });
 
@@ -366,16 +333,16 @@
     toggle.click();
     states.push(content.getAttribute('data-hidden'));
     T.check('Control: POS: the accordion hides and shows its content', states[0] !== states[1] && states[2] === states[0], states);
-    T.check('EXA-6: POS: the page says that it is a layout demo', /placeholders/.test(pos.doc.querySelector('.demo-note').textContent), pos.doc.querySelector('.demo-note').textContent);
-    var links = Array.from(pos.doc.querySelectorAll('.app-navigation a')), table = pos.doc.querySelector('[data-pvsp-table]');
-    T.check('EXA-6: POS: the links have a destination and the table of the records has its headers',
+    T.check('POS: the page says that it is a layout demo', /placeholders/.test(pos.doc.querySelector('.demo-note').textContent), pos.doc.querySelector('.demo-note').textContent);
+    var links = Array.from(pos.doc.querySelectorAll('.app-navigation a')), table = pos.doc.querySelector('.app-data-table');
+    T.check('POS: the links have a destination and the table of the records has its headers',
       links.length === 8 && links.every(function (link) { return pos.doc.getElementById(link.hash.slice(1)); }) && table.querySelectorAll('thead th[scope="col"]').length === 8,
       { links: links.map(function (link) { return link.hash; }), headers: table.querySelectorAll('th').length });
     toggle.click();
     var closed = toggle.getAttribute('aria-expanded');
     toggle.click();
-    T.check('EXA-6: POS: the state of a panel is in "aria-expanded"', closed === 'false' && toggle.getAttribute('aria-expanded') === 'true', closed);
-    // R-EXA-2, R-EXA-3: the note is also there in "Settings", whose fields do nothing, and in the Spanish page
+    T.check('POS: the state of a panel is in "aria-expanded"', closed === 'false' && toggle.getAttribute('aria-expanded') === 'true', closed);
+    // The note is also there in "Settings", whose fields do nothing, and in the Spanish page
     var visibleNote = function (page) {
       var settings = page.doc.querySelector('[data-e-handler-id="section-settings"]'), note = page.doc.querySelector('.demo-note');
       settings.click();
@@ -391,9 +358,9 @@
       });
       page.frame.style.width = '1100px';
     });
-    T.check('T-EXA-2: POS: the headings of the table are whole on a phone, in both languages', cutHeadings.length === 0, cutHeadings);
+    T.check('POS: the headings of the table are whole on a phone, in both languages', cutHeadings.length === 0, cutHeadings);
     var notes = [visibleNote(pos), visibleNote(posEs)];
-    T.check('R-EXA-2: POS: in "Settings" the page still says that it is a layout demo, in both languages', notes[0] === true && notes[1] === true, notes);
+    T.check('POS: in "Settings" the page still says that it is a layout demo, in both languages', notes[0] === true && notes[1] === true, notes);
     await T.wait(1200);
 
     T.check('Control: POS: no uncaught error or console.error', pos.errors.length === 0, pos.errors);

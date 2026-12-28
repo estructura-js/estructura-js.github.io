@@ -9,7 +9,7 @@ const { setup } = require('./_fake-dom.js');
 const click = (dom, node) => dom.dispatch(node, 'click', { bubbles: true });
 const idOf = (ctx) => ctx.liveElement.getAttribute('data-e-handler-id');
 
-test('H-07.3a: an event walks the DOM once, whatever the number of elements and scopes', () => {
+test('an event walks the DOM once, whatever the number of elements and scopes', () => {
   const dom = setup();
   let runs = 0;
   const handlers = { a() { runs++; } };
@@ -42,7 +42,7 @@ test('H-07.3a: an event walks the DOM once, whatever the number of elements and 
   assert.equal(dom.html.listenerCount(), 1, 'one native listener for click');
 });
 
-test('H-07.3b: event names are normalized as Events does ("CLICK", "onclick", "Click.ns", "FOCUS")', () => {
+test('event names are normalized as Events does ("CLICK", "onclick", "Click.ns", "FOCUS")', () => {
   for (const name of ['CLICK', 'onclick', 'Click.ns', 'ONCLICK']) {
     const dom = setup();
     let runs = 0;
@@ -62,7 +62,7 @@ test('H-07.3b: event names are normalized as Events does ("CLICK", "onclick", "C
   assert.equal(dom.html.listenerCount(), 0);
 });
 
-test('H-06.4b: a delegated event with a native name in uppercase letters runs its handler', () => {
+test('a delegated event with a native name in uppercase letters runs its handler', () => {
   for (const name of ['webkitTransitionEnd', 'WEBKITTRANSITIONEND', 'MSPointerDown']) {
     const dom = setup();
     let runs = 0;
@@ -76,7 +76,7 @@ test('H-06.4b: a delegated event with a native name in uppercase letters runs it
   }
 });
 
-test('H-07.3c: pointerenter and pointerleave are registered on the element, like mouseenter', () => {
+test('pointerenter and pointerleave are registered on the element, like mouseenter', () => {
   const dom = setup();
   const seen = [];
   const parent = dom.el('div', { 'data-e-handler': 'a', 'data-e-handler-id': 'x', 'data-e-handler-event': 'pointerenter pointerleave' });
@@ -238,7 +238,7 @@ test('Control: "click", a second .start() on the same scope and mouseenter', () 
   assert.equal(enters, 1);
 });
 
-test('U-HND-2: the elements that get an event are decided when it arrives, before any handler runs', () => {
+test('the elements that get an event are decided when it arrives, before any handler runs', () => {
   // What the handler of a button inside a dialog, with data-e-handler-propagation, does with the elements around it
   const cases = {
     'ends the dialog': [({ end }) => { end(); }, ['close'], ['close', 'page 1']],
@@ -275,7 +275,7 @@ test('U-HND-2: the elements that get an event are decided when it arrives, befor
   }
 });
 
-test('V-HND-2: an element that a previous handler of the event has ended runs none of its handlers, unless another has its place', () => {
+test('an element that a previous handler of the event has ended runs none of its handlers, unless another has its place', () => {
   for (const middleware of [false, true]) {
     for (const is_replaced of [false, true]) {
       const dom = setup();
@@ -310,7 +310,7 @@ test('V-HND-2: an element that a previous handler of the event has ended runs no
   }
 });
 
-test('U-HND-2: an element started by a handler gets the next event, not the one that started it', () => {
+test('an element started by a handler gets the next event, not the one that started it', () => {
   const dom = setup();
   const ran = [];
   const handlers = { open() { ran.push('open'); dom._handlers(handlers).start(menu); }, close() { ran.push('close'); } };
@@ -324,7 +324,7 @@ test('U-HND-2: an element started by a handler gets the next event, not the one 
   assert.deepEqual(ran, ['open', 'open', 'close']);
 });
 
-test('U-HND-4: an element whose events are paused does not stop the ones of the elements around it', () => {
+test('an element whose events are paused does not stop the ones of the elements around it', () => {
   const dom = setup();
   const ran = [];
   const handlers = { a() { ran.push(idOf(this)); } };
@@ -340,7 +340,7 @@ test('U-HND-4: an element whose events are paused does not stop the ones of the 
   assert.deepEqual(ran, ['inner']);
 });
 
-test('U-HND-4: .start() leaves paused what the page paused with Events, and what it starts responds', () => {
+test('.start() leaves paused what the page paused with Events, and what it starts responds', () => {
   const dom = setup();
   let ran = [];
   const handlers = { a() { ran.push(idOf(this)); }, b() { ran.push(idOf(this)); } };

@@ -47,7 +47,7 @@ globalThis.window = new LegacyTarget();
 const { load } = require('./_load.js');
 const { events: _events } = load('events');
 
-test('H-06.1: without capture the listener is registered for the bubbling phase', () => {
+test('without capture the listener is registered for the bubbling phase', () => {
   const parent = new LegacyTarget();
   const child = new LegacyTarget(parent);
   const order = [];
@@ -58,7 +58,7 @@ test('H-06.1: without capture the listener is registered for the bubbling phase'
   assert.deepEqual(order, ['capture', 'bubble']);
 });
 
-test('H-06.1: .off() removes the native listener', () => {
+test('.off() removes the native listener', () => {
   const target = new LegacyTarget();
   _events(target).on('click', () => {});
   _events(target).on('keyup', () => {}, { passive: true });
@@ -66,7 +66,7 @@ test('H-06.1: .off() removes the native listener', () => {
   assert.equal(target.listeners.length, 0);
 });
 
-test('H-06.1: .off() and .on() again do not run the callbacks twice', () => {
+test('.off() and .on() again do not run the callbacks twice', () => {
   const target = new LegacyTarget();
   let runs = 0;
   _events(target).on('click', () => { runs++; });
@@ -77,7 +77,7 @@ test('H-06.1: .off() and .on() again do not run the callbacks twice', () => {
   assert.equal(target.listeners.length, 1);
 });
 
-test('H-06.1: a "once" registration made twice leaves no listener', () => {
+test('a "once" registration made twice leaves no listener', () => {
   const target = new LegacyTarget();
   let runs = 0;
   _events(target).on('click', () => { runs++; }, { once: true });
@@ -89,7 +89,7 @@ test('H-06.1: a "once" registration made twice leaves no listener', () => {
   assert.equal(target.listeners.length, 0);
 });
 
-test('H-06.1: aborting a signal removes the native listener, which never got the signal', () => {
+test('aborting a signal removes the native listener, which never got the signal', () => {
   const target = new LegacyTarget();
   const controller = new AbortController();
   let runs = 0;

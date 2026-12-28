@@ -1,4 +1,4 @@
-/* shared/docs.js — JS shared exclusively by the documentation (abstract, reusable, extensible). */
+/* shared/docs.js — the scripts of every page of the documentation */
 (function (global) {
   'use strict';
 
@@ -8,7 +8,7 @@
     return Array.prototype.slice.call((root || document).querySelectorAll(selector));
   }
 
-  /* Abstract: element with its class, its attributes, and its text */
+  /* An element with its class, its attributes, and its text */
   function make(tag, className, attributes, text) {
     var el = document.createElement(tag);
     if (className) el.className = className;
@@ -19,15 +19,15 @@
     return el;
   }
 
-  /* Abstract: link to a part of the page. It must not be intercepted by routing extensions */
+  /* A link to a part of the page, which Routing leaves alone */
   function anchor(className, id, text) {
     return make('a', className, { href: '#' + id, 'data-e-routing-excluded': '' }, text);
   }
 
-  /* Folder of the site, from the address of this file: it does not depend on the page that loads it */
+  /* Folder of the site, from the address of this file */
   var ROOT = document.currentScript ? document.currentScript.src.replace(/shared\/docs\.js.*$/, '') : '/';
 
-  /* Abstract: interface strings by page language (<html lang>); unknown languages fall back to English */
+  /* Texts by page language (<html lang>) */
   Docs.i18n = {
     en: {
       copy: 'Copy', copied: 'Copied', copyFailed: 'Not copied: the code is selected', backToTop: 'Back to top', sectionLink: 'Link to this section',
@@ -48,9 +48,7 @@
     return Docs.i18n[Docs.lang()][key];
   };
 
-  /* Abstract: copy snippet (preserves API: pre > code + button.copy; button text from Docs.i18n). Only the button
-     copies. If the browser does not allow it, the button says so and the text is left selected, ready to be copied
-     by hand (the message names no key: it is not the same one in every system, and a touch screen has none). */
+  /* The copy button of the code. If the browser does not allow it, the button says so and the text is left selected */
   Docs.Copy = {
     SELECTOR: 'pre, .site-install',
     DURATION: 1600,
@@ -68,7 +66,7 @@
         });
       });
     },
-    /* Copies the text and calls fn with true, or with false if it could not */
+    /* Calls fn with true, or with false if it could not */
     write: function (text, fn) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(function () { fn(true); }, function () { fn(Docs.Copy.command(text)); });
@@ -87,7 +85,7 @@
       document.body.appendChild(ta);
       try { ta.select(); copied = document.execCommand('copy'); } catch (e) {}
       document.body.removeChild(ta);
-      /* Selecting the textarea took the focus from the button: without this, the next Tab starts from the top */
+      /* Without this, the next Tab starts from the top of the page */
       if (focused && typeof focused.focus === 'function') {
         try { focused.focus({ preventScroll: true }); } catch (e) {}
       }
@@ -112,8 +110,7 @@
     }
   };
 
-  /* Abstract: lists of alternatives (ul.docs-options: each option is a <p> with its name and what it contains) turned
-     into accessible tabs. Without JS, every option is shown. */
+  /* Turns a list of alternatives (ul.docs-options: each one is a <p> with its name and what it contains) into tabs */
   Docs.Tabs = {
     SELECTOR: 'ul.docs-options',
     count: 0,
@@ -128,7 +125,7 @@
       var tabs = domAll(':scope > li', ul).map(function (li, i) {
         var name = li.firstElementChild;
         var tab = make('button', 'docs-tab', { type: 'button', role: 'tab', id: prefix + i, 'aria-controls': prefix + i + '_panel' }, name.textContent);
-        /* The name is also in the panel for paper, where the tabs are not printed (docs.base.css) */
+        /* data-name: for paper, where the tabs are not printed (docs.base.css) */
         var panel = make('div', 'docs-tabpanel', { role: 'tabpanel', id: prefix + i + '_panel', 'aria-labelledby': prefix + i, 'data-name': name.textContent });
         li.removeChild(name);
         while (li.firstChild) panel.appendChild(li.firstChild);
@@ -146,7 +143,6 @@
         });
         if (focus) tabs[index].tab.focus();
       }
-      /* Keyboard: arrow keys, Home and End move through the tabs (ARIA automatic-activation pattern) */
       list.addEventListener('keydown', function (ev) {
         var current = tabs.map(function (t) { return t.tab; }).indexOf(document.activeElement);
         if (current === -1) return;
@@ -160,7 +156,7 @@
     }
   };
 
-  /* Abstract: "back to top" button of long pages (a single listener, batched per frame) */
+  /* "Back to top" button of the long pages */
   Docs.Scroll = {
     init: function () {
       var top = anchor('docs-top', '', '');
@@ -168,7 +164,6 @@
       top.title = Docs.t('backToTop');
       top.addEventListener('click', function (ev) {
         ev.preventDefault();
-        /* Smooth or instant: decided by the CSS scroll-behavior of <html> (instant with reduced motion) */
         window.scrollTo({ top: 0 });
         var brand = document.querySelector('.site-brand');
         if (brand) brand.focus({ preventScroll: true });
@@ -190,11 +185,10 @@
     }
   };
 
-  /* Abstract: deferred highlighting. The colors are those of the site (docs.components.css) */
+  /* The colors of the code (docs.components.css) */
   Docs.Highlight = {
     JS: 'https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js',
-    /* Subresource Integrity of that exact file: update the hash when the version changes
-       (curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A) */
+    /* It changes with the version: curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A */
     JS_SRI: 'sha384-RH2xi4eIQ/gjtbs9fUXM68sLSi99C7ZWBRX1vDrVv6GQXRibxXLbwO2NGZB74MbU',
     init: function () {
       var script = make('script', '', { src: this.JS, integrity: this.JS_SRI, crossorigin: 'anonymous' });
@@ -203,7 +197,7 @@
     }
   };
 
-  /* Abstract: top bar for each code block: its language (class "language-*" of the <code>) and its copy button */
+  /* The bar of each code block: its language (class "language-*" of the <code>) and its copy button */
   Docs.CodeBars = {
     NAMES: { javascript: 'JavaScript', typescript: 'TypeScript', html: 'HTML', css: 'CSS', json: 'JSON', bash: 'Terminal' },
     init: function (root) {
@@ -219,8 +213,7 @@
     }
   };
 
-  /* Abstract: what is wider than its room and scrolls sideways also does it with the keyboard: it takes the focus
-     while something of it is out of sight (not every browser does it on its own) */
+  /* What scrolls sideways takes the focus, to do it with the keyboard: not every browser gives it */
   Docs.Scrollers = {
     init: function (root) {
       if (!global.ResizeObserver) return;
@@ -235,7 +228,7 @@
     }
   };
 
-  /* Abstract: "#" link next to each heading and each API row with an id (shown on hover or focus) */
+  /* "#" link next to each heading and each API row with an id */
   Docs.Anchors = {
     init: function () {
       domAll('.docs-main :is(h2, h3)[id], .docs-api > li[id] > .docs-term').forEach(function (el) {
@@ -246,7 +239,7 @@
     }
   };
 
-  /* Abstract: "previous / next" links at the end, following the order of the navigation */
+  /* "Previous" and "Next", in the order of the navigation */
   Docs.Pager = {
     init: function () {
       var main = document.querySelector('.docs-main');
@@ -265,8 +258,7 @@
     }
   };
 
-  /* Abstract: makes the relative paths of the links and of the page icon absolute, so they keep working
-     if the page changes its URL through the History API (e.g., the Routing demo) */
+  /* Makes the relative addresses absolute: the Routing demo changes the URL of the page */
   Docs.Links = {
     init: function () {
       domAll('a[href], link[rel~="icon"][href]').forEach(function (el) {
@@ -275,7 +267,7 @@
     }
   };
 
-  /* Abstract: the language switcher keeps the current in-page anchor (both versions share the same ids) */
+  /* The language switcher keeps the section: both languages have the same ids */
   Docs.Lang = {
     init: function () {
       domAll('a.site-lang').forEach(function (a) {
@@ -289,7 +281,7 @@
     }
   };
 
-  /* Abstract: skip link (a11y) */
+  /* "Skip to content" */
   Docs.Skip = {
     init: function () {
       var main = document.querySelector('main');
@@ -299,7 +291,7 @@
     }
   };
 
-  /* Abstract: table of contents generated from the headings with an id (h2, and h3 inside them) */
+  /* The table of contents, from the headings with an id */
   Docs.TOC = {
     init: function () {
       var main = document.querySelector('.docs-main');
@@ -325,7 +317,7 @@
     }
   };
 
-  /* Abstract: on small screens, the navigation and the table of contents open from the buttons of .docs-subbar */
+  /* On small screens, the navigation and the table of contents open from the buttons of .docs-subbar */
   Docs.Panels = {
     init: function () {
       var buttons = domAll('.docs-subbar button');
@@ -343,17 +335,16 @@
           var open = button.getAttribute('aria-expanded') !== 'true';
           close();
           set(button, open);
-          /* When the navigation is always in view, and has no button, its links are between this button and its panel:
-             the focus goes straight to the panel */
+          /* If the navigation is in view, and has no button, its links are between this button and its panel */
           var link = open && buttons.some(function (other) { return !other.getClientRects().length; }) && panelOf(button).querySelector('a');
           if (link) link.focus();
         });
       });
-      /* It closes with a click outside, or on one of its links, and with Escape, which gives the focus back */
+      /* A click outside, or on one of its links */
       document.addEventListener('click', function (ev) {
         if (opened() && (!ev.target.closest('.docs-panel, .docs-subbar') || ev.target.closest('.docs-panel a'))) close();
       });
-      /* Also when the focus goes on to the content, which the panel would cover */
+      /* The focus goes on to the content, which the panel would cover */
       document.addEventListener('focusin', function (ev) {
         if (opened() && !ev.target.closest('.docs-panel, .docs-subbar')) close();
       });
@@ -366,7 +357,7 @@
     }
   };
 
-  /* Abstract: marks in the table of contents the section that is being read (aria-current, and "is-current" in its item) */
+  /* Marks the current section in the table of contents */
   Docs.Nav = {
     init: function () {
       this.links = domAll('.docs-toc a');
@@ -385,8 +376,7 @@
       domAll('.docs-toc li').forEach(function (li) { li.classList.toggle('is-current', li.contains(link)); });
       this.reveal(link);
     },
-    /* Wide desktop: the column scrolls on its own, so the current section is kept in view inside it.
-       Only the column moves, never the page */
+    /* Keeps the current section in view in the column, which has its own scroll */
     reveal: function (a) {
       var box = a.closest('.docs-toc');
       if (box.scrollHeight <= box.clientHeight + 1) return;
@@ -440,8 +430,7 @@
     }
   };
 
-  /* Abstract: the search (docs.search.js) is loaded the first time it is opened, with its button or with Ctrl+K (Command+K).
-     No key opens it on its own: it would get in the way of who dictates or uses single keys */
+  /* The search (docs.search.js) is loaded the first time that it is opened, with its button or with Ctrl+K (Command+K) */
   Docs.SearchButton = {
     init: function () {
       var button = document.querySelector('.site-search');
@@ -462,14 +451,13 @@
       Docs.SearchButton.loading = true;
       var script = make('script', '', { src: ROOT + 'shared/docs.search.js' });
       script.onload = function () { Docs.Search.open(); };
-      /* The next time, it tries again */
       script.onerror = function () {
         Docs.SearchButton.loading = false;
         Docs.SearchButton.fail();
       };
       document.body.appendChild(script);
     },
-    /* The file of the search did not arrive: a dialog like its own says so */
+    /* The file did not arrive: a dialog like its own says so */
     fail: function () {
       var dialog = make('dialog', 'docs-search', { 'aria-label': Docs.t('searchFailed') });
       var field = dialog.appendChild(make('div', 'docs-search-field'));
@@ -482,12 +470,12 @@
     }
   };
 
-  /* For the other files of the documentation (docs.search.js and docs.home.js) */
+  /* For docs.search.js and docs.home.js */
   Docs.ROOT = ROOT;
   Docs.make = make;
   Docs.domAll = domAll;
 
-  /* Each part starts on its own: one that fails (an old browser, a missing element) does not stop the rest */
+  /* One that fails does not stop the rest */
   function start(name, root) {
     try { Docs[name].init(root); }
     catch (e) { if (global.console && global.console.warn) global.console.warn('Docs.' + name + ':', e); }

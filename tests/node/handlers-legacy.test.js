@@ -12,7 +12,7 @@ const gc = require('node:vm').runInNewContext('gc');
 
 const click = (dom, node) => dom.dispatch(node, 'click', { bubbles: true });
 
-test('H-07.2: without isConnected, data-e-handler-ignore, unmount() and mount() work', () => {
+test('without isConnected, data-e-handler-ignore, unmount() and mount() work', () => {
   const dom = setup({ noIsConnected: true });
   const handlers = { panel() {} };
   const panel = dom.el('div', { 'data-e-handler': 'panel', 'data-e-handler-id': 'p' });
@@ -33,7 +33,7 @@ test('H-07.2: without isConnected, data-e-handler-ignore, unmount() and mount() 
   assert.equal(dom.body.contains(panel), true);
 });
 
-test('H-07.2: data-e-handler-ignore stays on an element that could not be unmounted', () => {
+test('data-e-handler-ignore stays on an element that could not be unmounted', () => {
   const dom = setup();
   const handlers = { panel() {} };
   const outside = dom.create('div');
@@ -50,7 +50,7 @@ test('H-07.2: data-e-handler-ignore stays on an element that could not be unmoun
   assert.equal(hidden.hasAttribute('data-e-handler-ignore'), false);
 });
 
-test('H-07.2: with WeakMap but without Map the caches use arrays', () => {
+test('with WeakMap but without Map the caches use arrays', () => {
   const dom = setup({ hide: ['Map'] });
   let runs = 0;
   const button = dom.el('button', { 'data-e-handler': 'a', 'data-e-handler-id': 'x', 'data-e-handler-event': 'click' });
@@ -59,7 +59,7 @@ test('H-07.2: with WeakMap but without Map the caches use arrays', () => {
   assert.equal(runs, 1);
 });
 
-test('N-07: the delegated listener does not keep the events (with and without WeakMap)', async () => {
+test('the delegated listener does not keep the events (with and without WeakMap)', async () => {
   for (const hide of [['WeakMap', 'Map'], []]) {
     const dom = setup({ hide });
     let runs = 0;
@@ -94,7 +94,7 @@ test('Control: without WeakMap, two overlapping scopes still run a handler once 
   assert.equal(Reflect.ownKeys(event).some((key) => /_e_handlers/.test(String(key))), false, 'the event gets no property');
 });
 
-test('H-07.4f: console methods are called with console as receiver, and a missing one is skipped', () => {
+test('console methods are called with console as receiver, and a missing one is skipped', () => {
   const dom = setup();
   dom._handlers.console(true);
   const saved = console.info;

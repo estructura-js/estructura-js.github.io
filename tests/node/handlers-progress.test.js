@@ -30,7 +30,7 @@ function viewOf(dom, handlers, attrs) {
 
 const valueOf = (ctx) => (ctx && ctx.liveElement ? ctx.liveElement.getAttribute('data-v') : 'no element');
 
-test('T-HND-2: after a handler ends its own element, the rest of its list runs with the context it had', () => {
+test('after a handler ends its own element, the rest of its list runs with the context it had', () => {
   for (const middleware of [false, true]) {
     const dom = setup();
     const ran = [];
@@ -55,7 +55,7 @@ test('T-HND-2: after a handler ends its own element, the rest of its list runs w
   }
 });
 
-test('T-HND-2: in a -success list, a handler that ends the elements does not stop the ones that follow for its own element', () => {
+test('in a -success list, a handler that ends the elements does not stop the ones that follow for its own element', () => {
   const expected = {
     // "after" has two contexts: the one of the element that runs the list ("m") and the one of another element ("a1")
     sequential: ['stop', 'after m'],
@@ -81,7 +81,7 @@ test('T-HND-2: in a -success list, a handler that ends the elements does not sto
   }
 });
 
-test('T-HND-2: next() called after the view was replaced goes on with the element that started the chain', () => {
+test('next() called after the view was replaced goes on with the element that started the chain', () => {
   for (const kind of ['event', 'success']) {
     const dom = setup();
     const painted = [], waiting = [];
@@ -109,7 +109,7 @@ test('T-HND-2: next() called after the view was replaced goes on with the elemen
   }
 });
 
-test('T-HND-2: the context of "handler.id" is the one that there was when the middleware chain began, or a new one', () => {
+test('the context of "handler.id" is the one that there was when the middleware chain began, or a new one', () => {
   const dom = setup();
   const ran = [];
   let action = null;
@@ -137,7 +137,7 @@ test('T-HND-2: the context of "handler.id" is the one that there was when the mi
   assert.deepEqual(dom.errors, []);
 });
 
-test('T-HND-2: in sequential mode, a handler that replaces the view gives the next ones the context of the new element', () => {
+test('in sequential mode, a handler that replaces the view gives the next ones the context of the new element', () => {
   const dom = setup();
   const ran = [];
   let show = null;
@@ -151,7 +151,7 @@ test('T-HND-2: in sequential mode, a handler that replaces the view gives the ne
   assert.deepEqual(dom.errors, []);
 });
 
-test('T-HND-5: a handler of a -connect list goes on with its element after .end()', () => {
+test('a handler of a -connect list goes on with its element after .end()', () => {
   const dom = setup();
   const ran = [], waiting = [];
   const handlers = {
@@ -186,7 +186,7 @@ test('T-HND-5: a handler of a -connect list goes on with its element after .end(
   assert.deepEqual(dom.errors, []);
 });
 
-test('T-HND-5: this.success and this.connect() of an ended element still reach the other elements', () => {
+test('this.success and this.connect() of an ended element still reach the other elements', () => {
   const dom = setup();
   const ran = [];
   let answer = null;
@@ -205,7 +205,7 @@ test('T-HND-5: this.success and this.connect() of an ended element still reach t
   assert.deepEqual(dom.errors, []);
 });
 
-test('T-HND-5: each handler of the lists of an ended element goes on with its own context', () => {
+test('each handler of the lists of an ended element goes on with its own context', () => {
   const dom = setup();
   const ran = [];
   let answer = null;
@@ -221,7 +221,7 @@ test('T-HND-5: each handler of the lists of an ended element goes on with its ow
   assert.deepEqual(dom.errors, []);
 });
 
-test('T-HND-5: an element that a -success handler unmounted can be mounted after .end()', () => {
+test('an element that a -success handler unmounted can be mounted after .end()', () => {
   const dom = setup();
   const handlers = { go() { this.success = 1; }, hide() { this.unmount(); } };
   const box = dom.el('div', { id: 'box' });
@@ -236,9 +236,9 @@ test('T-HND-5: an element that a -success handler unmounted can be mounted after
   assert.deepEqual(dom.errors, []);
 });
 
-// Y-HND-1: a handler that adds content to its view scans it again as the documentation says (.end() and .start()), and
+// A handler that adds content to its view scans it again as the documentation says (.end() and .start()), and
 // what the ones of its -success list store has to reach the next run, whoever scans and whenever it is stored
-test('Y-HND-1: an element that is started again keeps the data of its -success and -connect handlers', () => {
+test('an element that is started again keeps the data of its -success and -connect handlers', () => {
   const scan = (dom, handlers) => { dom._handlers(handlers).end('#box'); dom._handlers(handlers).start('#box'); };
   const count = (ctx) => { ctx.total = (ctx.total || 0) + 1; return ctx.total; };
   const ways = {
@@ -263,7 +263,7 @@ test('Y-HND-1: an element that is started again keeps the data of its -success a
   }
 });
 
-test('Y-HND-1: what is stored later, and what the page changes between .end() and .start()', () => {
+test('what is stored later, and what the page changes between .end() and .start()', () => {
   const dom = setup(), box = dom.el('div', { id: 'box' });
   const handlers = { main() { this.success = 1; }, done() { this.total = (this.total || 0) + 1; } };
   const attrs = { 'data-e-handler': 'main', 'data-e-handler-id': 'm', 'data-e-handler-event': 'click', 'data-e-main-success': 'done' };
@@ -321,7 +321,7 @@ test('Y-HND-1: what is stored later, and what the page changes between .end() an
   assert.deepEqual(dom.errors, []);
 });
 
-test('Y-HND-1: a handler in progress goes on with the element, the copy and the lists that it had', () => {
+test('a handler in progress goes on with the element, the copy and the lists that it had', () => {
   const dom = setup(), box = dom.el('div', { id: 'box' }), ran = [];
   const handlers = { main() { this.success = 1; }, done() {}, one() { ran.push('one'); }, two() { ran.push('two'); } };
   const button = dom.el('button', { 'data-e-handler': 'main', 'data-e-handler-id': 'm', 'data-e-handler-event': 'click', 'data-e-main-success': 'done', 'data-e-done-success': 'one', title: 'first' }, box);
@@ -348,7 +348,7 @@ test('Y-HND-1: a handler in progress goes on with the element, the copy and the 
   assert.deepEqual(dom.errors, []);
 });
 
-test('Y-HND-1: the context of a handler in progress is still an ordinary object', () => {
+test('the context of a handler in progress is still an ordinary object', () => {
   const dom = setup(), box = dom.el('div', { id: 'box' });
   const handlers = { main() { this.success = 1; }, done() { this.n = 1; Object.defineProperty(this, 'fixed', { value: 1, enumerable: true, configurable: true }); } };
   const button = dom.el('button', { 'data-e-handler': 'main', 'data-e-handler-id': 'm', 'data-e-handler-event': 'click', 'data-e-main-success': 'done' }, box);
@@ -375,7 +375,7 @@ test('Y-HND-1: the context of a handler in progress is still an ordinary object'
   assert.deepEqual(dom.errors, []);
 });
 
-test('Y-HND-1: a handler that never ends keeps its context and the one in use, not the ones in between', async () => {
+test('a handler that never ends keeps its context and the one in use, not the ones in between', async () => {
   const dom = setup(), box = dom.el('div', { id: 'box' }), copies = [];
   const handlers = { main() { this.success = 1; }, done() {} };
   dom.el('button', { 'data-e-handler': 'main', 'data-e-handler-id': 'm', 'data-e-handler-event': 'click', 'data-e-main-success': 'done' }, box);
@@ -392,7 +392,7 @@ test('Y-HND-1: a handler that never ends keeps its context and the one in use, n
   assert.equal(handlers.done.m.n, 1);
 });
 
-test('Y-HND-1: without Proxy, the data that a handler in progress stores stays in its context', () => {
+test('without Proxy, the data that a handler in progress stores stays in its context', () => {
   const { Proxy: saved } = globalThis;
   delete globalThis.Proxy;
   try {
@@ -412,7 +412,7 @@ test('Y-HND-1: without Proxy, the data that a handler in progress stores stays i
   finally { globalThis.Proxy = saved; }
 });
 
-test('T-HND-6, T-HND-12: ended views are not kept in memory', async () => {
+test('ended views are not kept in memory', async () => {
   const cases = {
     '-success handler': { 'data-e-open-success': 'ok' },
     '-connect handler': { 'data-e-open-connect': 'told' },
@@ -444,7 +444,7 @@ test('T-HND-6, T-HND-12: ended views are not kept in memory', async () => {
   }
 });
 
-test('T-HND-4: the third argument of this.connect() limits it to those IDs, also when it is an empty list', () => {
+test('the third argument of this.connect() limits it to those IDs, also when it is an empty list', () => {
   const dom = setup();
   let ran = [], ids, times = 0;
   const handlers = {
@@ -466,7 +466,7 @@ test('T-HND-4: the third argument of this.connect() limits it to those IDs, also
   assert.deepEqual(dom.errors, []);
 });
 
-test('T-HND-10: an error in the handlers of an element does not stop the ones of its ancestors', () => {
+test('an error in the handlers of an element does not stop the ones of its ancestors', () => {
   const dom = setup();
   const ran = [];
   const boom = new Error('boom');

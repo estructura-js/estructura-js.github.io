@@ -61,7 +61,7 @@
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Cross-platform",
       "description": "A lightweight, dependency-free JavaScript framework that lets you assign functions to be automatically attached to custom or extended data types, based on one or more arguments.",
-      "softwareVersion": "1.24.2",
+      "softwareVersion": "1.24.3",
       "author": {
         "@type": "Person",
         "name": "Elias Francisco Alvarado Soshina",
@@ -76,7 +76,7 @@
 	<header class="site-bar">
 		<div class="site-bar-inner">
 			<a class="site-brand" href="./" aria-label="Estructura: home"><img class="site-brand-logo" src="estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
-			<span class="site-version" title="Core version">v1.24.2</span>
+			<span class="site-version" title="Core version">v1.24.3</span>
 			<nav class="site-links" aria-label="Site">
 				<a href="guide/">Guide</a>
 				<a href="./#extensions">Extensions</a>
@@ -125,7 +125,7 @@
 				<li>
 					<div>
 						<h3>Installation</h3>
-						<p>With npm, from a CDN, or as an ES module. The npm package includes the type declarations for TypeScript.</p>
+						<p>With npm, from a CDN, or as an ES module.</p>
 					</div>
 					<ul class="docs-options" aria-label="Installation options">
 						<li>
@@ -182,7 +182,6 @@ _e('ab', 3).repeat();    //&gt; "ababab"</code><button type="button" aria-live="
 
 		<section>
 			<h2 id="docs">Core API</h2>
-			<p>Six functions, each one with its reference in the guide.</p>
 			<ul class="home-api">
 				<li><a href="guide/#call"><code>_e(arg1, arg2, …)</code><span>Dispatcher: resolves the types of its arguments, runs the matching handlers, and returns the methods assigned to that sequence.</span></a></li>
 				<li><a href="guide/#fn"><code>_e.fn(assignments)</code><span>Registers methods and handlers for types, subtypes, aliases, or type sequences.</span></a></li>
@@ -195,23 +194,23 @@ _e('ab', 3).repeat();    //&gt; "ababab"</code><button type="button" aria-live="
 
 		<section>
 			<h2 id="extensions">Extensions</h2>
-			<p>A modular set of libraries for frontend development, built on the core. They are UMD scripts, published as release candidates (RC) under the AGPL v3 license, with a commercial license available.</p>
+			<p>Modular libraries for frontend development, built on the core. They are UMD scripts in release candidate (RC) phase, under the AGPL v3 or a commercial license.</p>
 			<div class="ext-groups">
 				<div>
 				<h3>DOM and reactivity</h3>
 				<ul class="ext-list">
 					<li class="ext-item" id="ext_dom">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/dom/">DOM</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/dom/">DOM</a><span class="docs-badge">RC6</span></div>
 						<p>Reads and modifies DOM properties through selectors, nodes, or lists, with URL sanitization.</p>
 						<p class="ext-item-meta">ES5+</p>
 					</li>
 					<li class="ext-item" id="ext_events">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/events/">Events</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/events/">Events</a><span class="docs-badge">RC6</span></div>
 						<p>Events with namespaces, modes (once, capture, passive, signal), pausing, and manual triggering.</p>
 						<p class="ext-item-meta">ES5/ES6+</p>
 					</li>
 					<li class="ext-item" id="ext_reactive">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/reactive/">Reactive</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/reactive/">Reactive</a><span class="docs-badge">RC6</span></div>
 						<p>{{ }} templates with two-way data binding between state and the DOM.</p>
 						<p class="ext-item-meta">ES6+</p>
 					</li>
@@ -221,17 +220,17 @@ _e('ab', 3).repeat();    //&gt; "ababab"</code><button type="button" aria-live="
 				<h3>Architecture</h3>
 				<ul class="ext-list">
 					<li class="ext-item" id="ext_components">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/components/">Components</a><span class="docs-badge">RC6</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/components/">Components</a><span class="docs-badge">RC7</span></div>
 						<p>Declarative loading of HTML, CSS, and JS components with orchestration, dependencies, and fallbacks.</p>
 						<p class="ext-item-meta">ES5/ES6+ · Dependency: HTTP</p>
 					</li>
 					<li class="ext-item" id="ext_handlers">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/handlers/">Handlers</a><span class="docs-badge">RC6</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/handlers/">Handlers</a><span class="docs-badge">RC7</span></div>
 						<p>Declarative logic with <code>data-e-handler</code> attributes: middleware, success/error states, and lifecycle.</p>
 						<p class="ext-item-meta">ES5/ES6+ · Dependency: Events</p>
 					</li>
 					<li class="ext-item" id="ext_routing">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/routing/">Routing</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/routing/">Routing</a><span class="docs-badge">RC6</span></div>
 						<p>SPA routing with parameters, chained middleware, and the History API.</p>
 						<p class="ext-item-meta">ES6+</p>
 					</li>
@@ -241,12 +240,12 @@ _e('ab', 3).repeat();    //&gt; "ababab"</code><button type="button" aria-live="
 				<h3>Network and storage</h3>
 				<ul class="ext-list">
 					<li class="ext-item" id="ext_http">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/http/">HTTP</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/http/">HTTP</a><span class="docs-badge">RC6</span></div>
 						<p>HTTP requests over XMLHttpRequest, with callbacks or promises, JSON, and error handling.</p>
 						<p class="ext-item-meta">ES3/ES5+</p>
 					</li>
 					<li class="ext-item" id="ext_sqlite_frontend">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/sqlite.frontend/">SQLite Frontend</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/sqlite.frontend/">SQLite Frontend</a><span class="docs-badge">RC6</span></div>
 						<p>SQLite in WebAssembly inside a Web Worker, with OPFS persistence.</p>
 						<p class="ext-item-meta">ES6+ · Self-hosted</p>
 					</li>
@@ -277,7 +276,7 @@ _e('ab', 3).repeat();    //&gt; "ababab"</code><button type="button" aria-live="
 						<legend>Version</legend>
 						<div class="home-options">
 							<label><input type="radio" name="version" value="latest" checked> Latest</label>
-							<label><input type="radio" name="version" value="fixed"> Pinned: v1.24.2</label>
+							<label><input type="radio" name="version" value="fixed"> Pinned: v1.24.3</label>
 						</div>
 					</fieldset>
 				</form>
@@ -306,17 +305,17 @@ import './estructura.handlers.js';</code><button type="button" aria-live="polite
 					<ul>
 						<li>The loading order still applies: HTTP before Components, and Events before Handlers.</li>
 						<li>The extensions keep their state in named instances of the core (<code>http</code>, <code>dom</code>, <code>events</code>, <code>handlers</code>, <code>components</code>, <code>reactive</code>, <code>routing</code>, <code>sqlite_frontend</code>): do not use those names for your own instances. On them, <code>.config()</code> only changes <code>errors</code> (in HTTP, nothing).</li>
-						<li>Loading an extension again has no effect: the second load is ignored with a warning.</li>
+						<li>A second load of the same extension is ignored with a warning.</li>
 					</ul>
 				</details>
 				<details>
 					<summary>Version pinning</summary>
 					<p>The “Latest” addresses always serve the last release. To control when to update, use those of a version tag, the same tag for every file:</p>
 <pre><code class="language-html">&lt;!-- Core --&gt;
-&lt;script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.2/estructura.umd.min.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.3/estructura.umd.min.js"&gt;&lt;/script&gt;
 &lt;!-- Extension --&gt;
-&lt;script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.2/extensions/http/estructura.http.min.js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-					<p><code>v1.24.2</code> is the tag of that version in the repository, with the same core as the npm package <code>estructura-js@1.24.2</code>. With <code>.js</code> instead of <code>.min.js</code>, the file is served without minifying.</p>
+&lt;script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.3/extensions/http/estructura.http.min.js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
+					<p><code>v1.24.3</code> is the tag of that version in the repository, with the same core as the npm package <code>estructura-js@1.24.3</code>. With <code>.js</code> instead of <code>.min.js</code>, the file is served without minifying.</p>
 				</details>
 			</div>
 		</section>
@@ -339,8 +338,8 @@ import './estructura.handlers.js';</code><button type="button" aria-live="polite
 		</section>
 
 		<section>
-			<h2 id="news">What’s new in v1.24.2</h2>
-			<p>Bug fixes in the core and in the extensions. The documented API, the default values, and the dispatch time do not change.</p>
+			<h2 id="news">What’s new in v1.24.3</h2>
+			<p>The same behavior in less code: the core is 46% smaller (31&nbsp;KB, 9&nbsp;KB with gzip), and the extensions, between 9% and 24%. The documented API and the default values do not change. v1.24.2 brought these fixes:</p>
 			<div class="home-pair">
 				<div>
 					<h3>Core</h3>

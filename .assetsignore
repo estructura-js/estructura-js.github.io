@@ -1,6 +1,5 @@
-# Files that must not be published as static assets by Wrangler.
-# Keep explicit names: hidden files such as extensions/components/components-origin/test/.css,
-# .html and .js are used by the Components documentation and must stay published.
+# What Wrangler does not publish. By name: the demo of Components needs hidden files (components-origin/test/.css, .html
+# and .js).
 .git
 .gitignore
 .gitattributes
@@ -13,9 +12,7 @@
 wrangler.jsonc
 tools
 tests
-# Root-level Markdown (READMEs and local notes) documents the repository, not the site.
 /*.md
-# Local tooling and editor folders.
 .claude
 .github
 .vscode
@@ -23,8 +20,3 @@ tests
 node_modules
 package.json
 package-lock.json
-# Parts of the SQLite package the browser never loads: the Node.js build, the TypeScript types and the Worker of
-# the "promiser" API, which the extension does not use.
-extensions/sqlite.frontend/_dependencies/_sqlite/node.mjs
-extensions/sqlite.frontend/_dependencies/_sqlite/index.d.mts
-extensions/sqlite.frontend/_dependencies/_sqlite/sqlite3-worker1.mjs

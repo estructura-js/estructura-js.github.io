@@ -26,7 +26,7 @@ function boxOf(dom, attrs) {
   return { box, button: dom.el('button', Object.assign({ 'data-e-handler-event': 'click' }, attrs), box) };
 }
 
-test('R-HND-2: a group written again in each call registers its handlers once (init() called three times)', () => {
+test('a group written again in each call registers its handlers once (init() called three times)', () => {
   const dom = setup();
   const ran = [];
   const { box, button } = boxOf(dom, { 'data-e-handler': 'save', 'data-e-handler-id': 'g' });
@@ -55,7 +55,7 @@ test('Control: the same functions in another object are the same group: no warni
   assert.deepEqual(shown, []);
 });
 
-test('R-HND-2: .end() and .start() with the group written again each time leave one registration', () => {
+test('.end() and .start() with the group written again each time leave one registration', () => {
   const dom = setup();
   const ran = [];
   const { box, button } = boxOf(dom, { 'data-e-handler': 'save', 'data-e-handler-id': 'g' });
@@ -75,7 +75,7 @@ test('R-HND-2: .end() and .start() with the group written again each time leave 
   assert.equal(dom.html.listenerCount(), 0);
 });
 
-test('HND-10, R-HND-2: a second group over started elements registers nothing, and .start() says so once', () => {
+test('a second group over started elements registers nothing, and .start() says so once', () => {
   const dom = setup();
   const ran = [];
   const box = dom.el('div', { id: 'box' });
@@ -107,7 +107,7 @@ test('HND-10, R-HND-2: a second group over started elements registers nothing, a
   assert.deepEqual(ran, ['second start', 'second start', 'second start', 'second click']);
 });
 
-test('R-HND-2: .end() ends the elements that have some handler of the group, by name, and no others', () => {
+test('.end() ends the elements that have some handler of the group, by name, and no others', () => {
   const dom = setup();
   const group = () => ({ a() {}, b() {}, c() {} });
   const started = group();
@@ -128,7 +128,7 @@ test('R-HND-2: .end() ends the elements that have some handler of the group, by 
   assert.deepEqual(Object.keys(started.c), []);
 });
 
-test('R-HND-4: with a function shared by two groups, no handler runs without its context after .end()', () => {
+test('with a function shared by two groups, no handler runs without its context after .end()', () => {
   const dom = setup();
   const ran = [];
   function shared() { ran.push('shared ' + (this && this.liveElement ? 'with context' : 'WITHOUT CONTEXT')); }
@@ -146,7 +146,7 @@ test('R-HND-4: with a function shared by two groups, no handler runs without its
   assert.deepEqual(dom.errors, []);
 });
 
-test('R-HND-2: with errors(false), a handler that only the second group has counts for the warning', () => {
+test('with errors(false), a handler that only the second group has counts for the warning', () => {
   const dom = setup();
   dom._handlers.errors(false);
   const ran = [];
@@ -160,7 +160,7 @@ test('R-HND-2: with errors(false), a handler that only the second group has coun
   assert.deepEqual(ran, ['common']);
 });
 
-test('R-HND-10: a context kept by .end() keeps its data, not its element, and does not run until it is started again', () => {
+test('a context kept by .end() keeps its data, not its element, and does not run until it is started again', () => {
   const dom = setup();
   const ran = [];
   const box = dom.el('div', { id: 'box' });
@@ -207,7 +207,7 @@ test('R-HND-10: a context kept by .end() keeps its data, not its element, and do
   assert.deepEqual(dom.errors, []);
 });
 
-test('HND-14: after .end() and .start(), the -success, -error and -connect handlers use the new element', () => {
+test('after .end() and .start(), the -success, -error and -connect handlers use the new element', () => {
   const dom = setup();
   const seen = [];
   const box = dom.el('div', { id: 'box' });
@@ -230,7 +230,7 @@ test('HND-14: after .end() and .start(), the -success, -error and -connect handl
   assert.deepEqual(seen, ['ok one one true', 'bad one one true', 'told one one true', 'ok two two true', 'bad two two true', 'told two two true']);
 });
 
-test('HND-2: the IDs of "handler.a.b.c" run in the written order, also in middleware mode', () => {
+test('the IDs of "handler.a.b.c" run in the written order, also in middleware mode', () => {
   const dom = setup();
   let ran = [];
   const handlers = {
@@ -252,7 +252,7 @@ test('HND-2: the IDs of "handler.a.b.c" run in the written order, also in middle
   assert.deepEqual(dom.errors, []);
 });
 
-test('HND-12: the data-e-handler-end-start handlers run in the order of the elements', () => {
+test('the data-e-handler-end-start handlers run in the order of the elements', () => {
   const dom = setup();
   const ran = [];
   const handlers = {
@@ -266,7 +266,7 @@ test('HND-12: the data-e-handler-end-start handlers run in the order of the elem
   assert.deepEqual(ran, ['A:u1', 'B:u2', 'A:u3']);
 });
 
-test('HND-3: what a handler throws is not modified, and the error names the handler and the original message', () => {
+test('what a handler throws is not modified, and the error names the handler and the original message', () => {
   const thrown = { frozen: Object.freeze(new Error('ice')), text: 'notice', nothing: null, range: new RangeError('out of range') };
   const messages = { frozen: 'ice', text: 'notice', nothing: 'null', range: 'out of range' };
   for (const name of Object.keys(thrown)) {
@@ -294,7 +294,7 @@ test('HND-3: what a handler throws is not modified, and the error names the hand
   assert.equal(cause, thrown.range, 'the original error is at the end of the chain of causes');
 });
 
-test('R-HND-11: data-e-handler-event added to a started element has no effect until .end() and .start()', () => {
+test('data-e-handler-event added to a started element has no effect until .end() and .start()', () => {
   const dom = setup();
   let runs = 0;
   const handlers = { act() { runs++; } };
@@ -312,9 +312,9 @@ test('R-HND-11: data-e-handler-event added to a started element has no effect un
   assert.equal(runs, 1);
 });
 
-// ---- Third review: two groups in the same page, and the order of the lists
+// ---- Two groups in the same page, and the order of the lists
 
-test('T-HND-3: with errors(false), an element whose handlers the group does not have is left for another group', () => {
+test('with errors(false), an element whose handlers the group does not have is left for another group', () => {
   const dom = setup();
   dom._handlers.errors(false);
   const ran = [];
@@ -335,7 +335,7 @@ test('T-HND-3: with errors(false), an element whose handlers the group does not 
   dom._handlers.errors(true);
 });
 
-test('T-HND-3: a group that finds elements of another one, and has none of their handlers, starts the rest without warnings', () => {
+test('a group that finds elements of another one, and has none of their handlers, starts the rest without warnings', () => {
   const dom = setup();
   const ran = [];
   const box = dom.el('div', { 'data-e-handler': 'outer', 'data-e-handler-id': 'o', 'data-e-handler-event': 'click' });
@@ -346,7 +346,7 @@ test('T-HND-3: a group that finds elements of another one, and has none of their
   assert.deepEqual(ran, ['inner', 'outer']);
 });
 
-test('T-HND-13: a group written again with its shortcuts and the same functions is the same group', () => {
+test('a group written again with its shortcuts and the same functions is the same group', () => {
   const dom = setup();
   const a = () => {}, b = () => {};
   dom.el('button', { 'data-e-handler': 'both', 'data-e-handler-id': '1' });
@@ -354,7 +354,7 @@ test('T-HND-13: a group written again with its shortcuts and the same functions 
   assert.deepEqual([start(['a', 'b']), start(['a', 'b']), start(['b', 'a']), start('a')], [0, 0, 1, 1]);
 });
 
-test('T-HND-15: the IDs of "handler.b.a" run in the written order in -success, -error and -connect too', () => {
+test('the IDs of "handler.b.a" run in the written order in -success, -error and -connect too', () => {
   for (const middleware of [false, true]) {
     const dom = setup();
     let ran = [];
@@ -374,7 +374,7 @@ test('T-HND-15: the IDs of "handler.b.a" run in the written order in -success, -
   }
 });
 
-test('T-HND-15: this.success and this.error give the value that was assigned, with or without a list of handlers', () => {
+test('this.success and this.error give the value that was assigned, with or without a list of handlers', () => {
   for (const attrs of [{}, { 'data-e-go-success': 'ok', 'data-e-go-error': 'ok' }, { 'data-e-go-success': 'ok', 'data-e-go-error': 'ok', 'data-e-go-middleware': '' }]) {
     const dom = setup();
     const seen = [], value = { any: 'object' };
@@ -390,7 +390,7 @@ test('T-HND-15: this.success and this.error give the value that was assigned, wi
   }
 });
 
-test('T-HND-15: this.success already has the value while its handlers run, and keeps it if one of them fails', () => {
+test('this.success already has the value while its handlers run, and keeps it if one of them fails', () => {
   const dom = setup();
   const seen = [];
   const handlers = {

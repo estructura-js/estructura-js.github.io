@@ -53,7 +53,7 @@
 	<header class="site-bar">
 		<div class="site-bar-inner">
 			<a class="site-brand" href="../../" aria-label="Estructura: inicio"><img class="site-brand-logo" src="../../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
-			<span class="site-version" title="Versión del núcleo">v1.24.2</span>
+			<span class="site-version" title="Versión del núcleo">v1.24.3</span>
 			<nav class="site-links" aria-label="Sitio">
 				<a href="../../guide/">Guía</a>
 				<a href="../../#extensions" aria-current="true">Extensiones</a>
@@ -104,8 +104,8 @@
 
 	<main class="docs-main">
 		<header id="description">
-			<div class="docs-title"><h1 class="title">DOM</h1><span class="docs-badge" title="Versión candidata">RC5</span></div>
-			<p class="docs-lead">Manipula el DOM. Realiza consultas, obtiene y establece propiedades (incluyendo <code>style</code> y <code>dataset</code>) de forma unificada, mediante selectores CSS (<code>DOMQuery</code>), nodos únicos (<code>Node</code>) o listas de nodos (<code>Nodes</code>).</p>
+			<div class="docs-title"><h1 class="title">DOM</h1><span class="docs-badge" title="Versión candidata">RC6</span></div>
+			<p class="docs-lead">Lee y escribe propiedades de los elementos del DOM (incluyendo <code>style</code> y <code>dataset</code>) de forma unificada, mediante selectores CSS (<code>DOMQuery</code>), nodos únicos (<code>Node</code>) o listas de nodos (<code>Nodes</code>).</p>
 			<ul class="docs-facts">
 				<li><b>Global:</b> <code>_dom</code></li>
 				<li><b>Compatibilidad:</b> <a target="_blank" rel="noopener noreferrer" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-dom-events-templating">ES5+</a></li>
@@ -115,7 +115,7 @@
 		</header>
 		<section>
 			<h2 id="install">Importación</h2>
-			<p>El núcleo se carga primero, como script UMD: la extensión usa la variable global <code>_e</code>.</p>
+			<p>El núcleo se carga primero, como script UMD:</p>
 			<pre><code class="language-html">&lt;!-- Núcleo --&gt;
 &lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
 &lt;!-- DOM --&gt;
@@ -136,24 +136,16 @@ var states = _dom('&gt; .card').data('state'); // ['ready', 'ready', …]</code>
 
 		<section>
 			<h2 id="demo">Demo en vivo</h2>
-			<p>Haga clic, doble clic o clic derecho en cualquier elemento de la página. La demo lee el color y el fondo del elemento con <code>.style()</code>, los copia en el recuadro siguiente y muestra el tipo de evento y la etiqueta del elemento.</p>
+			<p>Haga clic, doble clic o clic derecho en cualquier elemento de la página: la demo lee su color y su fondo con <code>.style()</code> y los copia en este recuadro, con el tipo de evento y la etiqueta del elemento.</p>
 			<p class="docs-demo"><span id="test">Último evento:<b id="test_node"> ninguno</b></span></p>
 		</section>
 
 		<section id="docs">
 			<h2 id="basic_usage">1. Uso básico</h2>
-			<p>Seleccione elementos del DOM mediante un selector CSS en un <code>String</code> que empiece por <code>&gt;</code> (<code>DOMQuery</code>), un nodo (<code>Node</code>) o una lista de nodos (<code>NodeList</code> o <code>HTMLCollection</code>). El prefijo <code>&gt;</code> indica a la librería que el texto es un selector CSS con el que debe buscar en el documento.</p>
-			<p>La búsqueda se repite en cada llamada a un método, así que refleja el estado actual del documento. Una lista viva (<code>getElementsByClassName()</code>, <code>children</code>…) se copia al empezar cada método: se recorren todos los elementos que tenía en ese momento, aunque la propia escritura o el callback la cambien.</p>
-			<ul>
-				<li>Un <code>String</code> sin <code>&gt;</code>, <code>null</code>, <code>document</code>, <code>window</code> o un array no son objetivos válidos: el resultado no tiene métodos y llamar a uno lanza un <code>TypeError</code>.</li>
-				<li>Al pasar un nodo directamente, se reconoce cualquier elemento (HTML, SVG como <code>&lt;path&gt;</code>, elementos personalizados…) y los nodos de texto y comentario.</li>
-			</ul>
-			<pre><code class="language-javascript">// Seleccionar elementos y aplicar cambios
-_dom('> .mi-clase').set('id', 'nuevo-id');
+			<p><code>_dom()</code> recibe un selector CSS en un <code>String</code> que empiece por <code>&gt;</code> (<code>DOMQuery</code>), un nodo (<code>Node</code>) o una lista de nodos (<code>NodeList</code> o <code>HTMLCollection</code>). Con cualquier otro objetivo (un <code>String</code> sin <code>&gt;</code>, <code>null</code>, <code>document</code>, <code>window</code> o un array), el resultado no tiene métodos, y llamar a uno lanza un <code>TypeError</code>.</p>
+			<p>Cada llamada a un método vuelve a buscar el selector, así que refleja el estado actual del documento, y copia una lista viva (<code>getElementsByClassName()</code>, <code>children</code>…) antes de recorrerla.</p>
+			<pre><code class="language-javascript">// Con DOMQuery
 _dom('> div').style('backgroundColor', 'red');
-
-// Obtener valores (un array, con un valor por elemento)
-var ids = _dom('> #mi_elemento_con_id').get('id');
 
 // Con Node
 _dom(document.body).each(function(element, index){ console.log('Body:', element); });
@@ -161,51 +153,40 @@ _dom(document.body).each(function(element, index){ console.log('Body:', element)
 // Con Nodes
 var classes = _dom(document.getElementsByClassName('miClase')).get('className');</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 			<h2 id="main_methods">2. Métodos principales</h2>
-			<p><b>Encadenamiento:</b> <code>.each()</code> y las escrituras (<code>.set()</code>, y <code>.style()</code>/<code>.data()</code> cuando reciben <code>value</code>) retornan el mismo objeto, por lo que pueden encadenarse. Las lecturas (<code>.get()</code>, y <code>.style()</code>/<code>.data()</code> sin <code>value</code>) retornan un array (<code>Array</code>) con un valor por elemento. <code>.set()</code> sin <code>value</code> (o con <code>undefined</code>) también se comporta como una lectura y retorna un array.</p>
-			<pre><code class="language-javascript">_dom('> .caja')
-	.set('title', 'Caja')
-	.style('color', 'blue')
-	.data('estado', 'activa')
-	.each(function(element, index){ console.log(index, element); });</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+			<p><b>Encadenamiento:</b> <code>.each()</code> y las escrituras devuelven el mismo objeto, por lo que pueden encadenarse. Las lecturas (<code>.get()</code>, y los demás métodos sin <code>value</code>) devuelven un array (<code>Array</code>) con un valor por elemento.</p>
 			<h3 id="each"><code>.each(callback)</code></h3>
-			<p>Itera sobre cada elemento seleccionado del DOM. El callback recibe el elemento y su índice. Retorna el mismo objeto para encadenar.</p>
+			<p>Itera sobre los elementos. El callback recibe cada elemento y su índice.</p>
 			<pre><code class="language-javascript">_dom('> li').each(function(element, index){
 	console.log('Elemento ' + index + ':', element);
 });</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 			<h3 id="get"><code>.get(property)</code></h3>
-			<p>Obtiene el valor de una propiedad de todos los elementos del DOM seleccionados. Admite acceso anidado mediante puntos. Retorna un array (<code>Array</code>) con los resultados. Las rutas <code>style.*</code> siguen la misma regla de lectura que <code>.style()</code>.</p>
+			<p>Obtiene el valor de una propiedad de cada elemento. Admite acceso anidado mediante puntos; las rutas <code>style.*</code> se leen como en <code>.style()</code>.</p>
 			<pre><code class="language-javascript">var valores = _dom('> input').get('value'); // Un valor por cada input
-var primerValor = valores[0];
-var clases = _dom('> div').get('className');
-var estilos = _dom('> main').get('style.color');</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+var colores = _dom('> main').get('style.color');</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 			<h3 id="set"><code>.set(property, value)</code></h3>
-			<p>Establece el valor de una propiedad en todos los elementos del DOM seleccionados. Admite acceso anidado mediante puntos. El valor pasa antes por <code>_dom.sanitize</code> (ver <a href="#sanitization">Sanitización</a>). Retorna el mismo objeto para encadenar.</p>
+			<p>Establece el valor de una propiedad de cada elemento, también con acceso anidado. El valor pasa antes por <code>_dom.sanitize</code> (ver <a href="#sanitization">Sanitización</a>).</p>
 			<pre><code class="language-javascript">_dom('> input').set('value', 'Hola Mundo');
 _dom('> body').set('style.background', 'yellow');</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 			<h3 id="style"><code>.style(property, value)</code></h3>
-			<p>Manipula estilos CSS. Con <code>value</code>, aplica el valor como estilo <i>inline</i> y retorna el mismo objeto para encadenar. Sin <code>value</code>, retorna un array (<code>Array</code>) con el estilo <i>inline</i> de cada elemento; si el estilo <i>inline</i> está vacío, se usa el valor computado (<code>getComputedStyle</code>).</p>
-			<p>Acepta nombres de propiedades en camelCase (p. ej. <code>backgroundColor</code>) y en kebab-case (p. ej. <code>background-color</code>); en kebab-case no importan las mayúsculas, y los prefijos de proveedor conservan su guion inicial (<code>-moz-orient</code> se escribe como <code>MozOrient</code>).</p>
+			<p>Con <code>value</code>, lo aplica como estilo <i>inline</i>. Sin él, devuelve el estilo <i>inline</i> de cada elemento o, si está vacío, el computado (<code>getComputedStyle</code>). El nombre se escribe en camelCase (<code>backgroundColor</code>) o en kebab-case (<code>background-color</code>).</p>
 			<p>Las propiedades personalizadas de CSS (<code>--mi-variable</code>) no se admiten: use <code>style.setProperty()</code> y <code>getPropertyValue()</code> dentro de <code>.each()</code>.</p>
 			<pre><code class="language-javascript">_dom('> .caja').style('color', 'blue');
-var colores = _dom('> .caja').style('color'); // Array: estilo inline o, si está vacío, el computado</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+var colores = _dom('> .caja').style('color');</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 			<h3 id="data"><code>.data(property, value)</code></h3>
-			<p>Manipula el <code>dataset</code>. Permite leer y escribir propiedades del <code>dataset</code> con o sin el prefijo <code>data-</code>; los nombres con guiones se convierten con la misma regla que <code>dataset</code>: cada guion seguido de una letra minúscula se convierte en esa letra en mayúscula (<code>user-id</code> es <code>userId</code>, y <code>a--b</code> es <code>a-B</code>).</p>
-			<p>Con <code>value</code>, escribe (el valor se guarda como texto, igual que en <code>dataset</code>) y retorna el mismo objeto para encadenar. Sin <code>value</code>, retorna un array (<code>Array</code>) con el valor de cada elemento.</p>
+			<p>Lee o escribe una propiedad del <code>dataset</code>. El nombre se escribe en camelCase (<code>userId</code>) o en kebab-case (<code>user-id</code>), con o sin el prefijo <code>data-</code>. El valor se guarda como texto.</p>
 			<pre><code class="language-javascript">_dom('> div').data('user-id', '456');
-var ids = _dom('> div').data('user-id'); // Array con el valor de cada div</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+var ids = _dom('> div').data('user-id');</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 			<h2 id="sanitization">3. Sanitización</h2>
-			<p>Toda escritura con <code>.set()</code> pasa por la función <code>_dom.sanitize(value, ctx)</code> antes de asignarse, donde <code>ctx</code> es <code>{ type: 'property', name, element, target, path }</code>: <code>name</code> es la clave final de la ruta, <code>target</code> es el objeto que recibe el valor y <code>path</code> es la lista completa de claves. La función retorna el valor que finalmente se escribe. Las escrituras con <code>.style()</code>/<code>.data()</code> (o rutas <code>style.*</code>/<code>dataset.*</code>) no pasan por ella.</p>
+			<p>Toda escritura con <code>.set()</code>, salvo las de <code>style.*</code> y <code>dataset.*</code>, pasa por <code>_dom.sanitize(value, ctx)</code>, que devuelve el valor que se escribe. <code>ctx</code> es <code>{ type: 'property', name, element, target, path }</code>: <code>name</code> es la clave final de la ruta, <code>target</code> es el objeto que recibe el valor y <code>path</code> es la lista completa de claves.</p>
 			<h3 id="what_is_filtered_by_default">Qué se filtra por defecto</h3>
 			<ul>
-				<li>En propiedades de URL (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>xlink:href</code>, <code>poster</code>, <code>cite</code>, <code>background</code>, <code>location</code> y <code>data</code> en <code>&lt;object&gt;</code>), los esquemas <code>javascript:</code> y <code>vbscript:</code> se neutralizan: se escribe <code>''</code> y se emite un <code>console.warn</code>.</li>
-				<li><code>data:</code> solo se permite en <code>src</code> y <code>poster</code>, y únicamente para <code>data:image/</code>, <code>data:video/</code> o <code>data:audio/</code>; en otro caso se neutraliza igual. En <code>&lt;iframe&gt;</code>, <code>&lt;frame&gt;</code>, <code>&lt;embed&gt;</code> y <code>&lt;object&gt;</code> no se permite ninguna URL <code>data:</code>, ni siquiera de imagen: estos elementos la cargan como un documento completo, donde una imagen SVG ejecuta sus scripts.</li>
-				<li>Las rutas anidadas se comprueban por lo que modifican: <code>href.baseVal</code> (enlaces SVG) cuenta como <code>href</code>, y <code>attributes.href.value</code> como el atributo <code>href</code> de su elemento, también si lo que se pasa a <code>_dom()</code> es el propio atributo (<code>Attr</code>). Una URL bloqueada no se escribe en absoluto en una <code>location</code>, porque escribir <code>''</code> ahí recargaría la página. Solo se reconocen estos patrones: no escriba valores no confiables en otros objetos a través de otras rutas.</li>
-				<li>Para comparar el esquema (sin modificar el valor que se escribe), se eliminan espacios y caracteres de control y se pasa a minúsculas, ya que los navegadores aceptan variantes como <code>java\tscript:</code>.</li>
+				<li>En las propiedades de URL (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>xlink:href</code>, <code>poster</code>, <code>cite</code>, <code>background</code>, <code>location</code> y <code>data</code> en <code>&lt;object&gt;</code>), se neutralizan los esquemas <code>javascript:</code> y <code>vbscript:</code>, también en variantes como <code>java\tscript:</code>: se escribe <code>''</code> (nada en una <code>location</code>), con un <code>console.warn</code>.</li>
+				<li><code>data:</code> solo se permite en <code>src</code> y <code>poster</code>, para <code>data:image/</code>, <code>data:video/</code> o <code>data:audio/</code>, y nunca en <code>&lt;iframe&gt;</code>, <code>&lt;frame&gt;</code>, <code>&lt;embed&gt;</code> ni <code>&lt;object&gt;</code>, que la cargan como un documento en el que una imagen SVG ejecuta sus scripts.</li>
+				<li>También se comprueban dos rutas anidadas: <code>href.baseVal</code> (enlaces SVG) cuenta como <code>href</code>, y <code>attributes.href.value</code>, como el atributo <code>href</code>. No escriba valores no confiables en otros objetos a través de otras rutas.</li>
 			</ul>
-			<p><b>Qué no se filtra, y por qué:</b> <code>textContent</code> (ya es seguro), <code>value</code> y <code>checked</code>, atributos booleanos, <code>className</code>, <code>id</code>, <code>style.*</code>, <code>dataset.*</code> y <code>aria-*</code>, porque no ejecutan código. Los <i>sinks</i> HTML (<code>innerHTML</code>, <code>outerHTML</code>, <code>srcdoc</code>) pasan sin cambios: filtrar HTML de forma fiable requiere un parser completo, por lo que se delega en una librería especializada.</p>
-			<p><b>Reemplazar o extender:</b> asigne su propia función a <code>_dom.sanitize</code>. Para conservar las reglas por defecto, guarde la original y llámela desde la nueva. Asignar una función que retorne <code>value</code> sin cambios desactiva el filtro.</p>
-			<pre><code class="language-javascript">// Conectar DOMPurify (cargado previamente en la página) para los sinks HTML,
-// manteniendo las reglas por defecto
+			<p><b>Qué no se filtra, y por qué:</b> <code>textContent</code>, <code>value</code>, <code>checked</code>, los atributos booleanos, <code>className</code>, <code>id</code> y <code>aria-*</code>, porque no ejecutan código, y los <i>sinks</i> HTML (<code>innerHTML</code>, <code>outerHTML</code>, <code>srcdoc</code>), porque filtrar HTML de forma fiable requiere una librería especializada.</p>
+			<p><b>Reemplazar o extender:</b> asigne su propia función a <code>_dom.sanitize</code>. Para conservar las reglas por defecto, llame desde ella a la original:</p>
+			<pre><code class="language-javascript">// DOMPurify para los sinks HTML, y las reglas por defecto para el resto
 var sanitizeDefault = _dom.sanitize;
 var htmlSinks = { innerHTML: true, outerHTML: true, srcdoc: true };
 
@@ -218,12 +199,9 @@ var htmlDelUsuario = '&lt;img src="x" onerror="alert(1)"&gt;';
 _dom('> #contenido').set('innerHTML', htmlDelUsuario); // Escribe la imagen sin onerror
 _dom('> a').set('href', 'javascript:alert(1)'); // Escribe '' y avisa en consola</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 			<h2 id="technical_details">4. Características técnicas</h2>
-			<p><strong>Estilo computado solo si hace falta:</strong> al leer un estilo, se retorna primero el valor <i>inline</i> y solo se llama a <code>getComputedStyle</code> cuando este está vacío.</p>
-			<p><strong>Normalización de rutas:</strong> se eliminan todos los espacios de la ruta, y los puntos al inicio o al final (<code>' style.color. '</code> equivale a <code>'style.color'</code>).</p>
-			<p><strong>Rutas inexistentes:</strong> si un tramo intermedio de la ruta no existe o tiene un valor falso (como <code>null</code>, <code>0</code> o <code>''</code>), la lectura devuelve <code>undefined</code> para ese elemento y la escritura no hace nada.</p>
-			<p><strong>Errores:</strong> no llegan a quien llama como excepción. El núcleo de Estructura los captura y los muestra en la consola al momento, y el método retorna el objeto de métodos en lugar de un array.</p>
-			<p>Ocurren con una propiedad vacía (también cuando queda vacía tras limpiar el nombre, como <code>.data('data-')</code>) o que no es un <code>String</code> (tampoco al escribir: no se convierte en texto), con un selector CSS no válido, con una ruta <code>style</code>/<code>dataset</code> que no tiene exactamente un nivel más (<code>'style.color'</code> es válida; <code>'style'</code> y <code>'style.a.b'</code> no), al escribir en una ruta que tiene <code>__proto__</code> en cualquier tramo, o <code>constructor</code> o <code>prototype</code> antes del último (cambiaría objetos que comparten todos los demás), cuando el propio DOM rechaza la lectura o la escritura (el mensaje muestra la propiedad), y cuando el callback de <code>.each()</code> lanza un error, que además detiene la iteración.</p>
-			<p>La consola muestra la clase y el mensaje del error, sin su pila; con <code>_dom.config({ errors: 'throw' })</code> el error sí llega a quien llama: el del callback de <code>.each()</code> tal como es, con su pila, y el de una lectura o una escritura que el DOM rechaza, con el original en su propiedad <code>cause</code>.</p>
+			<p><strong>Rutas inexistentes:</strong> si un tramo intermedio de la ruta no existe o tiene un valor falso, la lectura da <code>undefined</code> para ese elemento, y la escritura no hace nada.</p>
+			<p><strong>Errores:</strong> no llegan a quien llama: se muestran en la consola, y el método devuelve el objeto de métodos. Con <code>_dom.config({ errors: 'throw' })</code> sí llegan; cuando es el DOM el que rechaza la lectura o la escritura, el error original está en la propiedad <code>cause</code>.</p>
+			<p>Ocurren con una propiedad vacía o que no es un <code>String</code>, con un selector CSS no válido, con una ruta <code>style</code> o <code>dataset</code> que no tiene exactamente un nivel más (<code>'style.color'</code>), al escribir en una ruta con <code>__proto__</code>, o con <code>constructor</code> o <code>prototype</code> antes del último tramo, cuando el DOM rechaza la lectura o la escritura, y cuando el callback de <code>.each()</code> lanza un error, que además detiene la iteración.</p>
 		</section>
 	</main>
 </div>

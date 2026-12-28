@@ -41,7 +41,7 @@ test('the requests wait until the Worker is ready, and are sent in their order',
   assert.equal(posted.length, 2);
 });
 
-test('REP-3: a Worker that cannot be loaded, or SQLite without WebAssembly, fails every request', LIMIT, async () => {
+test('a Worker that cannot be loaded, or SQLite without WebAssembly, fails every request', LIMIT, async () => {
   for (const fail of [(p) => p.worker.onerror({ message: 'not found' }), (p) => p.answer({ error: 'no WebAssembly' })]) {
     const p = page();
     let response;
@@ -62,7 +62,7 @@ test('REP-3: a Worker that cannot be loaded, or SQLite without WebAssembly, fail
   }
 });
 
-test('REP-3: the time limit rejects the promise; a late response goes to unhandledResponse', LIMIT, async () => {
+test('the time limit rejects the promise; a late response goes to unhandledResponse', LIMIT, async () => {
   const { sqlite, posted, answer } = page();
   answer({ sqlite: true });
   const late = [];
@@ -75,7 +75,7 @@ test('REP-3: the time limit rejects the promise; a late response goes to unhandl
   assert.deepEqual((await inTime).get['*'].result, []);
 });
 
-test('X-SQL-8: a time limit that setTimeout() does not admit is the longest one', LIMIT, async () => {
+test('a time limit that setTimeout() does not admit is the longest one', LIMIT, async () => {
   const { sqlite, posted, answer } = page();
   answer({ sqlite: true });
   const results = [Infinity, 2 ** 31, 1e12].map((limit) => sqlite({ '*': true }).get(null, limit));
@@ -85,7 +85,7 @@ test('X-SQL-8: a time limit that setTimeout() does not admit is the longest one'
   assert.deepEqual((await Promise.all(results.concat(called))).map((res) => res.get['*'].result), posted.map(({ id }) => [id]));
 });
 
-test('SQL-3: a request that cannot be cloned fails alone; an error of a started Worker is only reported', LIMIT, async () => {
+test('a request that cannot be cloned fails alone; an error of a started Worker is only reported', LIMIT, async () => {
   const { sqlite, posted, errors, worker, answer } = page();
   answer({ sqlite: true });
   await assert.rejects(sqlite({ fails: true }).row(), /could not be sent to the SQLite worker: cannot be cloned/);
@@ -100,7 +100,7 @@ test('SQL-3: a request that cannot be cloned fails alone; an error of a started 
 const tick = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 const firstKey = (message) => Object.keys(message.column || message.row)[0];
 
-test('SQL-3, R-SQL-6: while the Worker starts, a request that cannot be cloned fails alone and after the queue is sent', LIMIT, async () => {
+test('while the Worker starts, a request that cannot be cloned fails alone and after the queue is sent', LIMIT, async () => {
   const { sqlite, posted, answer } = page();
   let failure;
   sqlite({ name: 'v' }).column(() => {});
@@ -119,7 +119,7 @@ test('SQL-3, R-SQL-6: while the Worker starts, a request that cannot be cloned f
   assert.equal((await last).row.id, 3);
 });
 
-test('R-SQL-6: a callback never runs before its method returns', LIMIT, async () => {
+test('a callback never runs before its method returns', LIMIT, async () => {
   const started = page();
   started.answer({ sqlite: true });
   const failed = page();
@@ -139,7 +139,7 @@ test('R-SQL-6: a callback never runs before its method returns', LIMIT, async ()
   assert.match(started.errors[0], /callback error: Error: in the callback/);
 });
 
-test('R-SQL-1: each request tells the Worker which response was the last one received', LIMIT, async () => {
+test('each request tells the Worker which response was the last one received', LIMIT, async () => {
   const { sqlite, posted, answer } = page();
   answer({ sqlite: true });
   // Written one after another, without waiting: the three are sent before any response arrives
@@ -162,7 +162,7 @@ test('R-SQL-1: each request tells the Worker which response was the last one rec
   assert.equal(posted[posted.length - 1].seen, posted[2].id);
 });
 
-test('R-SQL-7: a load that fails because the Worker cannot be created is not recorded as done', LIMIT, () => {
+test('a load that fails because the Worker cannot be created is not recorded as done', LIMIT, () => {
   let blocked = true;
   const warnings = [];
   function Worker() { if (blocked) { throw new Error('blocked by the policy'); } }

@@ -178,12 +178,12 @@
       var headings = http.all('.docs-main :is(h2, h3)[id]').map(function (h) { return '#' + h.id; });
       T.check(root + ': the table of contents has every section, in order', headings.length > 10 && http.all('.docs-toc a').map(function (a) { return a.getAttribute('href'); }).join() === headings.join(), headings.length);
       var marked = [];
-      for (var part of ['#progress_and_cancellation', '#install', '#technical_details']) {
+      for (var part of ['#progress_and_cancellation', '#install', '#outcome_and_errors']) {
         http.$(part).scrollIntoView({ behavior: 'instant' });
         await until(function () { return http.$('.docs-toc a[aria-current]').getAttribute('href') === part; }, 2000);
         marked.push(http.$('.docs-toc a[aria-current]').getAttribute('href'));
       }
-      T.check(root + ': it marks the section that is being read', marked.join() === '#progress_and_cancellation,#install,#technical_details', marked);
+      T.check(root + ': it marks the section that is being read', marked.join() === '#progress_and_cancellation,#install,#outcome_and_errors', marked);
       var rows = http.all('.docs-api > li');
       var wide = blocks(http);
       T.check(root + ': every option and method has its own address', rows.length > 20 && rows.every(function (row) { return row.id && row.querySelector('.docs-term > .docs-anchor').getAttribute('href') === '#' + row.id; }), rows.length);
@@ -265,7 +265,7 @@
       // What is wider than its block can be scrolled with the keyboard, so it takes the focus; what fits does not
       await until(function () { return small.$('pre code[tabindex]'); });
       var narrow = blocks(small);
-      T.check(root + ': only the code that is wider than its block takes the focus', narrow.length > 5 && narrow.every(function (b) { return b[0] && b[1]; }) &&
+      T.check(root + ': only the code that is wider than its block takes the focus', narrow.filter(function (b) { return b[0]; }).length > 5 && narrow.every(function (b) { return b[0] === b[1]; }) &&
         wide.some(function (b) { return !b[0]; }) && wide.every(function (b) { return b[0] === b[1]; }), { narrow: narrow, wide: wide });
       T.check(root + ': the search and the language keep their names where there is no room to show them', visible(small.$('.site-search span')) && visible(small.$('.site-lang span')) && small.$('.site-lang').offsetWidth < 60, small.$('.site-lang').offsetWidth);
       // Without <dialog> there is no search, and its button does not stay

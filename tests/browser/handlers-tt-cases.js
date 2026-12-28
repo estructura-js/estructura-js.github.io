@@ -17,10 +17,10 @@
     var handlers = { keep: function () {} };
     _handlers(handlers).start(box);
     var copy = handlers.keep.first && handlers.keep.first.initialElement;
-    T.check('R-HND-6: .start() copies the element', !!copy && copy !== link && copy.getAttribute('data-e-handler-id') === 'first' && copy.ownerDocument !== document, !!copy);
-    T.check('R-HND-6: the relative URLs of the copy are the ones of the page', !!copy && copy.href === link.href, copy && copy.href);
+    T.check('.start() copies the element', !!copy && copy !== link && copy.getAttribute('data-e-handler-id') === 'first' && copy.ownerDocument !== document, !!copy);
+    T.check('the relative URLs of the copy are the ones of the page', !!copy && copy.href === link.href, copy && copy.href);
     await T.wait(100);
-    T.check('R-HND-6: the policy of the page is not violated', blocked.length === 0, blocked);
+    T.check('the policy of the page is not violated', blocked.length === 0, blocked);
 
     var refused = false, known = blocked.length;
     try { document.createElement('div').innerHTML = '<b>text</b>'; }

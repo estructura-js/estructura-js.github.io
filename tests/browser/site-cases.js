@@ -41,7 +41,7 @@
   // What the demo of each page shows, given its document; true or the text that is there
   var DEMOS = {
     http: function (doc) { return /test\/req: \S/.test(doc.getElementById('test').textContent) || doc.getElementById('test').textContent; },
-    // R-SIT-5: the demo runs once Docs.init() has added its links, so it reaches every link of the page, and it leaves
+    // The demo runs once Docs.init() has added its links, so it reaches every link of the page, and it leaves
     // all of them with the style of the page
     dom: function (doc) {
       doc.querySelector('h1, h2').click();
@@ -69,7 +69,7 @@
     ['/', '/es/'].forEach(function (root) {
       urls.push(root, root + 'guide/', root + 'examples/auth-multiuser-interface/', root + 'examples/pos-services-and-products/');
       NAMES.forEach(function (name) { urls.push(root + 'extensions/' + name + '/'); });
-      // R-SIT-4: its demo is run by sqlite-cases.js (it needs an isolated page); here, its policy and its metadata
+      // Its demo is run by sqlite-cases.js (it needs an isolated page); here, its policy and its metadata
       urls.push(root + 'extensions/sqlite.frontend/');
     });
     urls.push('/404.html');
@@ -91,8 +91,8 @@
       }
       page.frame.remove();
     }
-    T.check('REP-4: no page has scripts or styles blocked by its own policy, nor errors in the console', problems.length === 0, problems);
-    T.check('REP-4: every page has a policy, the metadata of social networks with one image, and scripts with "defer"', unlike.length === 0, unlike);
+    T.check('no page has scripts or styles blocked by its own policy, nor errors in the console', problems.length === 0, problems);
+    T.check('every page has a policy, the metadata of social networks with one image, and scripts with "defer"', unlike.length === 0, unlike);
 
     // The "Copy" button
     var http = await open('/es/extensions/http/'), pre = http.doc.querySelector('pre'), button = pre.querySelector('button.copy'), code = pre.querySelector('code');
@@ -100,22 +100,22 @@
     Object.defineProperty(http.win.navigator, 'clipboard', { configurable: true, value: { writeText: function (text) { written.push(text); return accept ? Promise.resolve() : Promise.reject(new Error('NotAllowedError')); } } });
     http.doc.execCommand = function () { return false; };
     code.click();
-    T.check('SIT-2: a click on the code does not copy it', written.length === 0, written);
+    T.check('a click on the code does not copy it', written.length === 0, written);
     http.win.getSelection().selectAllChildren(http.doc.querySelector('h1, h2'));
     button.click();
     await T.wait(20);
-    T.check('SIT-2: the button copies the code, also with other text selected', written.length === 1 && written[0] === code.textContent && button.textContent === 'Copiado', { written: written, button: button.textContent });
+    T.check('the button copies the code, also with other text selected', written.length === 1 && written[0] === code.textContent && button.textContent === 'Copiado', { written: written, button: button.textContent });
     accept = false;
     button.click();
     await T.wait(20);
-    T.check('SIT-1: when the browser does not allow it, the button says so and the code is selected',
+    T.check('when the browser does not allow it, the button says so and the code is selected',
       button.textContent === 'No se copió: el código queda seleccionado' && String(http.win.getSelection()).replace(/\r/g, '').trim() === code.textContent.trim(), { button: button.textContent, selected: String(http.win.getSelection()) });
-    // R-SIT-2: the fallback selects a temporary textarea; the focus goes back to the button
+    // The fallback selects a temporary textarea; the focus goes back to the button
     button.focus();
     button.click();
     await T.wait(20);
-    T.check('R-SIT-2: after a copy that the browser does not allow, the focus is still on the button', http.doc.activeElement === button, http.doc.activeElement && http.doc.activeElement.nodeName);
-    // T-SIT-1: a page without the Clipboard API (it is not in "http:" pages)
+    T.check('after a copy that the browser does not allow, the focus is still on the button', http.doc.activeElement === button, http.doc.activeElement && http.doc.activeElement.nodeName);
+    // A page without the Clipboard API (it is not in "http:" pages)
     var selected = [], areas = http.doc.querySelectorAll('textarea').length;
     Object.defineProperty(http.win.navigator, 'clipboard', { configurable: true, value: undefined });
     http.doc.execCommand = function (name) {
@@ -128,26 +128,26 @@
     var labels = [button.textContent, button.classList.contains('is-copied')];
     await T.wait(300);
     labels.push(button.textContent, button.classList.contains('is-copied'));
-    T.check('T-SIT-1: without the Clipboard API the button copies the code with a temporary field, says so, and offers to copy again',
+    T.check('without the Clipboard API the button copies the code with a temporary field, says so, and offers to copy again',
       selected.join('|') === 'copy|' + code.textContent.replace(/\r\n/g, '\n') && http.doc.querySelectorAll('textarea').length === areas && labels.join() === 'Copiado,true,Copiar,false', { selected: selected, labels: labels });
     http.frame.remove();
 
-    // R-SIT-1, R-SIT-4: the install line of the home page, which is not a <pre>
+    // The install line of the home page, which is not a <pre>
     var home = await open('/'), install = home.doc.querySelector('.site-install'), installButton = install.querySelector('button.copy'), copiedAtHome = [];
     Object.defineProperty(home.win.navigator, 'clipboard', { configurable: true, value: { writeText: function (text) { copiedAtHome.push(text); return Promise.resolve(); } } });
     install.querySelector('code').click();
     var afterCode = copiedAtHome.length;
     installButton.click();
     await T.wait(20);
-    T.check('R-SIT-1: in the install line of the home page only the button copies, and the line does not show the copy cursor',
+    T.check('in the install line of the home page only the button copies, and the line does not show the copy cursor',
       afterCode === 0 && copiedAtHome.join() === 'npm install estructura-js' && installButton.textContent === 'Copied' && home.win.getComputedStyle(install).cursor !== 'copy',
       { afterCode: afterCode, copied: copiedAtHome, button: installButton.textContent, cursor: home.win.getComputedStyle(install).cursor });
     home.frame.remove();
     http = await open('/es/extensions/http/');
-    T.check('SIT-3: the page does not add types to the core', http.win._e.type('print').join() === 'String', http.win._e.type('print').join());
+    T.check('the page does not add types to the core', http.win._e.type('print').join() === 'String', http.win._e.type('print').join());
     http.frame.remove();
 
-    // Z-SIT-1: the demo of Routing changes the address of the page, which is the base of its relative links
+    // The demo of Routing changes the address of the page, which is the base of its relative links
     var moved = [], paths = [], checked = 0;
     for (var routingUrl of ['/extensions/routing/', '/es/extensions/routing/']) {
       var routing = await open(routingUrl), targets = function () {
@@ -162,7 +162,7 @@
       routing.frame.remove();
     }
     T.check('Control: the demo of Routing changes the address of the page', paths.length === 2 && paths.every(function (path) { return /\/extensions\/routing\/test\/\d+$/.test(path); }), paths);
-    T.check('Z-SIT-1: after using the demo of Routing, every link of the page and its icon lead to the same address', checked > 30 && moved.length === 0, { checked: checked, moved: moved });
+    T.check('after using the demo of Routing, every link of the page and its icon lead to the same address', checked > 30 && moved.length === 0, { checked: checked, moved: moved });
 
     // The page is not scrolled sideways, so what does not fit in it cannot be reached
     var cut = [], narrow, links;
@@ -190,7 +190,7 @@
       }
       narrow.frame.remove();
     }
-    T.check('T-SIT-1: every link and button of the top bar fits in it, from 320 pixels (also an ordinary window with 400% zoom)', cut.length === 0, cut);
+    T.check('every link and button of the top bar fits in it, from 320 pixels (also an ordinary window with 400% zoom)', cut.length === 0, cut);
 
     T.done();
   }

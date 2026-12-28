@@ -15,7 +15,7 @@ const { events: _events } = load('events');
 
 const fire = (target, type) => target.dispatchEvent(new Event(type));
 
-test('H-06.4c: .off() inside a callback stops the remaining callbacks of that event', () => {
+test('.off() inside a callback stops the remaining callbacks of that event', () => {
   const target = new EventTarget();
   const ran = [];
   _events(target).on('click', () => { ran.push('A'); _events(target).off('click'); });
@@ -27,7 +27,7 @@ test('H-06.4c: .off() inside a callback stops the remaining callbacks of that ev
   assert.deepEqual(ran, ['A']);
 });
 
-test('H-06.4c: replacing or pausing the callbacks inside a callback stops the old ones', () => {
+test('replacing or pausing the callbacks inside a callback stops the old ones', () => {
   const replaced = new EventTarget();
   const ran = [];
   _events(replaced).on('click', () => { ran.push('A'); _events(replaced).on('click', () => { ran.push('new'); }, { overwrite: true }); });
@@ -48,7 +48,7 @@ test('H-06.4c: replacing or pausing the callbacks inside a callback stops the ol
   assert.deepEqual(order, ['A', 'A']);
 });
 
-test('H-06.4c: a callback that registers itself again does not run again in the same dispatch', () => {
+test('a callback that registers itself again does not run again in the same dispatch', () => {
   const target = new EventTarget();
   let runs = 0;
   function again() {
@@ -73,7 +73,7 @@ test('H-06.4c: a callback that registers itself again does not run again in the 
   assert.equal(onceRuns, 2);
 });
 
-test('H-06.2b: .on({ once: true }) without a name runs every callback and removes only the once registrations', () => {
+test('.on({ once: true }) without a name runs every callback and removes only the once registrations', () => {
   const target = new EventTarget();
   const ran = [];
   _events(target).on('click', () => { ran.push('default'); });
@@ -90,7 +90,7 @@ test('H-06.2b: .on({ once: true }) without a name runs every callback and remove
   assert.deepEqual(ran, ['default']);
 });
 
-test('N-01: "once" registrations in two namespaces of the same event both run', () => {
+test('"once" registrations in two namespaces of the same event both run', () => {
   const target = new EventTarget();
   const ran = [];
   _events(target).on('click', () => { ran.push('A'); }, { once: true });
@@ -101,7 +101,7 @@ test('N-01: "once" registrations in two namespaces of the same event both run', 
   assert.deepEqual(ran, ['A', 'B']);
 });
 
-test('H-06.3: an empty first argument followed by a config applies the config', () => {
+test('an empty first argument followed by a config applies the config', () => {
   for (const empty of ['', null, undefined]) {
     const target = new EventTarget();
     let runs = 0;
@@ -115,7 +115,7 @@ test('H-06.3: an empty first argument followed by a config applies the config', 
   }
 });
 
-test('N-02: .on("", { resume: true }) resumes without running the callbacks', () => {
+test('.on("", { resume: true }) resumes without running the callbacks', () => {
   const target = new EventTarget();
   let runs = 0;
   _events(target).on('click', () => { runs++; });
@@ -129,8 +129,8 @@ test('N-02: .on("", { resume: true }) resumes without running the callbacks', ()
   assert.equal(runs, 1, 'resumed');
 });
 
-test('H-06.2a: the native listener does not read the config of the registration again', () => {
-  // "resume" in the first registration of a mode no longer silences that mode
+test('the native listener does not read the config of the registration again', () => {
+  // "resume" in the first registration of a mode does not silence that mode
   const resumed = new EventTarget();
   const ran = [];
   _events(resumed).on('click', () => { ran.push('A'); }, { resume: true });
@@ -281,7 +281,7 @@ function warnings(fn) {
   return list;
 }
 
-test('EVT-1: a callback that throws null or a text does not stop the others', () => {
+test('a callback that throws null or a text does not stop the others', () => {
   _events.config({ errors: 'throw' });
   try {
     for (const value of [null, undefined, 'text', Object.create(null)]) {
@@ -299,7 +299,7 @@ test('EVT-1: a callback that throws null or a text does not stop the others', ()
   }
 });
 
-test('EVT-2: arguments of another type neither run nor remove callbacks', () => {
+test('arguments of another type neither run nor remove callbacks', () => {
   const target = new EventTarget();
   let runs = 0;
   _events(target).on('click', () => { runs++; });
@@ -307,7 +307,7 @@ test('EVT-2: arguments of another type neither run nor remove callbacks', () => 
     ...['text', 5, true, []].map((value) => () => _events(target).on('click', value)),
     ...[5, true, NaN, []].flatMap((value) => [() => _events(target).off(value), () => _events(target).on(value), () => _events(target).off('click', value)]),
     () => _events(target).off('click', () => {}),
-    // R-NUC-1: a callback that is given without a value is not a manual trigger, and what follows the options is another mistake
+    // A callback that is given without a value is not a manual trigger, and what follows the options is another mistake
     ...[undefined, null].flatMap((value) => [() => _events(target).on('click', value), () => _events(target).on('click.ns, keyup', value), () => _events(target).on('click', value, { once: true })]),
     () => _events(target).on('click', { resume: true }, true)
   ];
@@ -329,7 +329,7 @@ test('EVT-2: arguments of another type neither run nor remove callbacks', () => 
   assert.equal(ran, 6);
 });
 
-test('W-EVT-1: a callback followed by something that is not options (the boolean of addEventListener) is registered, with a warning', () => {
+test('a callback followed by something that is not options (the boolean of addEventListener) is registered, with a warning', () => {
   for (const value of [true, false, 'capture', 5, []]) {
     const target = new EventTarget();
     let runs = 0;
@@ -345,7 +345,7 @@ test('W-EVT-1: a callback followed by something that is not options (the boolean
   }
 });
 
-test('T-EVT-1: a callback without an event name is reported, also after an empty value, the options or a namespace', () => {
+test('a callback without an event name is reported, also after an empty value, the options or a namespace', () => {
   const target = new EventTarget();
   let runs = 0;
   const fn = () => { runs++; };
@@ -366,7 +366,7 @@ test('T-EVT-1: a callback without an event name is reported, also after an empty
   assert.deepEqual(warnings(() => { _events(target).on('.ns').on('', {}).on(null, { resume: true }).off('.ns').off('', { pause: true }); }), []);
 });
 
-test('EVT-3: removing the callbacks of a signal also removes its "abort" listener', () => {
+test('removing the callbacks of a signal also removes its "abort" listener', () => {
   // Not a real EventTarget: the one of Node adds its own "abort" listeners to the signal
   const target = { addEventListener() {}, removeEventListener() {} };
   const { signal } = new AbortController();
@@ -381,7 +381,7 @@ test('EVT-3: removing the callbacks of a signal also removes its "abort" listene
   assert.equal(listeners, 0);
 });
 
-test('X-EVT-6: a "once" callback is removed when it runs, not with the others of its registration', () => {
+test('a "once" callback is removed when it runs, not with the others of its registration', () => {
   const click = (fns) => {
     const target = new EventTarget(), ran = [], left = [];
     fns.forEach((fn, i) => { _events(target).on('click', (e) => { ran.push(i); fn(e, target); }, { once: true }); });
@@ -418,7 +418,7 @@ test('X-EVT-6: a "once" callback is removed when it runs, not with the others of
   assert.equal(runs, 4);
 });
 
-test('X-EVT-1: stopImmediatePropagation() stops the callbacks that follow, which share one native listener', () => {
+test('stopImmediatePropagation() stops the callbacks that follow, which share one native listener', () => {
   const target = new EventTarget(), ran = [];
   let stop = true;
   _events(target).on('click.check', (e) => { ran.push('check'); if (stop) { e.stopImmediatePropagation(); } });
@@ -458,7 +458,7 @@ test('X-EVT-1: stopImmediatePropagation() stops the callbacks that follow, which
   assert.deepEqual([seen, own.stopImmediatePropagation === method], [['own', 'frozen', 'second'], true]);
 });
 
-test('X-EVT-7: the event that the callbacks share can be copied, frozen or changed by one of them', () => {
+test('the event that the callbacks share can be copied, frozen or changed by one of them', () => {
   const emitter = { addEventListener(name, fn) { this.dispatch = fn; }, removeEventListener() {} }, ran = [];
   class Message { stopImmediatePropagation() { ran.push(this.name || 'stop'); } }
   const listen = (...fns) => {
@@ -508,7 +508,7 @@ test('X-EVT-7: the event that the callbacks share can be copied, frozen or chang
   assert.deepEqual(ran, ['b']);
 });
 
-test('X-EVT-8: a target that registers its own callback when it gets its first listener keeps both', () => {
+test('a target that registers its own callback when it gets its first listener keeps both', () => {
   class Feed extends EventTarget {
     addEventListener(type, fn, options) {
       if (!this.started) { this.started = true; _events(this).on(type, () => { ran.push('feed'); }); }
@@ -524,7 +524,7 @@ test('X-EVT-8: a target that registers its own callback when it gets its first l
   assert.equal(ran.length, 2, 'and .off() removes both');
 });
 
-test('X-EVT-2: a registration that the browser rejects leaves nothing: the ones that follow work', () => {
+test('a registration that the browser rejects leaves nothing: the ones that follow work', () => {
   const target = new EventTarget(), ran = [];
   _events(target).on('click', () => { ran.push('wrong'); }, { signal: null });
   _events(target).on('click', () => { ran.push('valid'); });
@@ -533,7 +533,7 @@ test('X-EVT-2: a registration that the browser rejects leaves nothing: the ones 
   assert.deepEqual(ran, ['valid', 'valid once']);
 });
 
-test('X-EVT-9: a target whose addEventListener() throws after it has kept the listener does not run the callbacks twice', () => {
+test('a target whose addEventListener() throws after it has kept the listener does not run the callbacks twice', () => {
   class Late extends EventTarget {
     constructor() { super(); this.added = this.removed = 0; }
     addEventListener(...args) { super.addEventListener(...args); if (++this.added === 1) { throw new Error('late'); } }
@@ -557,7 +557,7 @@ test('X-EVT-9: a target whose addEventListener() throws after it has kept the li
   assert.match(reported.join('\n'), /late/);
 });
 
-test('X-EVT-3: a signal that lasts more than the elements does not keep them in memory', async () => {
+test('a signal that lasts more than the elements does not keep them in memory', async () => {
   const controller = new AbortController(), refs = [];
   (() => {
     for (let i = 0; i < 5; i++) {
@@ -583,7 +583,7 @@ test('X-EVT-3: a signal that lasts more than the elements does not keep them in 
   assert.deepEqual(ran, ['b', 'b', 'a2']);
 });
 
-test('X-EVT-4: what changes during a dispatch, also in the namespaces that follow', () => {
+test('what changes during a dispatch, also in the namespaces that follow', () => {
   // A callback that is registered waits for the next event, in any namespace
   const target = new EventTarget(), ran = [];
   _events(target).on('click.a', () => { ran.push('a'); if (ran.length < 9) { _events(target).on('click.b', () => { ran.push('new'); }); _events(target).on('click.c', () => { ran.push('c'); }); } });
@@ -622,7 +622,7 @@ test('X-EVT-4: what changes during a dispatch, also in the namespaces that follo
   assert.deepEqual(again, ['a']);
 });
 
-test('X-EVT-5: in a list, or with several events, an error does not leave out what follows', () => {
+test('in a list, or with several events, an error does not leave out what follows', () => {
   const list = [new EventTarget(), new EventTarget(), new EventTarget()], ran = [];
   const nodes = Object.assign({ [Symbol.toStringTag]: 'NodeList', length: 3 }, list);
   const reported = [], error = console.error;
@@ -638,7 +638,7 @@ test('X-EVT-5: in a list, or with several events, an error does not leave out wh
   assert.match(text, /other\.: 0: boom/);
 });
 
-test('EVT-4, EVT-5: "passive: false" is a mode of its own, and an unknown option is not a mode', () => {
+test('"passive: false" is a mode of its own, and an unknown option is not a mode', () => {
   const target = new EventTarget();
   const options = [];
   const add = target.addEventListener;
@@ -668,7 +668,7 @@ test('Control: .off() of an event with options that are undefined or null remove
   }
 });
 
-test('EVT-6: a callback registered in a paused namespace waits for "resume"; "overwrite" ends the pause', () => {
+test('a callback registered in a paused namespace waits for "resume"; "overwrite" ends the pause', () => {
   const target = new EventTarget();
   const ran = [];
   _events(target).on('click.a', () => { ran.push('a1'); });
@@ -716,7 +716,7 @@ test('The error thrown at the end has in "cause" what the first callback that fa
   assert.equal(error.cause, own);
 });
 
-test('R-NUC-6: every element of a live collection is reached', () => {
+test('every element of a live collection is reached', () => {
   const elements = [1, 2, 3, 4].map(() => Object.assign(new EventTarget(), { className: 'x' }));
   // A list that, like getElementsByClassName(), only holds the elements with that class
   const live = (className) => new Proxy([], {
@@ -733,7 +733,7 @@ test('R-NUC-6: every element of a live collection is reached', () => {
   assert.deepEqual(elements.map((el) => el.className), ['y', 'y', 'y', 'y']);
 });
 
-test('R-NUC-10: a thrown value that fails when it is read does not stop the other callbacks', () => {
+test('a thrown value that fails when it is read does not stop the other callbacks', () => {
   const revoked = Proxy.revocable({}, {});
   revoked.revoke();
   const values = [[revoked.proxy, '[unknown error]'], [{ get message() { throw new Error('no message'); } }, '[object Object]']];

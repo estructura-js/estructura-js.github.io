@@ -58,21 +58,21 @@
       view.firstChild.click();
       texts.push(view.textContent);
     });
-    T.check('R-HND-1: a view replaced before .end(view) and .start(view) is painted every time',
+    T.check('a view replaced before .end(view) and .start(view) is painted every time',
       texts.join() === 'painted,painted,painted' && seen.join() === 'one true,two true,three true', { texts: texts, seen: seen });
 
     _handlers(painter).end('#view');
     show('four');
     _handlers(painter).start('#view');
     view.firstChild.click();
-    T.check('R-HND-1: and the documented order (end, replace, start) works afterwards', view.textContent === 'painted' && seen[3] === 'four true', { text: view.textContent, seen: seen });
+    T.check('and the documented order (end, replace, start) works afterwards', view.textContent === 'painted' && seen[3] === 'four true', { text: view.textContent, seen: seen });
 
     // Another ID, started from another start node, and removed without .end(): no element takes its place
     view.innerHTML = '<b data-e-handler="paint" data-e-handler-id="j" data-e-handler-event="click" data-v="five">not painted</b>';
     _handlers(painter).start(view);
     view.innerHTML = '';
     _handlers(painter).end();
-    T.check('R-HND-1: .end() of the document releases the elements that left it without .end()', Object.keys(painter.paint).length === 0, Object.keys(painter.paint));
+    T.check('.end() of the document releases the elements that left it without .end()', Object.keys(painter.paint).length === 0, Object.keys(painter.paint));
     stage.removeChild(view);
 
     var work = [20, 400].map(function (outside) {
@@ -87,7 +87,7 @@
       stage.removeChild(big);
       return { reads: reads, left: left };
     });
-    T.check('R-HND-3: .end(node) does the same work with 20 and with 400 elements started outside the node',
+    T.check('.end(node) does the same work with 20 and with 400 elements started outside the node',
       work[0].reads === work[1].reads && work[0].left === 20 && work[1].left === 400, work);
 
     var thrown = null;
@@ -103,9 +103,9 @@
     var clicked = scope('<button data-e-handler="dom" data-e-handler-id="i" data-e-handler-event="click"></button>');
     _handlers(failing).start(clicked);
     clicked.firstChild.click();
-    T.check('HND-3: a DOMException thrown by a handler: the error names the handler and has the original message',
+    T.check('a DOMException thrown by a handler: the error names the handler and has the original message',
       errors.length === 1 && /"dom" sequential: /.test(errors[0]) && errors[0].indexOf(thrown.message) !== -1, errors);
-    T.check('HND-3: the DOMException is not modified', thrown instanceof DOMException && thrown.name === 'SyntaxError' && /##/.test(thrown.message), thrown && [thrown.name, thrown.message]);
+    T.check('the DOMException is not modified', thrown instanceof DOMException && thrown.name === 'SyntaxError' && /##/.test(thrown.message), thrown && [thrown.name, thrown.message]);
     _handlers(failing).end(clicked);
     stage.removeChild(clicked);
 
@@ -116,7 +116,7 @@
     finally { _handlers.config({ errors: 'console' }); }
     var cause = caught;
     for (var step = 0; step < 10 && cause && cause !== thrown && cause.cause; step++) { cause = cause.cause; }
-    T.check('HND-3: in .start(), the error of the library names the handler and carries the DOMException in its "cause"',
+    T.check('in .start(), the error of the library names the handler and carries the DOMException in its "cause"',
       !!caught && /"dom" sequential: /.test(caught.message) && cause === thrown, caught && caught.message);
     _handlers(failing).end(started);
     stage.removeChild(started);
@@ -131,7 +131,7 @@
     native.querySelector('#d2').open = true;
     native.querySelector('#field').checkValidity();
     await T.wait(150);
-    T.check('HND-7: toggle and invalid of a descendant do not run the handlers of its ancestors', opened.length === 0, opened);
+    T.check('toggle and invalid of a descendant do not run the handlers of its ancestors', opened.length === 0, opened);
     native.querySelector('#d1').open = true;
     await T.wait(150);
     T.check('Control: the toggle of the element itself runs its handler', opened.join() === 'toggle of d1', opened);
@@ -161,7 +161,7 @@
       if (ran.join() !== 'press in,send in,page in' || !hidden || !unmounted || left || errors.length !== before) { problems.push([name, ran.join(), !!hidden, !!unmounted, left, errors.slice(before)]); }
       stage.removeChild(box);
     });
-    T.check('T-HND-7: a form works whatever the names of its fields', problems.length === 0, problems);
+    T.check('a form works whatever the names of its fields', problems.length === 0, problems);
 
     // A notice that hides itself with what the person typed in it. The section where it was is ended and started again
     // meanwhile, but not the start node of the notice.
@@ -181,7 +181,7 @@
     var returned = show();
     hideButton.click();
     show();
-    T.check('U-HND-1: an element that was unmounted during .end() and .start() comes back as it was, and responds',
+    T.check('an element that was unmounted during .end() and .start() comes back as it was, and responds',
       hiddenNow === 'hide,notice' && returned === typed.parentNode && noticeBox.contains(typed) && typed.value === 'typed' && noticed.join() === 'hide,notice,hide,notice', { ran: noticed, value: typed.value });
     // Ended by its start node, the same notice is shown for something else: it runs the functions of its last .start()
     hideButton.click();
@@ -192,12 +192,12 @@
     _handlers(nextNotice).start(noticeBox);
     noticed = [];
     hideButton.click();
-    T.check('V-HND-1: an unmounted element is ended by its start node, and mounted and started again with another group', kept === '' && returned === typed.parentNode && typed.value === 'typed' && noticed.join() === 'next hide,next notice', [kept, noticed]);
+    T.check('an unmounted element is ended by its start node, and mounted and started again with another group', kept === '' && returned === typed.parentNode && typed.value === 'typed' && noticed.join() === 'next hide,next notice', [kept, noticed]);
     nextNotice.notice.notice.unmount();
     noticeBox.innerHTML = '';
     _handlers(nextNotice).end();
     kept = Object.keys(nextNotice.notice).concat(Object.keys(nextNotice.hide)).join();
-    T.check('U-HND-1: and .end() ends it once its comment is out of the page', kept === '', kept);
+    T.check('and .end() ends it once its comment is out of the page', kept === '', kept);
     stage.removeChild(noticeBox);
 
     // A button closes the dialog that it is inside. The dialog has no data-e-handler-propagation: the page must not get
@@ -232,7 +232,7 @@
       _handlers(dialogGroup).end(dialogBox);
       stage.removeChild(dialogBox);
     });
-    T.check('U-HND-2: a handler that closes or replaces the dialog around it does not change which elements get the click',
+    T.check('a handler that closes or replaces the dialog around it does not change which elements get the click',
       closedBy.end === 'close' && closedBy['end, remove'] === 'close' && closedBy.unmount === 'close,dialog 1' && closedBy.replace === 'close,dialog 2', closedBy);
 
     // this.initialElement of a field, when the handler of an element around it has filled it in during the same .start()
@@ -244,7 +244,7 @@
     };
     _handlers(fillGroup).start(fillBox);
     var initial = [fillGroup.field.text.initialElement.value, fillGroup.field.check.initialElement.checked, fillGroup.fill.form.initialElement.elements[0].value];
-    T.check('U-HND-3: initialElement has the value that a field had when it was started', initial.join() === 'filled,true,', initial);
+    T.check('initialElement has the value that a field had when it was started', initial.join() === 'filled,true,', initial);
     _handlers(fillGroup).end(fillBox);
     stage.removeChild(fillBox);
 
@@ -272,7 +272,7 @@
     steps.push(clickBoth());
     _handlers(pauseGroup).end(pauseBox);
     steps.push(clickBoth());
-    T.check('U-HND-4: .start() respects what the page paused with Events, and registers again what it removed', steps.join('|') === 'one||two|one,two||one,two|', steps);
+    T.check('.start() respects what the page paused with Events, and registers again what it removed', steps.join('|') === 'one||two|one,two||one,two|', steps);
     stage.removeChild(pauseBox);
 
     // The document of an <iframe>
@@ -282,7 +282,7 @@
     _handlers(frameGroup).start(frame.contentDocument);
     frame.contentDocument.querySelector('b').click();
     document.body.click();
-    T.check('T-HND-15: the handlers of the document of an <iframe> run with its events', inFrame.join() === 'click of B', inFrame);
+    T.check('the handlers of the document of an <iframe> run with its events', inFrame.join() === 'click of B', inFrame);
     _handlers(frameGroup).end(frame.contentDocument);
     frame.contentDocument.querySelector('b').click();
     T.check('Control: and .end() with that document ends them', inFrame.length === 1 && Object.keys(frameGroup.log).length === 0, inFrame);
@@ -298,10 +298,10 @@
       _handlers(pageGroup).start(frame.contentDocument);
       frame.contentDocument.querySelector('p').click();
     }
-    T.check('Z-HND-2: the element of the document that an <iframe> has loaded takes the place of the one of the previous document', painted.join() === 'true,true,true', painted);
+    T.check('the element of the document that an <iframe> has loaded takes the place of the one of the previous document', painted.join() === 'true,true,true', painted);
     stage.removeChild(frame);
     _handlers(pageGroup).end();
-    T.check('Z-HND-2: .end() without arguments also ends the ones of a document that is no longer in the page', !Object.keys(pageGroup.mark).length, Object.keys(pageGroup.mark));
+    T.check('.end() without arguments also ends the ones of a document that is no longer in the page', !Object.keys(pageGroup.mark).length, Object.keys(pageGroup.mark));
 
     // Chrome fires "blur" while it takes out the element that has the focus
     var editBox = scope('<input data-e-handler="edit" data-e-handler-id="edit" data-e-handler-event="keydown blur">'), edits = [];
@@ -310,7 +310,7 @@
     errors.length = 0;
     editBox.firstChild.focus();
     editBox.firstChild.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    T.check('Z-HND-8: unmount() of the element that has the focus, whose "blur" handler unmounts it too', /^(blur false,)?keydown false$/.test(edits.join()) && !errors.length && editBox.firstChild.nodeType === 8, [edits, errors]);
+    T.check('unmount() of the element that has the focus, whose "blur" handler unmounts it too', /^(blur false,)?keydown false$/.test(edits.join()) && !errors.length && editBox.firstChild.nodeType === 8, [edits, errors]);
     T.check('Control: and mount() returns it to its place', editGroup.edit.edit.mount() === editBox.firstChild && editBox.firstChild.nodeName === 'INPUT', editBox.innerHTML);
     _handlers(editGroup).end(editBox);
     stage.removeChild(editBox);

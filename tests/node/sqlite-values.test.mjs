@@ -16,7 +16,7 @@ const reset = async (list) => {
 const stored = async () => (await send({ sql: 'SELECT n FROM items ORDER BY rowid' })).sql.result.map((row) => row.n);
 const where = async (condition) => (await send({ get: { n: { where: { n: condition } } } })).get.n.result.map((row) => row.n);
 
-test('T-SQL-6: a number from 2^63 on is stored and compared as it is', async () => {
+test('a number from 2^63 on is stored and compared as it is', async () => {
   // Passed as a 64-bit integer, 1e19 was stored as -8446744073709551616, and 1e300 as 0
   const large = [2 ** 63, 1e19, -1e19, 6.02214076e23, 1e300, Number.MAX_VALUE, -Number.MAX_VALUE, Infinity];
   await reset(large);
@@ -45,7 +45,7 @@ test('Control: the other numbers are stored as integers or as REAL, like before'
   await send({ table: 'items' });
 });
 
-test('T-SQL-13: NaN is an error, not NULL', async () => {
+test('NaN is an error, not NULL', async () => {
   await reset([1, 2]);
   const text = 'Unsupported value (NaN); use null for NULL.';
   assert.equal((await send({ row: { n: NaN } })).error, text);
@@ -59,7 +59,7 @@ test('T-SQL-13: NaN is an error, not NULL', async () => {
   assert.deepEqual(await stored(), [1, 2, null, null]);
 });
 
-test('T-SQL-19: undefined inside the values of IN and BETWEEN is an error, like alone', async () => {
+test('undefined inside the values of IN and BETWEEN is an error, like alone', async () => {
   await reset([1, 2]);
   for (const condition of [{ IN: [undefined, 1] }, { 'NOT IN': [1, undefined] }, { BETWEEN: [undefined, 2] }, { 'NOT BETWEEN': [1, undefined] }]) {
     const response = (await send({ get: { n: { where: { n: condition } } } })).get.n;

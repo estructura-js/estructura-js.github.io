@@ -54,7 +54,7 @@
 	<header class="site-bar">
 		<div class="site-bar-inner">
 			<a class="site-brand" href="../../" aria-label="Estructura: home"><img class="site-brand-logo" src="../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
-			<span class="site-version" title="Core version">v1.24.2</span>
+			<span class="site-version" title="Core version">v1.24.3</span>
 			<nav class="site-links" aria-label="Site">
 				<a href="../../guide/">Guide</a>
 				<a href="../../#extensions" aria-current="true">Extensions</a>
@@ -105,8 +105,8 @@
 
 	<main class="docs-main">
 		<header id="description">
-			<div class="docs-title"><h1 class="title">Reactive</h1><span class="docs-badge" title="Release candidate">RC5</span></div>
-			<p class="docs-lead">Provides two-way data binding between a state object and the DOM. It synchronizes the script’s state with the user interface through templates with configurable delimiters (by default, <code>{{ variable }}</code>). DOM updates are batched and applied asynchronously, in a microtask.</p>
+			<div class="docs-title"><h1 class="title">Reactive</h1><span class="docs-badge" title="Release candidate">RC6</span></div>
+			<p class="docs-lead">Two-way data binding between a state object and the DOM, through templates with configurable delimiters (by default, <code>{{ variable }}</code>). DOM updates are batched and applied in a microtask.</p>
 			<ul class="docs-facts">
 				<li><b>Global:</b> <code>_reactive</code></li>
 				<li><b>Compatibility:</b> <a target="_blank" rel="noopener noreferrer" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-state-reactivity">ES6+</a></li>
@@ -116,7 +116,7 @@
 		</header>
 		<section>
 			<h2 id="install">Import</h2>
-			<p>The core is loaded first, as a UMD script: the extension uses the global variable <code>_e</code>.</p>
+			<p>The core is loaded first, as a UMD script:</p>
 			<pre><code class="language-html">&lt;!-- Core --&gt;
 &lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
 &lt;!-- Reactive --&gt;
@@ -141,54 +141,44 @@ state.name = 'Ana';
 
 		<section>
 			<h2 id="demo">Live demo</h2>
-			<p>This page has a reactive instance on the demo box, with two underscores as the opening and closing delimiters. Every second, the current time is assigned to <code>state.date</code>, and the template below updates on its own.</p>
+			<p>A reactive instance on this box, with two underscores as delimiters. Every second, the current time is assigned to <code>state.date</code>, and the template updates on its own.</p>
 			<p class="docs-demo">Local time: <span id="test">__date__</span></p>
 		</section>
 
 		<section id="docs">
 			<h2 id="initialization">1. Initialization and state</h2>
-			<p>Initialize reactivity by passing any DOM element that is already in the document as the root (usually the view’s container) or <code>document</code>, in which case <code>document.documentElement</code> is used. Templates are compiled and rendered for the first time synchronously when the instance is created.</p>
-			<p>The text of <code>&lt;script&gt;</code> and <code>&lt;noscript&gt;</code> elements is not compiled, so a root such as <code>document</code> does not alter the page’s scripts; their attributes and the text of <code>&lt;style&gt;</code> are compiled. Access the reactive state through the <code>Proxy</code> object returned by the <code>.state()</code> method.</p>
-			<pre><code class="language-javascript">// Initialize reactivity on the document
-var myReactive = _reactive(document.documentElement);
+			<p>The root is any element that is already in the document, usually the view’s container, or <code>document</code> or a <code>ShadowRoot</code>. Its templates are compiled and rendered synchronously, except those in the text of <code>&lt;script&gt;</code> and <code>&lt;noscript&gt;</code>, which are ignored. The state is the <code>Proxy</code> returned by <code>.state()</code>:</p>
+			<pre><code class="language-javascript">var state = _reactive(document.documentElement).state();
 
-// Get the state object
-var state = myReactive.state();
-
-// Write properties to the state
 state.myVariable = 'Hello World';
 // The DOM is updated in the next microtask, not on this line</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p><b>Reserved names:</b> <code>on</code>, <code>off</code>, <code>stop</code>, and <code>event</code> are methods of the state and cannot be used as variables: assigning them throws an error, and a template such as <code>{{off}}</code> is an error too. <code>Symbol</code> keys are not supported either. Any other name is a normal variable, including the names of <code>Object.prototype</code> such as <code>toString</code> or <code>constructor</code>.</p>
-			<p><b>Initialization failures:</b> the root must be a document, or an element, a text node, or a <code>ShadowRoot</code> that is already in a document.</p>
-			<p>With any other root (a comment, an attribute, another <code>DocumentFragment</code>…), with a root that is not connected yet (an element just created and not inserted), with a configuration that is not an object, or with an invalid template (for example, a two-way binding with two variables), <code>_reactive()</code> does not throw the error: it shows it in the console at once and returns an object without the <code>state()</code> method.</p>
-			<p>If the invalid template appears after startup (in a node that is added or modified later), the error is thrown from the <code>MutationObserver</code> callback, after it has processed the rest of the changes it received and the other templates that were added with it.</p>
-			<p><b>Nested roots:</b> avoid creating an instance inside another instance’s root. The first one to compile a template replaces it with its value, and the other one can no longer find it. The templates of nodes that are added later are compiled by both, but each one stays bound only to the last instance that writes it; if both write the same value at once, to both of them, until one writes another value.</p>
+			<p><b>Reserved names:</b> <code>on</code>, <code>off</code>, <code>stop</code>, and <code>event</code> are methods of the state: assigning them, or using them in a template (<code>{{off}}</code>), is an error.</p>
+			<p><b>Initialization failures:</b> with a root that is not in the document yet, an invalid configuration, or an invalid template (such as a two-way binding with two variables), <code>_reactive()</code> shows the error in the console and returns an object without <code>state()</code>. In a node added later, the error is thrown from the callback of the <code>MutationObserver</code>.</p>
+			<p><b>Nested roots:</b> do not create an instance inside another instance’s root. The first one to compile a template replaces it with its value, and the other one no longer finds it.</p>
 			<h2 id="advanced_configuration">2. Advanced configuration</h2>
-			<p>The constructor accepts an optional second argument (<code>Object</code>) to configure custom template delimiters and processors for names and expressions.</p>
-			<p class="docs-label">Configuration options</p>
+			<p>The optional second argument (<code>Object</code>) configures the delimiters and the processors:</p>
 			<ul class="docs-api">
 				<li id="advanced_configuration_variables_prefix">
 					<p class="docs-term"><code>variables_prefix</code> <span class="docs-type">String</span></p>
-					<p>The template’s opening delimiter (default: <code>"{{"</code>).</p>
+					<p>Opening delimiter. By default, <code>"{{"</code>.</p>
 				</li>
 				<li id="advanced_configuration_variables_postfix">
 					<p class="docs-term"><code>variables_postfix</code> <span class="docs-type">String</span></p>
-					<p>The template’s closing delimiter (default: <code>"}}"</code>).</p>
+					<p>Closing delimiter. By default, <code>"}}"</code>.</p>
 				</li>
 				<li id="advanced_configuration_variables_preprocessor">
 					<p class="docs-term"><code>variables_preprocessor</code> <span class="docs-type">Function</span></p>
-					<p>A callback that runs when each template is extracted. It receives the text between the delimiters (without leading or trailing spaces) and a metadata object (<code>{ expr, start, end }</code>). Whatever it returns is used as the variable name (or as the expression text); if it returns a falsy value, the template is ignored and stays as literal text.</p>
+					<p>Receives the text between the delimiters, trimmed, and a metadata object (<code>{ expr, start, end }</code>), and returns the variable name or the expression text. With a falsy value, the template stays as literal text.</p>
 				</li>
 				<li id="advanced_configuration_variables_processor">
 					<p class="docs-term"><code>variables_processor</code> <span class="docs-type">Function</span></p>
-					<p>A callback that computes the initial value of an expression. It runs only once, when the expression is registered. It receives the virtual key (<code>String</code>), the expression text (<code>String</code>), and the state (<code>Object</code>), and whatever it returns is stored in the state.</p>
+					<p>Computes the initial value of an expression, once, when it is registered. It receives the virtual key, the expression text, and the state, and its result is stored in the state.</p>
 				</li>
 				<li id="advanced_configuration_sanitizer">
 					<p class="docs-term"><code>sanitizer</code> <span class="docs-type">Function | false</span></p>
-					<p>The instance’s own sanitizer for values interpolated into attributes, instead of <code>_reactive.sanitize</code>. With <code>false</code>, sanitization is disabled for this instance (see <a href="#sanitization">Sanitization</a>).</p>
+					<p>Sanitizer of this instance for the values interpolated into attributes, instead of <code>_reactive.sanitize</code>. With <code>false</code>, they are not sanitized (see <a href="#sanitization">Sanitization</a>).</p>
 				</li>
 			</ul>
-			<p class="docs-label">Configuration example</p>
 			<pre><code class="language-javascript">var myReactive = _reactive(document.documentElement, {
 	variables_prefix: '[[',
 	variables_postfix: ']]',
@@ -205,26 +195,21 @@ state.myVariable = 'Hello World';
 		} catch(e){ return ''; }
 	}
 });</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p class="docs-callout docs-callout-warn"><b>Warning:</b> evaluating expressions with <code>new Function</code> is equivalent to using <code>eval</code>. It requires a Content Security Policy that allows <code>'unsafe-eval'</code>, and it must never be used with templates that may contain user content.</p>
+			<p class="docs-callout docs-callout-warn"><b>Warning:</b> <code>new Function</code> is equivalent to <code>eval</code>: it requires a Content Security Policy that allows <code>'unsafe-eval'</code>, and it must never be used with templates that may contain user content.</p>
 			<h2 id="templates_and_expressions">3. Templates and expressions</h2>
-			<p>The library automatically classifies the text between delimiters into two categories:</p>
+			<p>The library classifies the text between delimiters into two categories:</p>
 			<ul>
-				<li><b>Simple identifiers:</b> if the text (without leading or trailing spaces) contains only ASCII letters, digits, <code>_</code>, or <code>$</code>, and does not start with a digit (e.g., <code>firstName</code>, <code>my_variable</code>), it is registered directly as a state variable and is updated every time that variable changes. A name with accented letters or ñ (<code>año</code>) is treated as an expression.</li>
-				<li>
-					<p><b>Expressions:</b> if the text contains operators, internal spaces, or object paths (e.g., <code>user.name</code> or <code>a + b</code>), it is treated as an expression and assigned a virtual key based on its position within the text (e.g., <code>_e_7_18</code>). The same expression always uses the same key, even in different nodes.</p>
-					<p>Templates are registered in document order, and those of nodes added later, when they are added: if two different expressions occupy the same position, the one registered later gets a suffix (e.g., <code>_e_7_18_2</code>). The preprocessor also receives expressions, with <code>meta.expr</code> set to <code>true</code>.</p>
-				</li>
+				<li><b>Simple identifiers:</b> ASCII letters, digits, <code>_</code>, or <code>$</code>, without a digit at the start (<code>firstName</code>, <code>my_variable</code>). They are variables of the state: the template is updated every time they change.</li>
+				<li><b>Expressions:</b> any other text (<code>user.name</code>, <code>a + b</code>, <code>año</code>). Each one gets a virtual key based on its position in the text (e.g., <code>_e_7_18</code>), the same one in all the nodes.</li>
 			</ul>
 			<div class="docs-callout docs-callout-warn">
-				<p><b>Important:</b> the value of an expression is computed only once, when it is registered, through <code>variables_processor</code> (without a processor, it stays empty). It is not recomputed when the variables it uses change: in <code>{{a + b}}</code> or <code>{{user.name}}</code>, modifying <code>state.a</code> or <code>state.user</code> does not update the rendered text.</p>
-				<p>In addition, the processor only sees the values the state has at that moment. To change what an expression shows, assign the new value to its virtual key (<code>variables_processor</code> and the <code>createdVariable</code> event receive it) or, better, compute the value in JavaScript and use a simple variable.</p>
+				<p><b>Important:</b> the value of an expression is computed only once, when it is registered, through <code>variables_processor</code> (without it, it stays empty): in <code>{{a + b}}</code> or <code>{{user.name}}</code>, modifying <code>state.a</code> or <code>state.user</code> does not update the text.</p>
+				<p>To change it, assign the new value to its virtual key, which <code>variables_processor</code> and the <code>createdVariable</code> event receive or, better, compute it in JavaScript and use a simple variable.</p>
 			</div>
 			<h3 id="one_way_binding">One-way binding</h3>
-			<p>Applies to text nodes and to regular attributes (such as <code>class</code>, <code>src</code>, <code>id</code>, etc.). Supports several variables or expressions in the same text.</p>
-			<p>An <code>undefined</code> value, or a variable deleted from the state (<code>delete state.x</code>), is written as empty text, and any other value as the text that <code>String()</code> gives (<code>null</code>, as <code>null</code>), or, for an object that only defines <code>valueOf()</code>, as that value.</p>
-			<p>A <code>style</code> attribute with a template has no effect if the Content Security Policy of the page does not allow inline styles: in that case, bind <code>class</code>. For the boolean attributes <code>disabled</code>, <code>checked</code>, <code>readonly</code>, <code>required</code>, and <code>selected</code>, a falsy value (or the text <code>'false'</code>) removes the attribute, and any other value adds it.</p>
-			<p>These attributes accept a single variable or expression and no other text: otherwise, a <code>console.warn</code> is emitted and only the first variable is bound. In <code>checked</code>, which is also a two-way binding, more than one variable makes initialization fail instead.</p>
-			<p>Other boolean attributes (such as <code>hidden</code> or <code>open</code>) are treated as regular attributes: they stay present even if the value is empty.</p>
+			<p>For text nodes and regular attributes (<code>class</code>, <code>src</code>, <code>id</code>…), with one or several variables or expressions in the same text. <code>undefined</code> is written as empty text, and any other value, as <code>String()</code> gives it (<code>null</code>, as <code>null</code>).</p>
+			<p>In the boolean attributes <code>disabled</code>, <code>checked</code>, <code>readonly</code>, <code>required</code>, and <code>selected</code>, a falsy value (or the text <code>'false'</code>) removes the attribute, and any other value adds it. They accept a single variable and no other text. The others, such as <code>hidden</code> or <code>open</code>, are treated as regular attributes: they stay present even if the value is empty.</p>
+			<p>A <code>style</code> attribute has no effect if the Content Security Policy does not allow inline styles: in that case, bind <code>class</code>.</p>
 			<pre><code class="language-html">&lt;!-- Text nodes with identifiers and expressions --&gt;
 &lt;h1&gt;Welcome, {{firstName}} {{lastName}}&lt;/h1&gt;
 &lt;p&gt;Operation: {{1 * 2}}&lt;/p&gt;
@@ -234,20 +219,14 @@ state.myVariable = 'Hello World';
 &lt;div class="alert {{alert_type}}" id="{{record_id}}"&gt;&lt;/div&gt;
 &lt;button disabled="{{locked}}"&gt;Send&lt;/button&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h3 id="two_way_binding">Two-way binding</h3>
-			<p>Carries the changes the user makes in the interface into the state, through the root node’s <code>input</code> and <code>change</code> events. Applies to the <code>value</code> attribute (or <code>checked</code> on checkboxes and radio buttons) and to the text of <code>&lt;textarea&gt;</code> elements.</p>
-			<p>In the other direction, every state change is reflected in the control, including a <code>&lt;textarea&gt;</code> that the user has already edited and a value that another listener of the same event assigns (for example, to normalize it); if the control has the focus, the caret keeps its place in the text (when it is put there again, some browsers fire a <code>select</code> event).</p>
-			<p>The state takes what the user has typed when the event reaches the root: a listener of the control itself runs before that, and still reads the previous value in the state.</p>
-			<p>Because in the <code>input</code> event the control takes that value with every keystroke, remove the spaces at both ends (<code>trim()</code>) in the <code>change</code> event: in <code>input</code>, a space could not be typed at the end of a word.</p>
-			<p>When the user or the state checks a radio button, the browser unchecks the rest of its group without any event, so the variables bound to the <code>checked</code> attribute of those radio buttons (same <code>name</code> and same form, inside the root) are set to <code>false</code>.</p>
-			<p>In a <code>&lt;input type="range"&gt;</code>, whose value the browser fits to its limits, the one of the state is written again when <code>min</code>, <code>max</code>, or <code>step</code> change, and in a <code>&lt;input type="file"&gt;</code>, which a page can only empty, no value of the state other than <code>''</code> is written.</p>
-			<p>These bindings support only one variable: with more than one, initialization fails (see <i>Initialization failures</i>).</p>
-			<p>In the controls that the user edits (text, number, date… <code>&lt;input&gt;</code> elements, <code>&lt;select&gt;</code>, and <code>&lt;textarea&gt;</code>), the spaces around the variable are dropped; with other text around it (<code>value="Hello {{name}}"</code>), the binding is only from the state to the control, and a <code>console.warn</code> is emitted: that text cannot be told apart from what the user types.</p>
-			<p>In elements whose <code>value</code> is not typed by the user, such as <code>&lt;input type="hidden"&gt;</code>, buttons, and <code>&lt;progress&gt;</code>, the value is written as it is, with the spaces and the text around the variable, and without a warning.</p>
-			<p>The user does not change them, but if other code assigns their <code>value</code> and dispatches an <code>input</code> or <code>change</code> event, that value goes to the state too (except in checkboxes and radio buttons, of which only <code>checked</code> is read), as long as the template is the variable alone, without spaces or other text.</p>
-			<p>In that same case, if a <code>&lt;select&gt;</code> does not have the option of the state (because its options are added later, are replaced, or have a template as their value), that option is chosen as soon as it appears, unless in the meantime the page has chosen another one that is neither the first enabled one (the one that the browser shows by itself, even if others are added in front of it in the same task) nor disabled; in a <code>&lt;select multiple&gt;</code>, only the first chosen option is read and written.</p>
-			<p>When a form is reset (<code>&lt;button type="reset"&gt;</code>, <code>form.reset()</code>), the browser does not dispatch <code>input</code> or <code>change</code>, so the state keeps its values even if the controls show others.</p>
-			<p>To make it take the ones they show, dispatch a <code>change</code> event on each control once the browser has reset them, that is, in a listener of the <code>reset</code> event and inside a <code>setTimeout()</code>.</p>
-			<p>The same happens when the user goes back to a page that the browser has to load again, and restores what its controls showed: dispatch the <code>change</code> events in a listener of the <code>pageshow</code> event of <code>window</code>, or put <code>autocomplete="off"</code> in the form so that they are not restored.</p>
+			<p>Carries the changes of the user into the state, through the <code>input</code> and <code>change</code> events of the root. It applies to <code>value</code>, to <code>checked</code> on checkboxes and radio buttons, and to the text of <code>&lt;textarea&gt;</code>, with a single variable.</p>
+			<p>Every change of the state is reflected in the control, and the caret keeps its place in the text. A listener of the control itself runs before the event reaches the root: it still reads the previous value in the state.</p>
+			<p>To remove the spaces at both ends with <code>trim()</code>, use the <code>change</code> event: in <code>input</code>, a space could not be typed at the end of a word.</p>
+			<p>When a radio button is checked, the variables bound to the <code>checked</code> attribute of the rest of its group (same <code>name</code> and form, inside the root) are set to <code>false</code>.</p>
+			<p>With other text around the variable (<code>value="Hello {{name}}"</code>), the binding is only from the state to the control, with a <code>console.warn</code>: that text cannot be told apart from what the user types.</p>
+			<p>If other code assigns the <code>value</code> of an element, such as an <code>&lt;input type="hidden"&gt;</code>, dispatch an <code>input</code> or <code>change</code> event on it for the state to take it.</p>
+			<p>If a <code>&lt;select&gt;</code> does not have the option of the state yet, it is chosen as soon as it is added, unless the page has chosen another one meanwhile. In a <code>&lt;select multiple&gt;</code>, only the first chosen option is read and written.</p>
+			<p>When a form is reset, or the browser restores it on going back to the page, there is no <code>input</code> or <code>change</code> event, and the state keeps its values. For it to take those of the controls, dispatch a <code>change</code> event on each one: in a <code>setTimeout()</code> of the <code>reset</code> event, or in the <code>pageshow</code> event of <code>window</code>.</p>
 			<pre><code class="language-html">&lt;!-- Text input --&gt;
 &lt;input type="text" value="{{myVariable}}"&gt;
 
@@ -257,89 +236,75 @@ state.myVariable = 'Hello World';
 &lt;!-- Textarea --&gt;
 &lt;textarea&gt;{{myVariable}}&lt;/textarea&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h2 id="lifecycle">4. Lifecycle</h2>
-			<p>The state exposes methods to activate, pause, or shut down the instance.</p>
 			<ul class="docs-api">
 				<li id="lifecycle_state_on">
 					<p class="docs-term"><code>state.on()</code></p>
-					<p>Compiles the root node’s templates, renders all variables, and activates the <code>input</code>/<code>change</code> listeners and the <code>MutationObserver</code>. It runs automatically when the instance is created; it can be called again after <code>stop()</code> to resume.</p>
-					<p>An attribute that already has its value is not written again (an <code>&lt;iframe&gt;</code> does not load its <code>src</code> again), and a template that other code has written meanwhile in a bound node replaces the previous one. If writing a node fails in one of those later calls, the instance is activated all the same and the error is thrown at the end.</p>
+					<p>Compiles the templates of the root, renders all the variables, and activates the <code>input</code>/<code>change</code> listeners and the <code>MutationObserver</code>. It runs when the instance is created; call it again to resume after <code>stop()</code>.</p>
 				</li>
 				<li id="lifecycle_state_stop">
 					<p class="docs-term"><code>state.stop()</code></p>
-					<p>Removes the <code>input</code>/<code>change</code> listeners, disconnects the <code>MutationObserver</code>, and discards pending updates, without losing the registrations or the state data. Later assignments to the state still update the nodes that are already registered.</p>
+					<p>Removes the listeners, disconnects the <code>MutationObserver</code>, and discards pending updates. Later assignments to the state still update the nodes that are already registered.</p>
 				</li>
 				<li id="lifecycle_state_off">
 					<p class="docs-term"><code>state.off()</code></p>
-					<p>Calls <code>stop()</code> and then deletes the node and variable registrations. The state values are kept. Templates that have already been rendered do not keep their delimiters, and a state value that contains them is not taken for a template: <code>state.on()</code> does not recover those bindings.</p>
+					<p>Calls <code>stop()</code> and deletes the bindings; the state keeps its values. The templates already rendered no longer have their delimiters, so <code>state.on()</code> does not recover them.</p>
 				</li>
 			</ul>
 			<h2 id="lifecycle_events">5. Lifecycle events</h2>
-			<p>Lets you subscribe callbacks to variable and instance lifecycle events through <code>state.event()</code>. Each event supports a single callback: registering another one replaces the previous one. If a callback throws an error, it is rethrown with the event name in the message.</p>
-			<p class="docs-label">Syntax</p>
+			<p><code>state.event()</code> subscribes a callback to an event of the variables or of the instance. Each event has a single callback: registering another one replaces it.</p>
 			<pre><code class="language-javascript">state.event('createdVariable', function(name){
 	console.log('Registered variable:', name);
 });</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p class="docs-label">Supported events</p>
 			<ul class="docs-api">
 				<li id="lifecycle_events_createdvariable">
 					<p class="docs-term"><code>createdVariable</code></p>
-					<p>Fires when a variable that does not exist in the state yet appears in the DOM. Receives the variable name (<code>String</code>; for expressions, their virtual key).</p>
+					<p>A variable that does not exist in the state yet appears in the DOM. Receives its name (<code>String</code>; for an expression, its virtual key).</p>
 				</li>
 				<li id="lifecycle_events_deletedvariable">
 					<p class="docs-term"><code>deletedVariable</code></p>
-					<p>Fires when a variable loses all its bindings to DOM nodes. Receives the variable name (<code>String</code>); its value is kept in the state. It does not fire for a variable already removed from the state with <code>delete</code>.</p>
+					<p>A variable loses all its bindings to DOM nodes. Receives its name (<code>String</code>); its value is kept in the state.</p>
 				</li>
 				<li id="lifecycle_events_beforemutatevariable">
 					<p class="docs-term"><code>beforeMutateVariable</code></p>
-					<p>Fires before a DOM node is updated. Receives the variable (<code>String</code>), the value about to be written (the full resulting text of the node or attribute; for boolean attributes, <code>true</code> or <code>false</code>), the containing element (<code>Element</code>), the node that changes (text or attribute), and the attribute name (<code>'textContent'</code> for text nodes).</p>
+					<p>Before a DOM node is updated. Receives the variable (<code>String</code>), the full text about to be written (in boolean attributes, <code>true</code> or <code>false</code>), the containing element (<code>Element</code>), the node that changes (text or attribute), and the attribute name (<code>'textContent'</code> for text nodes).</p>
 				</li>
 				<li id="lifecycle_events_aftermutatevariable">
 					<p class="docs-term"><code>afterMutateVariable</code></p>
-					<p>Fires after the node is updated. Receives the same arguments as <code>beforeMutateVariable</code>. If several variables of a node change in the same update, the node is written only once, with all the new values, and these two events fire once for each of those variables.</p>
+					<p>After the node is updated, with the same arguments as <code>beforeMutateVariable</code>. If several variables of a node change in the same update, the node is written only once, and both events fire once for each variable.</p>
 				</li>
 				<li id="lifecycle_events_reactiveon">
 					<p class="docs-term"><code>reactiveOn</code></p>
-					<p>Fires when <code>state.on()</code> is called. It does not fire on the initial startup, because no callbacks are registered yet at that point.</p>
+					<p>Call to <code>state.on()</code> (not on the initial startup, when there are no callbacks yet).</p>
 				</li>
 				<li id="lifecycle_events_reactivestop">
 					<p class="docs-term"><code>reactiveStop</code></p>
-					<p>Fires when <code>state.stop()</code> is called, and also when <code>state.off()</code> is called.</p>
+					<p>Call to <code>state.stop()</code> or to <code>state.off()</code>.</p>
 				</li>
 				<li id="lifecycle_events_reactiveoff">
 					<p class="docs-term"><code>reactiveOff</code></p>
-					<p>Fires when <code>state.off()</code> is called, after <code>reactiveStop</code>.</p>
+					<p>Call to <code>state.off()</code>, after <code>reactiveStop</code>.</p>
 				</li>
 			</ul>
 			<h2 id="sanitization">6. Sanitization</h2>
-			<p>Every time an interpolated attribute is rendered (except boolean ones), the resulting text goes through <code>_reactive.sanitize(value, ctx)</code> before it is written, where <code>ctx</code> is <code>{ type: 'attribute', name, element, variable }</code>.</p>
-			<p>The function returns the value that is finally written (which is also the value the <code>beforeMutateVariable</code>/<code>afterMutateVariable</code> events receive). Text nodes do not go through it. It is called once per attribute in each update, even if several of its variables changed; <code>ctx.variable</code> is then only one of them.</p>
-			<p>It can also be called with the value of a <code>&lt;select&gt;</code> when its options change.</p>
+			<p>The text of every interpolated attribute (except boolean ones) goes through <code>_reactive.sanitize(value, ctx)</code>, which returns the value that is written. <code>ctx</code> is <code>{ type: 'attribute', name, element, variable }</code>. Text nodes do not go through it.</p>
 			<h3 id="what_is_filtered_by_default">What is filtered by default</h3>
 			<ul>
-				<li>In URL attributes (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>xlink:href</code>, <code>poster</code>, <code>cite</code>, <code>background</code>, and <code>data</code> in <code>&lt;object&gt;</code>), the <code>javascript:</code> and <code>vbscript:</code> schemes are neutralized: <code>''</code> is written and a <code>console.warn</code> is emitted. The same is done in SVG animations (<code>&lt;animate&gt;</code>, <code>&lt;set&gt;</code>…) that change a URL attribute, with their <code>values</code>, <code>to</code>, <code>from</code>, and <code>by</code> attributes, and with an interpolated <code>attributeName</code> that names a URL attribute.</li>
-				<li><code>data:</code> is allowed only in <code>src</code> and <code>poster</code>, and only for <code>data:image/</code>, <code>data:video/</code>, or <code>data:audio/</code>; otherwise, it is neutralized in the same way. In <code>&lt;iframe&gt;</code>, <code>&lt;frame&gt;</code>, <code>&lt;embed&gt;</code>, and <code>&lt;object&gt;</code> no <code>data:</code> URL is allowed, not even an image one: these elements load it as a full document, where an SVG image runs its scripts.</li>
-				<li>To compare the scheme (without changing the value that is written), spaces and control characters are removed and the text is lowercased, since browsers accept variants such as <code>java\tscript:</code>.</li>
-				<li>Any interpolated attribute whose name starts with <code>on</code> (case-insensitive) is blocked, whether or not it is an event handler, such as <code>onclick="{{action}}"</code>: <code>''</code> is written and a <code>console.warn</code> is emitted. The only exceptions are attributes that match a boolean property of the element (native elements have none that starts with <code>on</code>; it can happen with custom elements).</li>
+				<li>In URL attributes (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>xlink:href</code>, <code>poster</code>, <code>cite</code>, <code>background</code>, and <code>data</code> in <code>&lt;object&gt;</code>), and in the SVG animations that change them, the <code>javascript:</code> and <code>vbscript:</code> schemes are neutralized, also in variants such as <code>java\tscript:</code>: <code>''</code> is written, with a <code>console.warn</code>.</li>
+				<li><code>data:</code> is allowed only in <code>src</code> and <code>poster</code>, for <code>data:image/</code>, <code>data:video/</code>, or <code>data:audio/</code>, and never in <code>&lt;iframe&gt;</code>, <code>&lt;frame&gt;</code>, <code>&lt;embed&gt;</code>, or <code>&lt;object&gt;</code>, which load it as a document where an SVG image runs its scripts.</li>
+				<li>Any interpolated attribute whose name starts with <code>on</code>, such as <code>onclick="{{action}}"</code>, is blocked: <code>''</code> is written, with a <code>console.warn</code>.</li>
 			</ul>
-			<p><b>What is not filtered, and why:</b> text (<code>textContent</code>, already safe), <code>value</code> and <code>checked</code> (two-way binding: altering them would desynchronize the state), boolean attributes, <code>class</code>, <code>id</code>, <code>style</code>, <code>data-*</code>, and <code>aria-*</code>, because they do not execute code.</p>
-			<p>HTML <i>sinks</i> (<code>srcdoc</code>) pass through unchanged: filtering HTML reliably requires a full parser, so that is left to a specialized library.</p>
-			<p>If the page requires <i>Trusted Types</i> (<code>require-trusted-types-for 'script'</code>), an interpolated <code>srcdoc</code> needs a policy with the name <code>default</code>: without it, the browser rejects the write, and the instance is not created.</p>
+			<p><b>What is not filtered, and why:</b> text, boolean attributes, <code>class</code>, <code>id</code>, <code>style</code>, <code>data-*</code>, and <code>aria-*</code>, because they do not execute code; <code>value</code> and <code>checked</code>, because altering them would desynchronize the state; and <code>srcdoc</code>, because filtering HTML reliably requires a specialized library.</p>
+			<p>If the page requires <i>Trusted Types</i> (<code>require-trusted-types-for 'script'</code>), an interpolated <code>srcdoc</code> needs a policy with the name <code>default</code>.</p>
 			<div class="docs-callout docs-callout-warn">
-				<p><b>Values with delimiters:</b> the text that the library writes from the state is never compiled as a template, even if it contains the delimiters (for example, a user comment with <code>{{x}}</code>): not when its node is inserted again, not when other code modifies that attribute, not after <code>state.off()</code> and <code>state.on()</code>, and not when another instance is created.</p>
-				<p>That text node or attribute is not compiled again while the last value written to it from the state contains the delimiters.</p>
-				<p>Once that text is in another node, the library cannot tell where it comes from: a clone of the node (<code>cloneNode()</code>), a state value that the application itself writes inside the root (<code>other.textContent = state.message</code>), or a node split by another script or by the browser (for example, when the user presses Enter in a <code>contenteditable</code> area).</p>
-				<p>There, a variable (<code>{{x}}</code>) is compiled like in any new node. An expression, however, is not compiled if it is in the last value with delimiters that a variable has had or that a template has shown, in this instance or in another one whose root contains the node: <code>variables_processor</code> does not receive it, the text stays as it is, and a <code>console.warn</code> is emitted.</p>
-				<p>The same goes for a new template of the page with exactly that expression, unless the page was already using it. This is a help, not a guarantee: texts inside an object of the state, the ones of earlier values, and the ones that change when they are copied (when the page is translated, for example) are not recognized.</p>
+				<p><b>Values with delimiters:</b> the text that the library writes from the state is never compiled as a template, even if it contains the delimiters (for example, a user comment with <code>{{x}}</code>). Once that text is copied to another node (<code>cloneNode()</code>, <code>other.textContent = state.message</code>), the library cannot tell where it comes from, and it may be compiled.</p>
 				<p>If the state holds user content, do not copy it inside the root without removing the delimiters first, and do not use a <code>variables_processor</code> that evaluates code.</p>
 			</div>
-			<p><b>Replace or extend:</b> assign your own function to <code>_reactive.sanitize</code> (it affects all instances that do not define <code>sanitizer</code>), or use the per-instance <code>sanitizer</code> option. To keep the default rules, save the original and call it from the new one.</p>
-			<p>HTML:</p>
+			<p><b>Replace or extend:</b> assign your own function to <code>_reactive.sanitize</code>, for all the instances, or use the <code>sanitizer</code> option of one of them. To keep the default rules, call the original function from the new one.</p>
 			<pre><code class="language-html">&lt;div id="app"&gt;
 	&lt;a href="{{link}}"&gt;Link&lt;/a&gt;
 	&lt;iframe srcdoc="{{content}}"&gt;&lt;/iframe&gt;
 &lt;/div&gt;
 &lt;div id="panel"&gt;&lt;a href="{{destination}}"&gt;Trusted content&lt;/a&gt;&lt;/div&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p>JavaScript:</p>
 			<pre><code class="language-javascript">// Connect DOMPurify for the HTML sinks, keeping the default rules
 var sanitizeDefault = _reactive.sanitize;
 
@@ -354,16 +319,11 @@ state.link = 'java\tscript:alert(1)'; // Writes '' and logs a warning to the con
 // Disable sanitization on a specific instance (#panel is outside #app)
 var trusted = _reactive(document.getElementById('panel'), { sanitizer: false });</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h2 id="technical_details">7. Technical details</h2>
-			<p><strong>Asynchronous updates in microtasks:</strong> assignments to the state do not update the DOM immediately. They are batched and applied together in a microtask (<code>Promise.resolve().then</code>), so after <code>state.x = 1</code> the DOM has not changed yet.</p>
-			<p>To read the updated DOM, wait for a microtask (for example, <code>await Promise.resolve()</code> inside an <code>async</code> function). Assigning a variable the value it already has (<code>NaN</code> included) does not trigger an update.</p>
-			<p>If writing a node fails (for example, because the sanitizer or an event callback throws an error), the other nodes are still updated, and the error appears in the console as uncaught.</p>
-			<p><strong>Synchronous initial compilation:</strong> when the instance is created (or when <code>state.on()</code> is called), templates are compiled and rendered in the same step.</p>
-			<p><strong>MutationObserver:</strong> detects nodes and attributes added, removed, or modified inside the root node, registers new templates, and removes deleted nodes from the registry. Nodes added after startup are registered, but they are not rendered until one of their variables next changes: until then they show the template.</p>
-			<p>A new variable starts as an empty text, so assigning <code>''</code> to it is not a change. A node moved inside the root (removed and inserted again in the same synchronous code, as <code>appendChild()</code> and <code>insertBefore()</code> do with a node that is already in the DOM) keeps its bindings.</p>
-			<p>A node that is removed and inserted again later (for example, after an <code>await</code>) loses them: its templates are already rendered and no longer contain the delimiters. Before a node is updated, the library checks whether it is still connected (<code>.isConnected</code>); disconnected nodes are removed from the registry instead of being updated.</p>
-			<p><strong>Changes made by other code:</strong> if other code changes a bound attribute (for example, with <code>classList.add()</code>), the binding is kept, and the next change of the variable writes the whole attribute again, without what was added.</p>
-			<p>The binding ends if the attribute is removed (except for boolean ones, which are removed when <code>false</code>), if another instance writes it (in nested roots), or if it gets another template (delimiters that came with a state value do not count as one: see <a href="#sanitization">Sanitization</a>). In a text node, the binding ends if other code changes its text.</p>
-			<p><strong>Memory:</strong> the library uses <code>WeakMap</code> to associate templates and registrations with nodes, so nodes removed from the registry can be freed.</p>
+			<p><strong>Asynchronous updates in microtasks:</strong> after <code>state.x = 1</code>, the DOM has not changed yet. To read it updated, wait for a microtask: <code>await Promise.resolve()</code>. Assigning a variable the value that it already has does not trigger an update.</p>
+			<p>If writing a node fails (for example, because the sanitizer throws an error), the others are still updated, and the error appears in the console as uncaught.</p>
+			<p><strong>MutationObserver:</strong> registers the templates of the nodes and attributes that are added inside the root, and removes from the registry those that are deleted. A node added after startup shows its template until one of its variables changes.</p>
+			<p>A node that is moved inside the root in the same synchronous code (<code>appendChild()</code>, <code>insertBefore()</code>) keeps its bindings. One that is removed and inserted again later, for example after an <code>await</code>, loses them.</p>
+			<p><strong>Changes made by other code:</strong> if other code changes a bound attribute (for example, with <code>classList.add()</code>), the next change of the variable writes the whole attribute again, without what was added. If it removes the attribute, or changes the text of a bound text node, the binding ends.</p>
 		</section>
 	</main>
 </div>

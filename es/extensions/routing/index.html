@@ -54,7 +54,7 @@
 	<header class="site-bar">
 		<div class="site-bar-inner">
 			<a class="site-brand" href="../../" data-e-routing-excluded aria-label="Estructura: inicio"><img class="site-brand-logo" src="../../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
-			<span class="site-version" title="Versión del núcleo">v1.24.2</span>
+			<span class="site-version" title="Versión del núcleo">v1.24.3</span>
 			<nav class="site-links" aria-label="Sitio">
 				<a href="../../guide/" data-e-routing-excluded>Guía</a>
 				<a href="../../#extensions" data-e-routing-excluded aria-current="true">Extensiones</a>
@@ -105,8 +105,8 @@
 
 	<main class="docs-main">
 		<header id="description">
-			<div class="docs-title"><h1 class="title">Routing</h1><span class="docs-badge" title="Versión candidata">RC5</span></div>
-			<p class="docs-lead">Gestiona la navegación y el enrutamiento en el cliente para aplicaciones de una sola página (SPA), mediante la API History del navegador. Admite parámetros dinámicos y opcionales, ordena las rutas por especificidad, encadena callbacks síncronos o asíncronos con <code>next()</code>, analiza los parámetros de consulta (query strings) y permite registrar callbacks de error.</p>
+			<div class="docs-title"><h1 class="title">Routing</h1><span class="docs-badge" title="Versión candidata">RC6</span></div>
+			<p class="docs-lead">Enrutamiento en el cliente para aplicaciones de una sola página (SPA) mediante la API History del navegador: parámetros dinámicos y opcionales, resolución por especificidad, cadenas de callbacks síncronos o asíncronos con <code>next()</code>, parámetros de consulta y callbacks de error.</p>
 			<ul class="docs-facts">
 				<li><b>Global:</b> <code>_routing</code></li>
 				<li><b>Compatibilidad:</b> <a data-e-routing-excluded target="_blank" rel="noopener noreferrer" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-routing-navigation">ES6+</a></li>
@@ -116,7 +116,7 @@
 		</header>
 		<section>
 			<h2 id="install">Importación</h2>
-			<p>El núcleo se carga primero, como script UMD: la extensión usa la variable global <code>_e</code>.</p>
+			<p>El núcleo se carga primero, como script UMD:</p>
 			<pre><code class="language-html">&lt;!-- Núcleo --&gt;
 &lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
 &lt;!-- Routing --&gt;
@@ -140,60 +140,52 @@ _routing.start(); // Ejecuta la ruta de la dirección actual</code><button type=
 
 		<section>
 			<h2 id="demo">Demo en vivo</h2>
-			<p>Esta página tiene el enrutador activo, con la ruta actual como base. Pulse el enlace: navega sin recargar a una dirección con un número aleatorio que coincide con <code>/test/:id</code>, y la ruta <code>/test/:id</code> muestra el valor resuelto de <code>id</code>.</p>
+			<p>El enrutador está activo en esta página, con la ruta actual como base. El enlace navega, sin recargar, a una dirección con un número aleatorio, y la ruta <code>/test/:id</code> muestra el valor de <code>id</code>.</p>
 			<p class="docs-demo"><span id="test"><a id="test_link" href="#">Ir a una dirección aleatoria (actual: <b id="test_node"></b>)</a></span></p>
 		</section>
 
 		<section id="docs">
 			<h2 id="initialization">1. Inicialización y ciclo de vida</h2>
-			<p>El enrutamiento se gestiona a través de la función global <code>_routing</code>, que expone los métodos de configuración y de control del ciclo de vida.</p>
 			<ul class="docs-api">
 				<li id="initialization_routing_start">
 					<p class="docs-term"><code>_routing.start(options?)</code></p>
-					<p>Activa el enrutador y empieza a escuchar eventos en la ventana (<code>window</code>). Retorna <code>false</code> si lo arranca y <code>true</code> si ya estaba en marcha (en ese caso no hace nada). <b>Opciones de configuración:</b></p>
+					<p>Activa el enrutador. Devuelve <code>false</code> si lo arranca, y <code>true</code> si ya estaba en marcha. <b>Opciones de configuración:</b></p>
 					<ul class="docs-api">
 						<li id="initialization_routing_start_click">
 							<p class="docs-term"><code>click</code> <span class="docs-type">Boolean</span></p>
-							<p>Intercepta los clics en enlaces (<code>&lt;a&gt;</code>) del mismo origen y navega sin recargar la página (por defecto, <code>true</code>). Ver <i>Filtrado de interceptación</i> en <i>Características técnicas</i>.</p>
+							<p>Intercepta los clics en enlaces (<code>&lt;a&gt;</code>) del mismo origen y navega sin recargar la página. Por defecto, <code>true</code>. Ver <i>Filtrado de interceptación</i> en <i>Características técnicas</i>.</p>
 						</li>
 						<li id="initialization_routing_start_popstate">
 							<p class="docs-term"><code>popstate</code> <span class="docs-type">Boolean</span></p>
-							<p>Escucha los cambios de historial cuando el usuario retrocede o avanza en el navegador (por defecto, <code>true</code>).</p>
-							<p>El navegador avisa del mismo modo de un cambio de solo el hash que hace sin el enrutador (al pulsar un ancla excluida, o con <code>location.hash = '…'</code>); como la vista de la página sigue siendo la misma, entonces no se ejecutan las rutas, tampoco al deshacer ese cambio con el historial si entretanto no se ha pasado por otra vista.</p>
-							<p>Los cambios de hash que hace el enrutador sí las ejecutan, también al deshacerlos. Para distinguirlos, el enrutador usa la API Navigation del navegador. En uno que no la tenga, solo reconoce el clic en un ancla (con <code>click</code> activo): los demás cambios de solo el hash, y volver de ellos, ejecutan las rutas.</p>
+							<p>Ejecuta las rutas cuando el usuario retrocede o avanza en el navegador. Por defecto, <code>true</code>.</p>
+							<p>Un cambio de solo el hash hecho sin el enrutador (un ancla excluida, <code>location.hash = '…'</code>) no las ejecuta, ni tampoco deshacerlo con el historial: la vista sigue siendo la misma. En un navegador sin la API Navigation solo se reconoce el clic en un ancla, y los demás cambios sí las ejecutan.</p>
 						</li>
 						<li id="initialization_routing_start_dispatch">
 							<p class="docs-term"><code>dispatch</code> <span class="docs-type">Boolean</span></p>
-							<p>Al arrancar, ejecuta las rutas que coinciden con la dirección actual, sin escribir en el historial (por defecto, <code>true</code>). Se ejecuta en el momento, así que registre las rutas antes de arrancar.</p>
+							<p>Al arrancar, ejecuta las rutas de la dirección actual, así que regístrelas antes. Por defecto, <code>true</code>.</p>
 						</li>
 					</ul>
 				</li>
 				<li id="initialization_routing_stop">
 					<p class="docs-term"><code>_routing.stop()</code></p>
-					<p>Detiene el enrutador y elimina sus listeners globales (<code>click</code> y <code>popstate</code>). Retorna <code>true</code> si lo detiene y <code>false</code> si no estaba en marcha.</p>
+					<p>Detiene el enrutador y elimina sus listeners globales. Devuelve <code>true</code> si lo detiene, y <code>false</code> si no estaba en marcha.</p>
 				</li>
 				<li id="initialization_routing_base">
 					<p class="docs-term"><code>_routing.base(path?)</code></p>
-					<p>Sin argumentos, retorna la ruta base (prefijo) del enrutamiento; con un <code>String</code>, la establece (p. ej. <code>/app</code>), y con <code>''</code>, <code>null</code> o <code>undefined</code>, la quita. Se añade la barra inicial si falta y se elimina la final (<code>app/</code> queda como <code>/app</code>).</p>
-					<p>La base solo se recorta de la dirección en un límite de segmento: <code>/app</code> coincide con <code>/app</code> y <code>/app/perfil</code>, pero no con <code>/application</code>. Una dirección que no está bajo la base no pertenece al enrutador: si la página se abre en ella, o se llega a ella al retroceder o avanzar, no se ejecuta ninguna ruta.</p>
-					<p>La excepción son las direcciones en las que el enrutador ya estuvo: la de una ruta sin <code>/</code> inicial, que no recibe la base, y las anteriores a un cambio de la base.</p>
-					<p>Al volver a ellas con el historial, <code>ctx.path</code> es la misma que entonces, salvo que la base actual recorte más de la dirección: <code>/es/precios</code>, visitada sin base, es <code>/precios</code> cuando la base es <code>/es</code>.</p>
-					<p>Cuando la página se carga de nuevo, el enrutador solo recuerda las que escribió él en el historial, no la primera de la aplicación ni las de las anclas: a una dirección que no recuerda y no está bajo la base actual le aplica la base que había al arrancar.</p>
-					<p>Al arrancar, en una dirección que está bajo la base solo cuenta la base actual.</p>
+					<p>Sin argumentos, devuelve la ruta base (prefijo) del enrutamiento; con un <code>String</code>, la establece (p. ej. <code>/app</code>), y con <code>''</code>, <code>null</code> o <code>undefined</code>, la quita. Se añade la barra inicial si falta y se elimina la final.</p>
+					<p>La base coincide por segmentos enteros: <code>/app</code> coincide con <code>/app</code> y <code>/app/perfil</code>, pero no con <code>/application</code>. Una dirección que no está bajo la base no pertenece al enrutador: allí no se ejecuta ninguna ruta, salvo que el enrutador ya hubiera navegado a ella, por ejemplo antes de un cambio de la base.</p>
 				</li>
 			</ul>
 			<h3 id="shortcuts">Atajos</h3>
 			<pre><code class="language-javascript">_routing();                    // Arranca, como _routing.start()
 _routing({ dispatch: false }); // Arranca con opciones, como _routing.start({...})
 _routing('/perfil');           // Navega, como _routing.show('/perfil')</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
-			<p>A diferencia de los métodos, los atajos no retornan su resultado (por ejemplo, el contexto de <code>show()</code>), y un error que se produzca dentro se muestra en la consola en lugar de lanzarse.</p>
+			<p>A diferencia de los métodos, los atajos no devuelven un resultado, y sus errores se muestran en la consola en lugar de lanzarse.</p>
 			<h2 id="registering_routes">2. Registro de rutas</h2>
-			<p>Las rutas se declaran llamando a la función global <code>_routing</code> con un patrón y uno o varios callbacks.</p>
-			<p>Cada callback recibe el contexto (<code>ctx</code>) y la función <code>next</code>, que da paso al siguiente callback; puede llamarse más tarde, por ejemplo tras una operación asíncrona; si para entonces ya se ejecutaron las rutas de otra navegación, no hace nada, así que la ruta anterior no se renderiza sobre la actual.</p>
-			<p>Registrar de nuevo el mismo patrón reemplaza sus callbacks. La barra final no cambia el patrón (<code>/blog/</code> y <code>/blog</code> son la misma ruta), y la inicial se añade si falta (<code>blog</code> también lo es), salvo en un patrón que empieza por <code>*</code>; todos los callbacks deben ser funciones: si no, no se registra nada y el error se muestra en la consola.</p>
-			<p><b>Orden de ejecución:</b> al navegar, se ejecutan todas las rutas cuyo patrón coincide, de la más específica a la menos específica, y dentro de cada ruta sus callbacks en el orden registrado. La ejecución solo avanza mientras cada callback llame a <code>next()</code>; si uno no lo llama, la cadena se detiene ahí.</p>
-			<p><code>_routing(fn)</code> registra el patrón <code>*</code>, que coincide con cualquier ruta y tiene la prioridad más baja: se ejecuta <b>después</b> de las rutas más específicas, y solo si estas llaman a <code>next()</code>.</p>
-			<p class="docs-label">Sintaxis de registro</p>
+			<p>Una ruta es un patrón con uno o varios callbacks. Cada uno recibe el contexto (<code>ctx</code>) y la función <code>next</code>, que da paso al siguiente. <code>next()</code> puede llamarse más tarde, por ejemplo tras una operación asíncrona: si para entonces ya se ejecutaron las rutas de otra navegación, no hace nada.</p>
+			<p>Registrar de nuevo un patrón reemplaza sus callbacks. La barra final no lo cambia (<code>/blog/</code> y <code>/blog</code> son la misma ruta), y la inicial se añade si falta, salvo antes de un <code>*</code>. Si algún callback no es una función, no se registra nada y el error se muestra en la consola.</p>
+			<p><b>Orden de ejecución:</b> se ejecutan todas las rutas cuyo patrón coincide, de la más específica a la menos específica, y los callbacks de cada una, en el orden en que se registraron. Si un callback no llama a <code>next()</code>, la cadena se detiene ahí.</p>
+			<p><code>_routing(fn)</code> registra el patrón <code>*</code>, que coincide con cualquier ruta y tiene la prioridad más baja: se ejecuta <b>después</b> de las demás, y solo si estas llaman a <code>next()</code>.</p>
 			<pre><code class="language-javascript">var sesion = { activa: true };
 
 // Middleware: continúa con next() o redirige
@@ -217,40 +209,40 @@ _routing(function(ctx, next){
 	next();
 });</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 			<h2 id="parameters_and_patterns">3. Parámetros y patrones</h2>
-			<p>Los patrones declarados se traducen a expresiones regulares, y los segmentos variables se guardan en <code>ctx.params</code>. Los valores se decodifican (<code>decodeURIComponent</code>); un valor con una secuencia mal formada (como un <code>%</code> suelto) se conserva sin decodificar en lugar de lanzar un error.</p>
-			<p>Los patrones pueden escribirse codificados o sin codificar (<code>/mi página</code> y <code>/mi%20p%C3%A1gina</code> son la misma ruta, también para <code>off()</code> y al registrarla de nuevo; un <code>%</code>, un <code>:</code> o un <code>*</code> literales se escriben <code>%25</code>, <code>%3A</code> o <code>%2A</code>), y los nombres de los parámetros admiten letras no ASCII (<code>:año</code>).</p>
-			<p>En un segmento con parámetros o comodines, un signo de puntuación del patrón solo coincide con el mismo signo sin codificar, porque codificado es parte de un valor: en <code>/ir/Quito,Lyon%2C%20Francia</code>, <code>/ir/:desde,:hasta</code> captura <code>Quito</code> y <code>Lyon, Francia</code>. Escrito codificado en el patrón (<code>%2C</code>), coincide de las dos formas.</p>
+			<p>Los segmentos variables se guardan en <code>ctx.params</code>, decodificados (<code>decodeURIComponent</code>). Un valor con una secuencia mal formada, como un <code>%</code> suelto, se conserva sin decodificar.</p>
+			<p>Un patrón puede escribirse codificado o sin codificar: <code>/mi página</code> y <code>/mi%20p%C3%A1gina</code> son la misma ruta. Un <code>%</code>, un <code>:</code> o un <code>*</code> literales se escriben <code>%25</code>, <code>%3A</code> o <code>%2A</code>. Los nombres de los parámetros admiten letras no ASCII (<code>:año</code>).</p>
+			<p>Junto a un parámetro o un comodín, un signo de puntuación del patrón solo coincide con el mismo signo sin codificar, porque codificado es parte de un valor: en <code>/ir/Quito,Lyon%2C%20Francia</code>, <code>/ir/:desde,:hasta</code> captura <code>Quito</code> y <code>Lyon, Francia</code>.</p>
 			<ul>
 				<li>
-					<p><b>Parámetros requeridos (<code>:param</code>)</b>: capturan un segmento de texto entre barras.</p>
+					<p><b>Parámetros requeridos (<code>:param</code>)</b>: capturan un segmento.</p>
 					<pre><code class="language-javascript">_routing('/usuario/:id', function(ctx){ console.log(ctx.params.id); });</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 				</li>
 				<li>
-					<p><b>Parámetros opcionales (<code>:param?</code>)</b>: el segmento puede omitirse (<code>/blog</code> y <code>/blog/noticias</code> coinciden); si falta, el parámetro es <code>undefined</code>. En el primer segmento también coincide con la raíz: <code>/:idioma?</code> coincide con <code>/</code> y con <code>/es</code>. Un <code>?</code> solo tiene este significado tras un parámetro; en cualquier otro lugar es un carácter literal (el <code>%3F</code> de una dirección).</p>
-					<p>Junto a un texto en el mismo segmento, antes o después, solo el valor es opcional: <code>/v-:numero?</code> coincide con <code>/v-</code> y con <code>/v-3</code>, y <code>/:nombre?.html</code>, con <code>/.html</code> y con <code>/indice.html</code>.</p>
+					<p><b>Parámetros opcionales (<code>:param?</code>)</b>: el segmento puede faltar, y el parámetro es entonces <code>undefined</code>: el patrón de este ejemplo coincide con <code>/blog</code> y <code>/blog/noticias</code>, y <code>/:idioma?</code>, con <code>/</code> y <code>/es</code>. Si el segmento tiene otro texto, solo el valor es opcional: <code>/v-:numero?</code> coincide con <code>/v-</code> y <code>/v-3</code>.</p>
+					<p>Un <code>?</code> que no sigue a un parámetro es un carácter literal (el <code>%3F</code> de una dirección).</p>
 					<pre><code class="language-javascript">_routing('/blog/:categoria?', function(ctx){ console.log(ctx.params.categoria); });</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 				</li>
 				<li>
-					<p><b>Comodín (<code>*</code>)</b>: captura cualquier subruta posterior y la asigna a <code>ctx.params.wildcard</code>. Exige la barra previa: <code>/archivos/*</code> coincide con <code>/archivos/a/b</code>, pero no con <code>/archivos</code>. Con varios comodines en el patrón, <code>ctx.params.wildcards</code> es un array con lo que captura cada uno, en orden, y <code>ctx.params.wildcard</code>, lo que captura el último.</p>
+					<p><b>Comodín (<code>*</code>)</b>: captura el resto de la ruta en <code>ctx.params.wildcard</code>. Exige la barra previa: <code>/archivos/*</code> coincide con <code>/archivos/a/b</code>, pero no con <code>/archivos</code>. Con varios comodines, <code>ctx.params.wildcards</code> es un array con lo que captura cada uno, y <code>ctx.params.wildcard</code>, el último.</p>
 					<p>Evite los patrones con tres o más comodines y texto después del último (<code>/*/a/*/b/*.html</code>): compararlos con una dirección de miles de caracteres puede bloquear la página varios segundos.</p>
 					<pre><code class="language-javascript">_routing('/archivos/*', function(ctx){ console.log(ctx.params.wildcard); });</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 				</li>
 			</ul>
 			<h2 id="context_object">4. Objeto de contexto</h2>
-			<p>Cada callback registrado recibe como primer argumento un objeto de contexto con la información de la navegación actual.</p>
+			<p>El primer argumento de cada callback, con la información de la navegación actual.</p>
 			<h3 id="context_properties">Propiedades del contexto</h3>
 			<ul class="docs-api">
 				<li id="context_object_ctx_canonicalpath">
 					<p class="docs-term"><code>ctx.canonicalPath</code> <span class="docs-type">String</span></p>
-					<p>La ruta completa, incluida la ruta base, los parámetros de búsqueda y el fragmento (hash).</p>
+					<p>La ruta completa, con la base, los parámetros de búsqueda y el fragmento (hash).</p>
 				</li>
 				<li id="context_object_ctx_path">
 					<p class="docs-term"><code>ctx.path</code> <span class="docs-type">String</span></p>
-					<p>La ruta sin el prefijo de la ruta base (incluye búsqueda y hash). Empieza siempre por una sola <code>/</code>.</p>
+					<p>La ruta sin la base, con los parámetros de búsqueda y el hash. Empieza siempre por una sola <code>/</code>.</p>
 				</li>
 				<li id="context_object_ctx_pathname">
 					<p class="docs-term"><code>ctx.pathname</code> <span class="docs-type">String</span></p>
-					<p>La ruta sin base, sin parámetros de búsqueda, sin hash y sin barra final. Es la que se compara con los patrones; no se decodifica (<code>%20</code> se mantiene).</p>
+					<p>La ruta sin la base, los parámetros de búsqueda, el hash ni la barra final. Es la que se compara con los patrones, y no se decodifica (<code>%20</code> se mantiene).</p>
 				</li>
 				<li id="context_object_ctx_querystring">
 					<p class="docs-term"><code>ctx.querystring</code> <span class="docs-type">String</span></p>
@@ -258,21 +250,20 @@ _routing(function(ctx, next){
 				</li>
 				<li id="context_object_ctx_state">
 					<p class="docs-term"><code>ctx.state</code> <span class="docs-type">Object</span></p>
-					<p>Copia del estado pasado a <code>show()</code> o <code>replace()</code> (o del guardado en la entrada del historial, al retroceder o avanzar, o al volver a cargar la página), a la que la librería añade <code>path</code> (igual que <code>ctx.canonicalPath</code>) y <code>cleanPath</code> (igual que <code>ctx.path</code>); si el estado pasado ya traía otros valores en esas claves, se sobrescriben con un aviso en la consola.</p>
-					<p>Puede contener funciones o nodos del DOM: se conservan por referencia en <code>ctx.state</code> (ver <i>Copia del estado</i> en <i>Características técnicas</i>). Como la API History solo guarda datos serializables, en ese caso la entrada del historial guarda únicamente <code>path</code> y <code>cleanPath</code> y se emite un aviso en la consola.</p>
-					<p>Lo que se despacha al retroceder o avanzar es la dirección de la página, aunque la entrada del historial la escribiera otro script, y <code>ctx.state</code> recibe una copia del estado de esa entrada.</p>
+					<p>Copia del estado pasado a <code>show()</code> o <code>replace()</code>, o del guardado en la entrada del historial al retroceder o avanzar, o al volver a cargar la página. La librería le añade <code>path</code> (igual que <code>ctx.canonicalPath</code>) y <code>cleanPath</code> (igual que <code>ctx.path</code>); si ya tenían otros valores, se sobrescriben con un aviso.</p>
+					<p>Puede contener funciones o nodos del DOM, que se conservan por referencia; como el historial solo guarda datos serializables, su entrada conserva entonces solo <code>path</code> y <code>cleanPath</code>, con un aviso.</p>
 				</li>
 				<li id="context_object_ctx_params">
 					<p class="docs-term"><code>ctx.params</code> <span class="docs-type">Object</span></p>
-					<p>Parámetros extraídos del patrón de la ruta actual (p. ej. <code>{ id: "42" }</code>).</p>
+					<p>Parámetros extraídos del patrón de la ruta (p. ej. <code>{ id: "42" }</code>).</p>
 				</li>
 				<li id="context_object_ctx_query">
 					<p class="docs-term"><code>ctx.query</code> <span class="docs-type">Object</span></p>
-					<p>Parámetros de consulta analizados y decodificados (<code>+</code> se convierte en espacio). Cada par se divide por el primer <code>=</code>, así que el valor puede contener <code>=</code> (<code>?t=abc==</code> da <code>'abc=='</code>). Las claves repetidas se acumulan en un array (p. ej. <code>?filtro=a&amp;filtro=b</code> se convierte en <code>{ filtro: ["a", "b"] }</code>). Como en <code>ctx.params</code>, un valor con una secuencia mal formada se conserva sin decodificar.</p>
+					<p>Los parámetros de consulta, decodificados (<code>+</code> se convierte en espacio). Las claves repetidas se acumulan en un array: <code>?filtro=a&amp;filtro=b</code> se convierte en <code>{ filtro: ["a", "b"] }</code>.</p>
 				</li>
 				<li id="context_object_ctx_hash">
 					<p class="docs-term"><code>ctx.hash</code> <span class="docs-type">String</span></p>
-					<p>El fragmento de la URL sin el carácter inicial (<code>#</code>).</p>
+					<p>El fragmento de la URL sin el <code>#</code>.</p>
 				</li>
 				<li id="context_object_ctx_routepath">
 					<p class="docs-term"><code>ctx.routePath</code> <span class="docs-type">String</span></p>
@@ -287,28 +278,26 @@ _routing(function(ctx, next){
 				</li>
 				<li id="context_object_ctx_save">
 					<p class="docs-term"><code>ctx.save()</code></p>
-					<p>Reemplaza la entrada actual del historial con <code>ctx.state</code> (útil tras modificarlo). Si la entrada es de una navegación posterior, también a la misma dirección (por ejemplo, porque unos datos llegan tarde), no hace nada y emite un aviso en la consola. Una dirección que <code>show()</code> o <code>replace()</code> hayan ajustado sin ejecutar las rutas se conserva.</p>
+					<p>Reemplaza la entrada actual del historial con <code>ctx.state</code>, por ejemplo tras modificarlo. Si entretanto ha habido otra navegación (por ejemplo, porque unos datos llegan tarde), no hace nada y emite un aviso en la consola.</p>
 				</li>
 			</ul>
 			<h2 id="navigation_and_redirects">5. Navegación y redirecciones</h2>
-			<p>Permite navegar desde código, controlando la escritura en el historial y la ejecución de las rutas. <code>show()</code> y <code>replace()</code> retornan el contexto creado. <code>state</code> es un objeto opcional; cualquier otro valor se sustituye por <code>{}</code>.</p>
-			<p>Si <code>path</code> empieza por <code>/</code> y no incluye la ruta base, se le antepone (con base <code>/app</code>, <code>show('/perfil')</code> navega a <code>/app/perfil</code>); una ruta sin <code>/</code> inicial se resuelve desde la raíz del origen y no recibe la base.</p>
-			<p>Las barras repetidas al inicio de <code>path</code> se reducen a una: <code>//x</code> navega a <code>/x</code> y nunca se interpreta como un host.</p>
+			<p><code>show()</code> y <code>replace()</code> devuelven el contexto creado. <code>state</code> es un objeto opcional; cualquier otro valor se sustituye por <code>{}</code>.</p>
+			<p>Un <code>path</code> que empieza por <code>/</code> recibe la base si no la incluye: con base <code>/app</code>, <code>show('/perfil')</code> navega a <code>/app/perfil</code>. Sin <code>/</code> inicial, se resuelve desde la raíz del origen, sin la base. Varias barras al inicio se reducen a una, así que <code>//x</code> nunca se interpreta como un host.</p>
 			<ul class="docs-api">
 				<li id="navigation_and_redirects_routing_show">
 					<p class="docs-term"><code>_routing.show(path, state?, dispatch?, push?)</code></p>
-					<p>Navega a la ruta indicada añadiendo una entrada al historial. <code>dispatch</code> y <code>push</code> son <code>true</code> por defecto; con <code>false</code> se desactiva, respectivamente, la ejecución de las rutas o la escritura en el historial.</p>
+					<p>Navega a <code>path</code> añadiendo una entrada al historial. <code>dispatch</code> y <code>push</code> son <code>true</code> por defecto: con <code>false</code>, el primero no ejecuta las rutas, y el segundo no escribe en el historial.</p>
 				</li>
 				<li id="navigation_and_redirects_routing_replace">
 					<p class="docs-term"><code>_routing.replace(path, state?, dispatch?, replace?)</code></p>
-					<p>Navega a la ruta indicada reemplazando la entrada actual del historial. <code>dispatch</code> y <code>replace</code> son <code>true</code> por defecto; con <code>false</code> se desactiva, respectivamente, la ejecución de las rutas o la escritura en el historial. Cuando <code>show()</code> o <code>replace()</code> no ejecutan las rutas, la navegación en curso continúa: un callback puede ajustar su dirección, por ejemplo para quitar un parámetro que ya ha usado, y llamar a <code>next()</code> más tarde.</p>
+					<p>Como <code>show()</code>, pero reemplaza la entrada actual del historial. Cuando uno de los dos no ejecuta las rutas, la navegación en curso continúa: un callback puede ajustar su dirección, por ejemplo para quitar un parámetro que ya ha usado, y llamar a <code>next()</code> más tarde.</p>
 				</li>
 				<li id="navigation_and_redirects_routing_redirect">
 					<p class="docs-term"><code>_routing.redirect(from, to)</code> o <code>_routing.redirect(to)</code></p>
-					<p>Con dos argumentos registra una regla de redirección (una ruta <code>from</code> que redirige a <code>to</code>); con uno, redirige a <code>to</code>. En ambos casos la redirección se aplica con <code>replace()</code> en una microtarea, después de que termine el callback actual. La regla se registra como cualquier ruta, con un único callback que hace la redirección.</p>
-					<p>Su registro reemplaza los callbacks que ya tuviera el mismo patrón (y, si después se registra ese patrón, la regla queda reemplazada). Como su callback no llama a <code>next()</code>, en esa dirección no se ejecutan las rutas que irían a continuación: las menos específicas, como <code>*</code>, y las de igual especificidad registradas más tarde.</p>
-					<p>Una cadena de más de 20 redirecciones en la misma tarea, cada una pedida tras aplicarse la anterior (por ejemplo, dos rutas que redirigen la una a la otra), se detiene con un error en la consola que nombra las rutas implicadas.</p>
-					<p>También se detienen más de 1000 redirecciones en la misma tarea, a las que puede llegar un ciclo que pide varias en cada vuelta; las pendientes se descartan.</p>
+					<p>Con dos argumentos, registra una ruta <code>from</code> que redirige a <code>to</code>; con uno, redirige a <code>to</code>. La redirección se aplica con <code>replace()</code> en una microtarea, cuando termina el callback actual.</p>
+					<p>La regla reemplaza los callbacks de su patrón, y no llama a <code>next()</code>: en esa dirección no se ejecutan las rutas que siguen, como <code>*</code>.</p>
+					<p>Una cadena de más de 20 redirecciones en la misma tarea (por ejemplo, dos rutas que redirigen la una a la otra) se detiene con un error en la consola que nombra las rutas implicadas.</p>
 					<pre><code class="language-javascript">// Regla de redirección
 _routing.redirect('/inicio', '/');
 
@@ -319,34 +308,30 @@ _routing('/obsoleto', function(ctx){
 				</li>
 			</ul>
 			<h2 id="errors_and_unbinding">6. Errores y desvinculación</h2>
-			<p>Permite gestionar los fallos durante la ejecución de los callbacks y eliminar rutas registradas.</p>
 			<ul class="docs-api">
 				<li id="errors_and_unbinding_routing_onerror">
 					<p class="docs-term"><code>_routing.onError(callback?)</code></p>
-					<p>Registra un callback global que recibe <code>(error, ctx)</code> cuando un callback de ruta lanza un error de forma síncrona (no captura rechazos de promesas); la cadena de callbacks se detiene ahí. Si no hay ninguno registrado, el error se relanza. Si es el propio callback de error el que lanza una excepción, esta sale tal cual, y no se le entrega como un error nuevo. Sin argumentos, retorna una copia del array de callbacks de error registrados.</p>
+					<p>Registra un callback que recibe <code>(error, ctx)</code> cuando uno de una ruta lanza un error de forma síncrona (no captura rechazos de promesas); la cadena se detiene ahí. Si no hay ninguno registrado, el error se relanza. Sin argumentos, devuelve una copia del array de callbacks de error.</p>
 				</li>
 				<li id="errors_and_unbinding_routing_offerror">
 					<p class="docs-term"><code>_routing.offError(callback?)</code></p>
-					<p>Elimina un callback de error concreto, o todos si se omite el argumento.</p>
+					<p>Elimina un callback de error o, sin argumentos, todos.</p>
 				</li>
 				<li id="errors_and_unbinding_routing_off">
 					<p class="docs-term"><code>_routing.off(path?, callback?)</code></p>
-					<p>Elimina un callback de una ruta, una ruta completa o, sin argumentos, todas las rutas registradas. <code>path</code> es el patrón registrado (la barra final es indiferente, y también si está codificado o no). Retorna <code>true</code> si elimina algo y <code>false</code> en caso contrario (sin argumentos, siempre <code>true</code>). Lo que un callback elimina durante una navegación ya no se ejecuta en ella.</p>
+					<p>Elimina un callback de una ruta, una ruta completa o, sin argumentos, todas las rutas. Devuelve <code>false</code> si no había nada que eliminar, salvo sin argumentos. Lo que un callback elimina durante una navegación ya no se ejecuta en ella.</p>
 				</li>
 			</ul>
 			<h2 id="technical_details">7. Características técnicas</h2>
-			<p><strong>Resolución por especificidad:</strong> los patrones se comparan segmento a segmento, de izquierda a derecha, con este orden de prioridad: segmento estático, parámetro requerido (<code>:id</code>), segmento ausente (el patrón ya no tiene más), parámetro opcional (<code>:id?</code>) y comodín (<code>*</code>).</p>
-			<p>Así, en la dirección <code>/blog</code> se ejecuta <code>/blog</code> antes que <code>/blog/:categoria?</code>; en <code>/blog/5</code>, <code>/blog/:id</code> antes que <code>/blog/:categoria?</code>; y en <code>/es</code>, <code>/:idioma?</code> antes que <code>*</code>. La ruta raíz <code>/</code> cuenta como estática y va antes que <code>*</code>.</p>
-			<p>Un segmento que mezcla texto y parámetros va entre el estático y el parámetro, y cuanto más texto tiene, antes: <code>/doc-nuevo</code>, <code>/doc-:id</code>, <code>/:id</code>. Si acaba en un parámetro opcional (<code>/doc-:id?</code>), va después de los que no.</p>
-			<p>Uno que mezcla texto y comodín (<code>/doc-*</code>) va después de esos y antes que el parámetro solo. Con la misma puntuación, se respeta el orden de registro.</p>
-			<p><strong>Copia del estado:</strong> el estado de cada navegación se copia en profundidad con <code>structuredClone</code>. Si no está disponible, o el estado contiene valores no serializables, se usa una copia recursiva propia que admite <code>Map</code>, <code>Set</code>, <code>Date</code>, <code>RegExp</code>, <code>ArrayBuffer</code> y arrays tipados, y conserva por referencia funciones y nodos del DOM.</p>
-			<p>Los demás objetos del navegador (<code>File</code>, <code>Blob</code>, <code>Error</code>…) se copian también con su tipo o, si no se pueden copiar, se conservan por referencia. En los dos casos, un objeto de una clase propia se copia como un objeto corriente, sin su clase.</p>
-			<p><strong>Filtrado de interceptación:</strong> con <code>click</code> activo, el enrutador no intercepta los enlaces con <code>target</code> distinto de <code>_self</code>, con el atributo <code>download</code>, con <code>rel="external"</code> (valor exacto: <code>rel="external noopener"</code> sí se intercepta), con el atributo <code>data-e-routing-excluded</code> o sin <code>href</code>; tampoco los de otro origen, los que tienen un esquema distinto de <code>http:</code> y <code>https:</code> (como <code>mailto:</code>, <code>tel:</code>, <code>sms:</code>, <code>javascript:</code>, <code>data:</code> o <code>blob:</code>), los que están dentro de un contenido editable (<code>contenteditable</code>), los clics con teclas modificadoras (Ctrl, Shift, Alt o Meta/Command), con un botón distinto del principal o cuyo evento ya fue cancelado (<code>preventDefault()</code>).</p>
-			<p>Tampoco intercepta un enlace para el que no hay ninguna ruta: lo sigue el navegador. Con una ruta <code>*</code> sí la hay siempre, así que un enlace a un archivo o a otra página del mismo origen necesita entonces <code>data-e-routing-excluded</code>.</p>
-			<p>Los enlaces de un <code>ShadowRoot</code> abierto se interceptan como los demás, y un enlace a la dirección actual ejecuta sus rutas sin añadir una entrada al historial. Los <code>href</code> interceptados se resuelven desde la raíz del origen (no desde la página actual) y, si no empiezan por la ruta base, se les antepone.</p>
-			<p>Las anclas internas (<code>href="#seccion"</code>) también se interceptan si hay una ruta para la raíz: navegan a la raíz de la base con ese hash y el navegador no se desplaza hasta la sección; añádales <code>data-e-routing-excluded</code> para conservar el comportamiento nativo.</p>
-			<p><strong>Páginas sin dirección HTTP:</strong> en una página abierta desde <code>file://</code> o dentro de un <code>&lt;iframe&gt;</code> con <code>srcdoc</code>, el enrutador sigue despachando la ruta inicial, pero no intercepta los enlaces, y el navegador no suele permitir cambiar la URL: <code>show()</code> falla entonces con el error propio del navegador.</p>
-			<p><strong>Redirecciones en microtareas:</strong> <code>redirect()</code> se aplica en una microtarea (<code>queueMicrotask</code> o, si no existe, <code>MutationObserver</code>; como último recurso, <code>setTimeout</code>), una vez que termina el código que la llamó.</p>
+			<p><strong>Resolución por especificidad:</strong> los patrones se comparan segmento a segmento, de izquierda a derecha, con esta prioridad: segmento estático, parámetro requerido (<code>:id</code>), segmento ausente (el patrón ya no tiene más), parámetro opcional (<code>:id?</code>) y comodín (<code>*</code>). Con la misma prioridad, se ejecutan en el orden de registro.</p>
+			<p>Así, en <code>/blog</code> se ejecuta <code>/blog</code> antes que <code>/blog/:categoria?</code>; en <code>/blog/5</code>, <code>/blog/:id</code> antes que <code>/blog/:categoria?</code>; y en <code>/es</code>, <code>/:idioma?</code> antes que <code>*</code>.</p>
+			<p>Un segmento que mezcla texto y parámetros va entre el estático y el parámetro solo, y cuanto más texto tiene, antes: <code>/doc-nuevo</code>, <code>/doc-:id</code>, <code>/doc-:id?</code>, <code>/doc-*</code>, <code>/:id</code>.</p>
+			<p><strong>Copia del estado:</strong> el estado de cada navegación se copia en profundidad con <code>structuredClone</code> o, si contiene valores que esa función no admite, con una copia recursiva que conserva por referencia las funciones y los nodos del DOM. En los dos casos, un objeto de una clase propia pasa a ser un objeto corriente.</p>
+			<p><strong>Filtrado de interceptación:</strong> el enrutador no intercepta los enlaces con <code>target</code> distinto de <code>_self</code>, con <code>download</code>, con <code>rel="external"</code> (ese valor exacto), con <code>data-e-routing-excluded</code>, sin <code>href</code>, a otro origen, con un esquema distinto de <code>http:</code> y <code>https:</code> (<code>mailto:</code>, <code>tel:</code>…) o dentro de un contenido editable (<code>contenteditable</code>); tampoco los clics con una tecla modificadora (Ctrl, Shift, Alt o Meta/Command), con un botón distinto del principal o ya cancelados (<code>preventDefault()</code>).</p>
+			<p>Un enlace para el que no hay ninguna ruta lo sigue el navegador. Con una ruta <code>*</code> la hay siempre, así que un enlace a un archivo o a otra página del mismo origen necesita entonces <code>data-e-routing-excluded</code>.</p>
+			<p>El <code>href</code> se resuelve desde la raíz del origen, no desde la página actual, y recibe la base si no la incluye. Un enlace a la dirección actual ejecuta sus rutas sin añadir una entrada al historial.</p>
+			<p>Las anclas internas (<code>href="#seccion"</code>) también se interceptan si hay una ruta para la raíz: navegan a ella con ese hash, sin desplazarse hasta la sección. Añádales <code>data-e-routing-excluded</code> para conservar el comportamiento nativo.</p>
+			<p><strong>Páginas sin dirección HTTP:</strong> en una página abierta desde <code>file://</code>, o en un <code>&lt;iframe&gt;</code> con <code>srcdoc</code>, se ejecuta la ruta inicial, pero no se interceptan los enlaces, y <code>show()</code> suele fallar con el error propio del navegador.</p>
 		</section>
 	</main>
 </div>

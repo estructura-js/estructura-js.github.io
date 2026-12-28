@@ -7,7 +7,7 @@ const { load, quiet, element } = require('./_load.js');
 const { dom: _dom } = load('dom');
 const styled = () => element('DIV', { style: {}, dataset: {} });
 
-test('H-04.1: vendor-prefixed CSS properties keep their capitalized prefix', () => {
+test('vendor-prefixed CSS properties keep their capitalized prefix', () => {
   quiet(() => {
     const el = styled();
     _dom(el).style('-moz-orient', 'vertical');
@@ -16,7 +16,7 @@ test('H-04.1: vendor-prefixed CSS properties keep their capitalized prefix', () 
   });
 });
 
-test('H-04.3: kebab-case CSS names are case-insensitive', () => {
+test('kebab-case CSS names are case-insensitive', () => {
   quiet(() => {
     const el = styled();
     _dom(el).style('Background-Color', 'red');
@@ -24,7 +24,7 @@ test('H-04.3: kebab-case CSS names are case-insensitive', () => {
   });
 });
 
-test('H-04.4: reading a style when getComputedStyle returns null (old Gecko, hidden iframe)', () => {
+test('reading a style when getComputedStyle returns null (old Gecko, hidden iframe)', () => {
   const previous = global.window;
   global.window = { getComputedStyle: () => null };
   try {
@@ -64,7 +64,7 @@ test('Control: other style names', () => {
   });
 });
 
-test('H-04.2: data names follow the dataset rules (repeated dashes are kept)', () => {
+test('data names follow the dataset rules (repeated dashes are kept)', () => {
   quiet(() => {
     const el = styled();
     _dom(el).data('a--b', '1');

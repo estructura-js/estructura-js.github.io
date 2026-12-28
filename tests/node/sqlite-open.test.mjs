@@ -45,7 +45,7 @@ async function withOpfs(callback) {
   finally { sqlite3.oo1.OpfsDb = original; }
 }
 
-test('T-SQL-10: without OPFS, a database loaded with .open() keeps its data after .close(), as the ones of .db() do', async () => {
+test('without OPFS, a database loaded with .open() keeps its data after .close(), as the ones of .db() do', async () => {
   await sendInMemory({ db: 'people.db' });
   await sendInMemory({ sql: "CREATE TABLE people(name TEXT); INSERT INTO people VALUES ('previous')" });
   assert.equal((await sendInMemory({ open: { name: 'people.db', data: people('ann', 'bo') } })).error, undefined);
@@ -54,7 +54,7 @@ test('T-SQL-10: without OPFS, a database loaded with .open() keeps its data afte
   assert.deepEqual(await read(sendInMemory), ['ann', 'bo', 'cy']);
 });
 
-test('T-SQL-16, T-SQL-19: an empty or incomplete file does not replace a database', async () => {
+test('an empty or incomplete file does not replace a database', async () => {
   const data = people('ann', 'bo');
   const pageSize = header(data).getUint16(16);
   await withOpfs(async () => {
@@ -76,7 +76,7 @@ test('T-SQL-16, T-SQL-19: an empty or incomplete file does not replace a databas
   });
 });
 
-test('T-SQL-17: a database in WAL mode can be loaded, and the data of the page do not change', async () => {
+test('a database in WAL mode can be loaded, and the data of the page do not change', async () => {
   const data = people('ann');
   data[18] = data[19] = 2;
   await withOpfs(async (written) => {
@@ -90,7 +90,7 @@ test('T-SQL-17: a database in WAL mode can be loaded, and the data of the page d
   assert.deepEqual([...data.slice(18, 20)], [2, 2]);
 });
 
-test('T-SQL-3: the journal of an interrupted transaction is removed when the file is replaced, once it is locked', async () => {
+test('the journal of an interrupted transaction is removed when the file is replaced, once it is locked', async () => {
   await withOpfs(async (written) => {
     opfs.files.set('data.db', { data: people('old'), locked: false });
     opfs.files.set('data.db-journal', { data: new Uint8Array(600).fill(7), locked: false });
@@ -104,7 +104,7 @@ test('T-SQL-3: the journal of an interrupted transaction is removed when the fil
   });
 });
 
-test('U-SQL-1: without space for the new content, the file keeps the previous database', async () => {
+test('without space for the new content, the file keeps the previous database', async () => {
   const old = people('ann', 'bo'), big = bytes("CREATE TABLE people(name TEXT); INSERT INTO people VALUES (hex(zeroblob(20000)))");
   assert.ok(big.length > old.length);
   for (const [step, text] of [['space', 'No space available for this operation.'], ['space-firefox', 'NS_ERROR_FILE_NO_DEVICE_SPACE']]) {
@@ -144,7 +144,7 @@ test('U-SQL-1: without space for the new content, the file keeps the previous da
   }
 });
 
-test('U-SQL-5: without OPFS, the journal of a transaction is not another file in memory', async () => {
+test('without OPFS, the journal of a transaction is not another file in memory', async () => {
   await sendInMemory({ open: { name: 'journal.db', data: people('ann') } });
   const mode = async () => (await sendInMemory({ sql: 'PRAGMA journal_mode' })).sql.result[0].journal_mode;
   assert.equal(await mode(), 'memory');
@@ -155,7 +155,7 @@ test('U-SQL-5: without OPFS, the journal of a transaction is not another file in
   assert.equal(await mode(), 'memory');
 });
 
-test('T-SQL-8: the tabs that have a database open can tell that .open() has replaced it', async () => {
+test('the tabs that have a database open can tell that .open() has replaced it', async () => {
   // Two databases made with the same steps: the numbers that SQLite compares in the file are the same in both
   const [january, march] = [people('january'), people('march')];
   const numbers = (data) => [24, 40, 92].map((offset) => header(data).getUint32(offset));
@@ -190,7 +190,7 @@ test('Control: .open() closes the connection to the database that it replaces, b
   });
 });
 
-test('T-SQL-19: .open() waits for a file that another tab is using, as .db() does', async () => {
+test('.open() waits for a file that another tab is using, as .db() does', async () => {
   await withOpfs(async () => {
     opfs.files.set('busy.db', { data: people('old'), locked: true });
     setTimeout(() => { opfs.files.get('busy.db').locked = false; }, 400);

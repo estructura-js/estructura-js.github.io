@@ -18,7 +18,7 @@ const reset = async () => {
 };
 const values = async () => (await send({ sql: 'SELECT v FROM items ORDER BY _auto_id' })).sql.result.map((row) => row.v);
 
-test('N-19: a value that is an object but not { set, query } is not read as that form', async () => {
+test('a value that is an object but not { set, query } is not read as that form', async () => {
   // Read as { set, query } these had no "set": the UPDATE wrote NULL in every row
   // Now they are the value itself, which SQLite cannot store: the bind error is reported and no row changes
   for (const value of [new Date(0), [1, 2], new Map(), new RegExp('x')]) {
@@ -31,7 +31,7 @@ test('N-19: a value that is an object but not { set, query } is not read as that
   }
 });
 
-test('N-19: binary data is stored as the value of the column', async () => {
+test('binary data is stored as the value of the column', async () => {
   await reset();
   const response = (await post({ set: { v: { set: new Uint8Array([1, 2]), query: 2 } } })).set.v;
   assert.equal(response.error, undefined);
@@ -60,7 +60,7 @@ test('Control: { set, query }, a direct value and { set } work as documented', a
   assert.deepEqual(await values(), [null, null, null]);
 });
 
-test('SQL-2: a misplaced or misspelled key in { set, query }, or no value, changes no row', async () => {
+test('a misplaced or misspelled key in { set, query }, or no value, changes no row', async () => {
   const one = { v: 'a' };
   const cases = [
     [{ set: 'X', where: one }, /Unknown key \(where\)/],
@@ -68,7 +68,7 @@ test('SQL-2: a misplaced or misspelled key in { set, query }, or no value, chang
     [{ value: 'X' }, /Unknown key \(value\)/],
     [{}, /Missing "set"/],
     [{ set: undefined }, /Missing "set"/],
-    // R-SQL-4: a variable that was never assigned, given as the value itself
+    // A variable that was never assigned, given as the value itself
     [undefined, /Undefined value \("v"\); use null to write NULL/]
   ];
   for (const [value, message] of cases) {
@@ -80,7 +80,7 @@ test('SQL-2: a misplaced or misspelled key in { set, query }, or no value, chang
   }
 });
 
-test('T-SQL-9, T-SQL-19: a key with an invalid column name changes no row, and says so', async () => {
+test('a key with an invalid column name changes no row, and says so', async () => {
   // "ñ" has no valid character: only "v" was written, or the message was an error of SQLite ("incomplete input")
   for (const key of ['v, ñ', '名前,v']) {
     await reset();

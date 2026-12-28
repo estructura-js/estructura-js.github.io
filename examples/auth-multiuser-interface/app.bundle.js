@@ -1,62 +1,51 @@
-// The handlers of the tickets. The data are made up on each visit, and nothing is saved.
-_events(document).ready(function() {
+// The handlers of the tickets. The data are made up on each visit, and nothing is saved
+_events(document).ready(function () {
   'use strict';
 
   var _es = /^es\b/i.test(document.documentElement.lang);
 
-  // The date and the time as text, without the seconds
+  function random(limit) { return Math.floor(Math.random() * limit); }
+
   function timeText(date) {
     return date.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
   }
 
-  // The current hour with a random minute of the given range, as text
+  // The current hour with a random minute of the given range
   function mockTime(fromMinute, toMinute) {
     var date = new Date();
-    date.setMinutes(fromMinute + Math.floor(Math.random() * (toMinute - fromMinute + 1)));
+    date.setMinutes(fromMinute + random(toMinute - fromMinute + 1));
     return timeText(date);
   }
 
-  function mockData(data) {
+  function mockTicket(id) {
     return {
-      n: Math.round(Math.random() * (((new Date).getTime() / 1000) / 60)),
-      id: data,
-      cost: Math.max(Math.round(Math.random() * 10), 0.5),
+      n: random(1e6),
+      id: id,
+      cost: random(11) || 0.5,
       start: mockTime(0, 20),
       end: mockTime(21, 59),
-      note: (_es ? 'Nota ' : 'Note ') + Math.round(Math.random() * 99)
+      note: (_es ? 'Nota ' : 'Note ') + random(100)
     };
   }
 
-  function mockDataId() { return mockData('ID' + ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'][Math.round(Math.random() * 10)] + Math.round(Math.random() * 9999999));  }
-
   // The titles also label the data in the narrow windows, where they are not in columns
-  function mockHTML(data) {
+  function ticketHTML(ticket) {
     var _titles = _es ? ['Costo', 'Inicio', 'Fin', 'Nota'] : ['Cost', 'Start', 'End', 'Note'];
-    return '<li class="ticket"><span class="n">' + data.n + '</span><span class="id">' + data.id + '</span><span class="attached">' + ['cost', 'start', 'end', 'note'].map(function (field, i) {
-      return '<span class="' + field + '" title="' + _titles[i] + '">' + data[field] + '</span>';
+    return '<li class="ticket"><span class="n">' + ticket.n + '</span><span class="id">' + ticket.id + '</span><span class="attached">' + ['cost', 'start', 'end', 'note'].map(function (field, i) {
+      return '<span class="' + field + '" title="' + _titles[i] + '">' + ticket[field] + '</span>';
     }).join('') + '</span></li>';
   }
 
-  // The ticket of the list with the given ID
   function findTicket(list, id) {
     var _ids = list.querySelectorAll('.ticket .id');
     for (var i = 0; i < _ids.length; i++) {
       if (_ids[i].textContent === id) { return _ids[i].parentNode; }
     }
-    return null;
-  }
-
-  function mocksArray(n) {
-    var _mock = n, _mocks = [];
-    while (_mock--) {
-      _mocks.push(mockDataId())
-    }
-    return _mocks;
   }
 
   var _e_app_bundle_handlers = {
     ticket: function (data) {
-      this.liveElement.value = (typeof data === 'string' ? data : '');
+      this.liveElement.value = typeof data === 'string' ? data : '';
     },
 
     createNewTicket: function (event) {
@@ -79,9 +68,9 @@ _events(document).ready(function() {
       }
 
       data = data.replace(/\s+/g, '');
-      var _ticket_re = /[^a-zA-Z0-9_\.\-]+/;
-      if (_ticket_re.test(data)) {
-        this.error = (_es ? 'Caracteres no válidos en el ID del tique: ' : 'Wrong ticket ID characters: ') + data.match(_ticket_re)[0];
+      var _wrong = /[^a-zA-Z0-9_.-]+/.exec(data);
+      if (_wrong) {
+        this.error = (_es ? 'Caracteres no válidos en el ID del tique: ' : 'Wrong ticket ID characters: ') + _wrong[0];
         return;
       }
 
@@ -96,7 +85,7 @@ _events(document).ready(function() {
       }
 
       // The message is for the notice
-      var _ticket = mockData(data);
+      var _ticket = mockTicket(data);
       _ticket.message = (_es ? 'Tique creado: ' : 'Ticket created: ') + data;
       this.success = _ticket;
     },
@@ -129,7 +118,6 @@ _events(document).ready(function() {
       this.success = { message: (_es ? 'Tique actualizado: ' : 'Ticket updated: ') + data };
     },
 
-    // The number of tickets of the list and the sum of their costs
     ticketsReport: function () {
       var _costs = document.querySelectorAll('.tickets-list .ticket .cost'), _total = 0;
       for (var i = 0; i < _costs.length; i++) {
@@ -139,7 +127,11 @@ _events(document).ready(function() {
     },
 
     getTickets: function () {
-      this.success = mocksArray(20);
+      var _tickets = [];
+      while (_tickets.length < 20) {
+        _tickets.push(mockTicket('ID' + 'ABCDEFGHIJK'.charAt(random(11)) + random(1e7)));
+      }
+      this.success = _tickets;
     },
 
     generateExistentTicket: function (event) {
@@ -147,7 +139,7 @@ _events(document).ready(function() {
         throw new Error('generateExistentTicket: Entry data/event must be an object.');
       }
 
-      this.liveElement.insertAdjacentHTML('afterbegin', mockHTML(event));
+      this.liveElement.insertAdjacentHTML('afterbegin', ticketHTML(event));
     }
   };
 

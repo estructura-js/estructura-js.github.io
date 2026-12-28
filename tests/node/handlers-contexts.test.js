@@ -7,7 +7,7 @@ const { setup } = require('./_fake-dom.js');
 
 const click = (dom, node) => dom.dispatch(node, 'click', { bubbles: true });
 
-test('H-07.4b: .end() deletes the contexts of data-e-handler-start and data-e-handler-end-start', () => {
+test('.end() deletes the contexts of data-e-handler-start and data-e-handler-end-start', () => {
   const dom = setup();
   const booted = [], late = [];
   const handlers = {
@@ -49,7 +49,7 @@ test('H-07.4b: .end() deletes the contexts of data-e-handler-start and data-e-ha
   assert.deepEqual(Object.keys(handlers).filter((name) => handlers[name].v), ['last']);
 });
 
-test('Z-HND-5: .end() leaves no context of a -success, -error or -connect handler that has stored nothing in it', () => {
+test('.end() leaves no context of a -success, -error or -connect handler that has stored nothing in it', () => {
   const dom = setup();
   const pending = [];
   const handlers = {
@@ -108,7 +108,7 @@ test('Z-HND-5: .end() leaves no context of a -success, -error or -connect handle
   assert.deepEqual(dom.errors, []);
 });
 
-test('H-07.4c: the error of a middleware chain names the instance that failed', () => {
+test('the error of a middleware chain names the instance that failed', () => {
   const dom = setup();
   const handlers = {
     main() { this.success = 1; },
@@ -125,7 +125,7 @@ test('H-07.4c: the error of a middleware chain names the instance that failed', 
   assert.match(dom.errors[0].message, /"ok\.i3" direct middleware execution: boom/);
 });
 
-test('H-07.4d: connected and middleware handlers run only on the instance contexts', () => {
+test('connected and middleware handlers run only on the instance contexts', () => {
   const dom = setup();
   const calls = [];
   const handlers = {
@@ -148,7 +148,7 @@ test('H-07.4d: connected and middleware handlers run only on the instance contex
   assert.deepEqual(calls, ['conn on context', 'ok on context']);
 });
 
-test('H-07.4e: this.connect(name) delivers any name; only the reserved names are refused as properties', () => {
+test('this.connect(name) delivers any name; only the reserved names are refused as properties', () => {
   const dom = setup();
   const got = [];
   const handlers = {
@@ -168,7 +168,7 @@ test('H-07.4e: this.connect(name) delivers any name; only the reserved names are
   assert.equal(handlers.conn.m.ready, true);
 });
 
-test('N-14: an ID that is the name of a property of functions works like any other ID', () => {
+test('an ID that is the name of a property of functions works like any other ID', () => {
   const ids = ['name', 'length', 'prototype', 'call', 'apply', 'bind', 'toString', 'constructor', 'caller', 'arguments', '__proto__', 'hasOwnProperty'];
   const dom = setup();
   const clicked = [], reached = [];
@@ -203,7 +203,7 @@ test('N-14: an ID that is the name of a property of functions works like any oth
   assert.equal(typeof handlers.press.call, 'function');
 });
 
-test('N-14: an ID that cannot be stored on the handler fails with an error that names it', () => {
+test('an ID that cannot be stored on the handler fails with an error that names it', () => {
   const cases = [
     { id: 'prototype', fn: function () {}, message: /"prototype" is a property of the function that cannot be replaced/ },
     { id: 'x', fn: Object.freeze(function () {}), message: /the function does not accept new properties/ },
@@ -226,7 +226,7 @@ test('N-14: an ID that cannot be stored on the handler fails with an error that 
   assert.ok(handlers.g.other.liveElement);
 });
 
-test('N-15: .end() deletes contexts only, not an own property of the handler with the name of an ID', () => {
+test('.end() deletes contexts only, not an own property of the handler with the name of an ID', () => {
   const dom = setup();
   const handlers = { a() {}, b() {} };
   handlers.a.config = { retries: 3 };
@@ -280,7 +280,7 @@ test('Control: contexts, sequential handlers, -start, -end-start, -success and c
   assert.deepEqual(dom.errors, []);
 });
 
-test('U-HND-3: initialElement has the values that the -start handler of an element around it has written', () => {
+test('initialElement has the values that the -start handler of an element around it has written', () => {
   const dom = setup();
   const handlers = { load() { field.value = 'Ana'; }, edit() {}, plain() {} };
   const section = dom.el('section', { 'data-e-handler': 'load', 'data-e-handler-id': 'section', 'data-e-handler-start': '' });

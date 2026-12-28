@@ -5,7 +5,7 @@
 <script src="/extensions/reactive/estructura.reactive.js"></script>
 <script src="/test/harness.js"></script>
 <body>
-<!-- H-09.3: text that the HTML parser leaves as it is (an inline script that already ran, <noscript> with scripting on) -->
+<!-- Text that the HTML parser leaves as it is (an inline script that already ran, <noscript> with scripting on) -->
 <div id="h093-static"><script>var h093Value = "{{x}}"; var h093Fn = function(){{ return 1; }};</script><noscript>{{nsx}}</noscript><span>{{real}}</span></div>
 <script src="/test/reactive-cases.js"></script>
 </body>

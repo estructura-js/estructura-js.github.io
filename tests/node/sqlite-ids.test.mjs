@@ -25,7 +25,7 @@ const selectors = async (value) => [
   (await post({ del: { v: value } })).del.v
 ];
 
-test('N-18: a BigInt ID selects the same row as the number', async () => {
+test('a BigInt ID selects the same row as the number', async () => {
   await reset();
   assert.deepEqual((await post({ get: { v: 2n } })).get.v.result.map((row) => row.v), ['b']);
   assert.equal((await post({ set: { v: { set: 'z', query: 3n } } })).set.v.result, 1);
@@ -38,7 +38,7 @@ test('N-18: a BigInt ID selects the same row as the number', async () => {
   assert.deepEqual(last.result, []);
 });
 
-test('N-18: a BigInt that is not a valid ID leaves Wrong ID, and 0n selects no row like 0', async () => {
+test('a BigInt that is not a valid ID leaves Wrong ID, and 0n selects no row like 0', async () => {
   const tooLarge = BigInt(Number.MAX_SAFE_INTEGER) + 2n;
   for (const id of [-1n, tooLarge, 2n ** 64n]) {
     await reset();
@@ -58,7 +58,7 @@ test('N-18: a BigInt that is not a valid ID leaves Wrong ID, and 0n selects no r
   assert.deepEqual(await values(), ['a', 'b', 'c']);
 });
 
-test('N-18: other objects that postMessage can send are not criteria objects and select no row', async () => {
+test('other objects that postMessage can send are not criteria objects and select no row', async () => {
   // The first ones have elements: before, .get() read every row with them
   const others = [
     [2], [1, 2], new Uint8Array([1]), new Float64Array([2]), new String('ab'), [], new ArrayBuffer(8),

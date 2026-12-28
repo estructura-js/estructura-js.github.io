@@ -47,7 +47,7 @@ function painter(dom) {
   return { seen, handlers };
 }
 
-test('R-HND-1: HTML replaced before .end(view) and .start(view): the handler runs with the new element', () => {
+test('HTML replaced before .end(view) and .start(view): the handler runs with the new element', () => {
   // Also as in IE: without WeakMap and Map (the caches are arrays) and without isConnected
   for (const options of [{}, { hide: ['WeakMap', 'Map'], noIsConnected: true }]) {
     const dom = setup(options);
@@ -76,7 +76,7 @@ test('R-HND-1: HTML replaced before .end(view) and .start(view): the handler run
   }
 });
 
-test('R-HND-1: the same after .start(view), with .end() and .start() of the whole document', () => {
+test('the same after .start(view), with .end() and .start() of the whole document', () => {
   const dom = setup();
   const { seen, handlers } = painter(dom);
   const { show } = viewOf(dom);
@@ -91,7 +91,7 @@ test('R-HND-1: the same after .start(view), with .end() and .start() of the whol
   assert.deepEqual(seen, ['one one true', 'two two true']);
 });
 
-test('R-HND-1: the same when the view is ended with another argument than it was started with, or not ended', () => {
+test('the same when the view is ended with another argument than it was started with, or not ended', () => {
   const dom = setup();
   const { seen, handlers } = painter(dom);
   const { view, show } = viewOf(dom);
@@ -112,7 +112,7 @@ test('R-HND-1: the same when the view is ended with another argument than it was
   assert.equal(dom.html.listenerCount(), 1);
 });
 
-test('R-HND-1: .end() without arguments releases the elements that left the document without .end()', () => {
+test('.end() without arguments releases the elements that left the document without .end()', () => {
   for (const options of [{}, { hide: ['WeakMap', 'Map'], noIsConnected: true }]) {
     const dom = setup(options);
     const { handlers } = painter(dom);
@@ -129,7 +129,7 @@ test('R-HND-1: .end() without arguments releases the elements that left the docu
   }
 });
 
-test('R-HND-1: a "host" property does not lead an element that left the document back into it', () => {
+test('a "host" property does not lead an element that left the document back into it', () => {
   const dom = setup();
   const handlers = { paint() {}, panel() {} };
   const panel = dom.el('div', { 'data-e-handler': 'panel', 'data-e-handler-id': 'p' }, dom.el('div', { id: 'box' }));
@@ -163,7 +163,7 @@ test('Control: an unmounted element is not taken for one that left the document'
   assert.equal(dom.body.contains(first), true);
 });
 
-test('R-HND-3: .end(node) looks for what it ends inside the node, not among every started element', () => {
+test('.end(node) looks for what it ends inside the node, not among every started element', () => {
   const reads = [5, 300].map((outside) => {
     const dom = setup();
     const handlers = { a() {} };
@@ -184,7 +184,7 @@ test('R-HND-3: .end(node) looks for what it ends inside the node, not among ever
   assert.equal(reads[0], reads[1], 'the same work with 5 and with 300 elements outside the node: ' + reads.join(' and ') + ' reads of parentNode');
 });
 
-test('HND-1: content started later with its own scope runs before the handlers of its ancestors', () => {
+test('content started later with its own scope runs before the handlers of its ancestors', () => {
   const dom = setup();
   const ran = [];
   const handlers = { outer() { ran.push('outer'); }, inner() { ran.push('inner'); } };
@@ -207,7 +207,7 @@ test('HND-1: content started later with its own scope runs before the handlers o
   assert.deepEqual(ran, ['inner', 'outer']);
 });
 
-test('HND-4: .end() undoes what .start() registered, whatever the attributes say by then', () => {
+test('.end() undoes what .start() registered, whatever the attributes say by then', () => {
   for (const [what, name, value] of [['event', 'data-e-handler-event', 'dblclick'], ['id', 'data-e-handler-id', 'new'], ['handler', 'data-e-handler', null]]) {
     const dom = setup();
     const ran = [];
@@ -234,7 +234,7 @@ test('HND-4: .end() undoes what .start() registered, whatever the attributes say
   }
 });
 
-test('HND-6: a scope ended with another argument than it was started with works when it is started again', () => {
+test('a scope ended with another argument than it was started with works when it is started again', () => {
   const dom = setup();
   let runs = 0;
   const handlers = { act() { runs++; } };
@@ -256,7 +256,7 @@ test('HND-6: a scope ended with another argument than it was started with works 
   }
 });
 
-test('HND-5, R-HND-9: .end() during _events.pause() removes the handlers and their native listeners', () => {
+test('.end() during _events.pause() removes the handlers and their native listeners', () => {
   const dom = setup();
   const ran = [];
   const handlers = {
@@ -284,7 +284,7 @@ test('HND-5, R-HND-9: .end() during _events.pause() removes the handlers and the
   assert.deepEqual(dom.errors, []);
 });
 
-test('R-HND-9: .end() during _events.pause() leaves Events paused', () => {
+test('.end() during _events.pause() leaves Events paused', () => {
   const dom = setup();
   let heard = 0;
   const handlers = { press() {} };
@@ -307,7 +307,7 @@ test('R-HND-9: .end() during _events.pause() leaves Events paused', () => {
   assert.equal(heard, 2);
 });
 
-test('R-HND-9: Events paused while Handlers loads: once resumed, .end() during another pause removes the listeners', () => {
+test('Events paused while Handlers loads: once resumed, .end() during another pause removes the listeners', () => {
   const dom = setupWith((loading) => { loading._events.pause(); });
   const ran = [];
   const handlers = { press() { ran.push('press'); } };
@@ -324,7 +324,7 @@ test('R-HND-9: Events paused while Handlers loads: once resumed, .end() during a
   assert.deepEqual(ran, ['press']);
 });
 
-test('R-HND-9: with an Events that does not tell whether it is paused, .end() never pauses it', () => {
+test('with an Events that does not tell whether it is paused, .end() never pauses it', () => {
   const dom = setupWith((loading) => {
     // The manual trigger that Handlers asks with (on an object that is not a node) does nothing in this Events
     const deaf = { on() { return deaf; }, off() { return deaf; } };
@@ -342,7 +342,7 @@ test('R-HND-9: with an Events that does not tell whether it is paused, .end() ne
   assert.deepEqual(ran, ['press'], 'Events is not left paused');
 });
 
-test('HND-7: an event dispatched without bubbling runs only the handlers of its target', () => {
+test('an event dispatched without bubbling runs only the handlers of its target', () => {
   const dom = setup();
   const ran = [];
   const handlers = { open(event) { ran.push(event.type + ' on ' + this.liveElement.getAttribute('id')); } };
@@ -356,7 +356,7 @@ test('HND-7: an event dispatched without bubbling runs only the handlers of its 
   assert.deepEqual(ran, ['toggle on d1']);
 });
 
-test('R-HND-2: an element whose start fails is not left half started, and the next .start() processes it', () => {
+test('an element whose start fails is not left half started, and the next .start() processes it', () => {
   const dom = setup();
   const ran = [];
   function a() { ran.push('a ' + this.liveElement.getAttribute('data-e-handler-id')); }
@@ -373,7 +373,7 @@ test('R-HND-2: an element whose start fails is not left half started, and the ne
   assert.deepEqual(dom.errors, []);
 });
 
-test('R-HND-2: an element with data-e-handler-ignore whose start fails is mounted again, with its attribute', () => {
+test('an element with data-e-handler-ignore whose start fails is mounted again, with its attribute', () => {
   const dom = setup();
   const handlers = { panel() {} };
   const hidden = dom.el('div', { 'data-e-handler': 'panel, missing', 'data-e-handler-id': 'h', 'data-e-handler-ignore': '' });
@@ -388,14 +388,14 @@ test('R-HND-2: an element with data-e-handler-ignore whose start fails is mounte
   assert.equal(handlers.panel.h.mount(), hidden);
 });
 
-// ---- Third review: what an application can do between two calls
+// ---- What an application can do between two calls
 
 const boxWith = (dom, id, attrs) => {
   const box = dom.el('div', { id });
   return { box, item: dom.el('b', attrs, box) };
 };
 
-test('T-HND-11: .start() uses the same list of elements until .end() is called with its argument', () => {
+test('.start() uses the same list of elements until .end() is called with its argument', () => {
   const dom = setup();
   let ticks = 0;
   const handlers = { tick() { ticks++; } };
@@ -424,7 +424,7 @@ test('T-HND-11: .start() uses the same list of elements until .end() is called w
   assert.deepEqual(ran, ['a']);
 });
 
-test('T-HND-14: .end(selector) also ends what is inside the node that the selector finds now', () => {
+test('.end(selector) also ends what is inside the node that the selector finds now', () => {
   const dom = setup();
   const ran = [];
   const handlers = { a() { ran.push(this.liveElement.getAttribute('data-e-handler-id')); } };
@@ -451,7 +451,7 @@ test('T-HND-14: .end(selector) also ends what is inside the node that the select
   assert.deepEqual(dom.errors, []);
 });
 
-test('T-HND-15: the elements that a -start handler replaces are not started once they are out of the page', () => {
+test('the elements that a -start handler replaces are not started once they are out of the page', () => {
   const dom = setup();
   const ran = [];
   const box = dom.el('div', { id: 'box' });
@@ -477,7 +477,7 @@ test('T-HND-15: the elements that a -start handler replaces are not started once
   assert.deepEqual(dom.errors, []);
 });
 
-test('T-HND-15: a -start handler that writes its content again and starts it: the content runs once', () => {
+test('a -start handler that writes its content again and starts it: the content runs once', () => {
   const dom = setup();
   const ran = [];
   const list = dom.el('div', { 'data-e-handler': 'list', 'data-e-handler-id': 'list', 'data-e-handler-start': '' });
@@ -492,7 +492,7 @@ test('T-HND-15: a -start handler that writes its content again and starts it: th
   assert.deepEqual(ran, ['new']);
 });
 
-test('T-HND-8: an element with data-e-handler-ignore waits, with its content, until it is mounted and started', () => {
+test('an element with data-e-handler-ignore waits, with its content, until it is mounted and started', () => {
   // What the application calls once .start() has unmounted the panel, and what has run by then
   const flows = {
     'nothing': [() => {}, []],
@@ -536,7 +536,7 @@ test('T-HND-8: an element with data-e-handler-ignore waits, with its content, un
   }
 });
 
-test('W-HND-2: .start() does not process what is inside an element with data-e-handler-ignore at that time', () => {
+test('.start() does not process what is inside an element with data-e-handler-ignore at that time', () => {
   for (const options of [{}, { hide: ['WeakMap', 'Map'], noIsConnected: true }]) {
     const dom = setup(options);
     const ran = [];
@@ -571,7 +571,7 @@ test('W-HND-2: .start() does not process what is inside an element with data-e-h
   }
 });
 
-test('T-HND-8: starting the only element of a scope once it is mounted does not make the next .start() search again', () => {
+test('starting the only element of a scope once it is mounted does not make the next .start() search again', () => {
   const dom = setup();
   const handlers = { panel() {} };
   const { box } = boxWith(dom, 'box', { 'data-e-handler': 'panel', 'data-e-handler-id': 'p', 'data-e-handler-ignore': '' });
@@ -582,7 +582,7 @@ test('T-HND-8: starting the only element of a scope once it is mounted does not 
   assert.doesNotThrow(() => { dom._handlers(handlers).start(box); });
 });
 
-test('T-HND-13: the listeners that the page removed from <html> are back with the next .start()', () => {
+test('the listeners that the page removed from <html> are back with the next .start()', () => {
   const dom = setup();
   const ran = [];
   const handlers = { a() { ran.push(this.liveElement.getAttribute('data-e-handler-id')); } };

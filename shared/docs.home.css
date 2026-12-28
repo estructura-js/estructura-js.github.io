@@ -1,4 +1,4 @@
-/* shared/docs.home.css — the home page: what Estructura does, how to start, and where to go next. */
+/* shared/docs.home.css — the home page */
 .home { width: 100%; max-width: var(--docs-measure); margin-inline: auto; padding-inline: var(--docs-gutter); }
 .home > section { padding-block: var(--docs-space-7) 0; }
 .home > section:last-child { padding-bottom: var(--docs-space-7); }
@@ -61,7 +61,7 @@
 .home-steps h3 { counter-increment: step; font-size: 1.25rem; }
 .home-steps h3::before { content: counter(step) '. '; color: var(--docs-accent); }
 .home-steps p { margin-top: var(--docs-space-2); color: var(--docs-muted); }
-.home-steps .docs-tabpanel > * + * { margin-top: var(--docs-space-2); }
+
 @media screen and (min-width: 64em) {
   .home-steps > li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: clamp(2rem, 5vw, 5rem); }
 }
@@ -122,8 +122,6 @@
 .home-pair h3 + * { margin-top: var(--docs-space-2); }
 .home-pair p { color: var(--docs-muted); }
 .home-pair p + p { margin-top: var(--docs-space-2); }
-.home-pair li { position: relative; padding-left: 1.25rem; }
-.home-pair li + li { margin-top: var(--docs-space-2); }
-.home-pair li::before { content: ''; position: absolute; left: 0.2rem; top: 0.65em; width: 0.35rem; height: 0.35rem; border-radius: var(--docs-radius-pill); background: var(--docs-line-strong); }
+
 .home-pair .home-links { display: flex; flex-wrap: wrap; gap: var(--docs-space-2) var(--docs-space-4); }
 .home-more { margin-top: var(--docs-space-4); }

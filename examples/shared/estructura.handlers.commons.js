@@ -3,24 +3,18 @@
   'use strict';
 
   var
-    _generic_token = '********',
-    _sessStore = sessStore(),
-    // The session is kept under a fixed key and lasts 3 hours from the moment it is saved (data.timestamp). Here it is
-    // checked when the page loads: in an application, the server rejects the requests of a session that has expired
-    _sessName = btoa('handlers.commons.session'),
-    _sessTtl = 3 * 60 * 60 * 1000,
-    _grlConnState = false,
+    _store = sessionStore(),
+    _sessionName = 'handlers.commons.session',
+    // From the moment it is saved. It is checked here when the page loads: in an application, the server does it
+    _sessionTime = 3 * 60 * 60 * 1000,
+    _sessionFields = ['token', 'handler', 'success', 'user'],
     _es = /^es\b/i.test(document.documentElement.lang),
-    _required_sess_fields = {
-      token: true,
-      handler: true,
-      success: true,
-      user: true
-    };
+    _online = false,
+    _connectionTimer,
+    _noticeTimer;
 
-  // The storage of the tab. Reading it fails if the browser blocks the data of the sites: then the session is only kept
-  // in memory, and ends with the page
-  function sessStore() {
+  // The storage of the tab. If the browser blocks it, the session is kept in memory and ends with the page
+  function sessionStore() {
     try { return window.sessionStorage; }
     catch (e) {
       var items = {};
@@ -32,390 +26,259 @@
     }
   }
 
-  function delay(id, callback, time) {
-    clearTimeout(delay[id]);
-    delay[id] = setTimeout(callback, time || 5000);
-  }
-
-  function delayInt(id, callback, time) {
-    clearInterval(delayInt[id]);
-    delayInt[id] = setInterval(callback, time || 5000);
-  }
-
-  // Joins the two parts with one slash between them
-  function concatUri(str, str2) {
-    var _endsWithSlash = str.charAt(str.length - 1) === '/';
-    var _startsWithSlash = str2.charAt(0) === '/';
-
-    if (!_endsWithSlash && !_startsWithSlash) {
-      str2 = '/' + str2;
-    }
-
-    if (_endsWithSlash && _startsWithSlash) {
-      str2 = str2.slice(1);
-    }
-
-    return str + str2;
-  }
-
-  // Folder of the page, where the routes and the requests of the forms start: "/app/index.html" gives "/app/", as
-  // "/app/" does (GitHub Pages and local servers also serve a page by its file name)
+  // Folder of the page, where the routes and the requests of the forms start: "/app/" for "/app/index.html" and "/app"
   function basePath() {
-    return window.location.pathname.replace(/[^\/]*\.html?$/i, '');
+    return window.location.pathname.replace(/[^\/]*\.html?$/i, '').replace(/\/?$/, '/');
   }
 
-  function hashCode(str, seed) {
-    var hash = typeof seed === 'number' ? seed : 5381;
+  function hashCode(str) {
+    var hash = 5381;
     for (var i = 0; i < str.length; i++) {
       hash = (hash << 5) + hash + str.charCodeAt(i);
     }
     return hash >>> 0;
   }
 
-  // Base64 of the JSON text. btoa() only takes characters up to U+00FF: the others are written as \uXXXX escapes,
-  // which JSON.parse() reads back as the same characters after atob()
+  // Base64 of the JSON text. btoa() only takes characters up to U+00FF: the others go as \uXXXX, which JSON.parse() reads
   function b64json(data) {
     return btoa(JSON.stringify(data).replace(/[^\x00-\xff]/g, function (character) {
       return '\\u' + ('000' + character.charCodeAt(0).toString(16)).slice(-4);
     }));
   }
 
-  function saveSess(data) {
-    if (!data || typeof data !== 'object') {
-      throw new Error('Unsupported session data.');
-    }
-
+  function saveSession(data) {
     data.timestamp = new Date().getTime();
     data.checksum = hashCode(b64json(data));
-
-    _sessStore.setItem(_sessName, b64json(data));
+    _store.setItem(_sessionName, b64json(data));
   }
 
-  function removeSess() {
-    _sessStore.removeItem(_sessName);
-  }
+  function removeSession() { _store.removeItem(_sessionName); }
 
-  // The saved session if it has the required fields (the keys of an object or the items of an array), its content is
-  // the one that was saved and it is less than 3 hours old. Otherwise it throws an error; a session that has expired
-  // or whose content has changed is also removed from the store.
-  function lastSess(required) {
-    var content = _sessStore.getItem(_sessName), data;
+  // The saved session. If it has expired or its content has changed, it is removed
+  function readSession() {
+    var content = _store.getItem(_sessionName), data, checksum, age;
 
-    if (!content) {
-      throw new Error('Session not found or expired.');
+    function reject(message) {
+      removeSession();
+      throw new Error(message);
     }
+
+    if (!content) { throw new Error('Session not found or expired.'); }
 
     try { data = JSON.parse(atob(content)); }
-    catch (e) { data = null; }
+    catch (e) {}
+    if (!data || !data.checksum || !data.timestamp) { reject('Session altered.'); }
 
-    if (!data || !data.checksum || !data.timestamp) {
-      removeSess();
-      throw new Error('Session altered.');
-    }
+    _sessionFields.forEach(function (name) {
+      if (typeof data[name] === 'undefined') { throw new Error('"' + name + '" required.'); }
+    });
 
-    if (required) {
-      var fields = Array.isArray(required) ? required : Object.keys(required);
-      for (var i = 0; i < fields.length; i++) {
-        if (typeof data[fields[i]] === 'undefined') {
-          throw new Error('"' + fields[i] + '" required.');
-        }
-      }
-    }
-
-    var checksum = Number(data.checksum);
+    checksum = Number(data.checksum);
     delete data.checksum;
+    if (hashCode(b64json(data)) !== checksum) { reject('Session altered.'); }
 
-    if (hashCode(b64json(data)) !== checksum) {
-      removeSess();
-      throw new Error('Session altered.');
-    }
-
-    var age = new Date().getTime() - data.timestamp;
-    if (!(age >= 0 && age < _sessTtl)) {
-      removeSess();
-      throw new Error('Session expired.');
-    }
+    age = new Date().getTime() - data.timestamp;
+    if (!(age >= 0 && age < _sessionTime)) { reject('Session expired.'); }
 
     return data;
   }
 
-  // The interval and the listeners of checkConnection, which last until sign out
   function stopConnectionCheck() {
-    clearInterval(delayInt['checkConnection']);
+    clearInterval(_connectionTimer);
     _events(window).off('online.checkConnection');
     _events(window).off('offline.checkConnection');
   }
 
   var _e_handlers = {
     hideAccordions: function () {
-      for (var _id in _e_handlers.accordion) {
-        if (_e_handlers.accordion.hasOwnProperty(_id)) {
-          _e_handlers.accordion.call(_e_handlers.accordion[_id], {}, false);
-        }
-      }
+      Object.keys(_e_handlers.accordion).forEach(function (id) {
+        _e_handlers.accordion.call(_e_handlers.accordion[id], {}, false);
+      });
     },
 
-    // A button that shows and hides the panel of "data-e-handler-data". Its state is in "aria-expanded", for the styles
-    // and for the screen readers; the panel has "data-hidden", with "no" while it is visible.
-    accordion: function (event, customAction) {
-      var
-        target = _dom('>' + this.initialElement.dataset.eHandlerData),
-        targetAttr = 'data-hidden',
-        targetAttrVal = target.data(targetAttr),
-        targetAction = typeof customAction === 'undefined' ? !targetAttrVal[0] : customAction;
+    // A button that shows and hides the panel of "data-e-handler-data", which has data-hidden="no" while it is visible
+    accordion: function (event, isShown) {
+      var panel = _dom('>' + this.initialElement.dataset.eHandlerData);
 
-      this.liveElement.setAttribute('aria-expanded', targetAction ? 'true' : 'false');
-      target.data(targetAttr, targetAction ? 'no' : '');
+      if (typeof isShown === 'undefined') { isShown = !panel.data('data-hidden')[0]; }
+      this.liveElement.setAttribute('aria-expanded', isShown ? 'true' : 'false');
+      panel.data('data-hidden', isShown ? 'no' : '');
     },
 
-    // SIMULATED: the server of the examples only has static files, so this asks for a file with a fixed response and
-    // what is written in the form is not sent: any user and password are accepted. In an application, the request
-    // sends the form, and the server checks it: _http({ method: 'POST', url: …, data: new FormData(this.liveElement), … })
+    // SIMULATED: the examples have no server. It asks for a file with a fixed response, and what is written in the form is
+    // not sent. An application sends it: _http({ method: 'POST', url: …, data: new FormData(this.liveElement), … })
     forms: function (event) {
       event.preventDefault();
 
       var
-        formId = this.initialElement.dataset.eHandlerId,
-        formDataTarget = this.initialElement.dataset.eHandlerData,
-        formConnect = this.connect,
-        form = this.liveElement;
+        form = this.liveElement,
+        connect = this.connect,
+        id = this.initialElement.dataset.eHandlerId,
+        address = this.initialElement.dataset.eHandlerData;
 
-      // The person who uses the page reads what the server answers. Any other error is for whoever develops it.
+      function release() { form.removeAttribute('aria-busy'); }
+
+      // The page shows what the server answers. Any other error is for whoever develops it
       function fail(error, answer) {
         if (!answer || typeof answer !== 'string') {
           console.warn('forms:', error.message);
           answer = _es ? 'No se ha podido completar la solicitud. Inténtelo de nuevo.' : 'The request could not be completed. Try again.';
         }
         error.notice = answer;
-        formConnect('error', error);
+        connect('error', error);
       }
 
-      // One request at a time: after a double click, the second response would sign in again, even after a sign-out
+      // One request at a time
       if (form.getAttribute('aria-busy') === 'true') { return; }
       form.setAttribute('aria-busy', 'true');
-      // The notice of the previous attempt goes away
-      formConnect('error', null);
-
-      if (!/^\s*https?:\/\//i.test(formDataTarget)) {
-        formDataTarget = concatUri(basePath(), formDataTarget);
-      }
+      // Hides the previous notice
+      connect('error', null);
 
       _http({
-        url: formDataTarget,
+        url: /^\s*https?:\/\//i.test(address) ? address : basePath() + address.replace(/^\//, ''),
         responseType: 'json',
         timeout: 15000,
-        onSuccess: function (r) {
-          form.removeAttribute('aria-busy');
+        onSuccess: function (response) {
+          release();
 
-          if (!r || typeof r !== 'object') {
+          if (!response || typeof response !== 'object') {
             fail(new Error('Response format not supported, Object required.'));
             return;
           }
 
           // What the server rejects is in "error", or is a text in the place of the data
-          var _data = r[formId], _answer = typeof r.error !== 'undefined' ? r.error : _data;
-          if (typeof r.error !== 'undefined' || typeof _data === 'string') {
-            fail(new Error(_answer), _answer);
+          var
+            data = response[id],
+            isRejected = typeof response.error !== 'undefined',
+            answer = isRejected ? response.error : data;
+
+          if (isRejected || typeof data === 'string') {
+            fail(new Error(answer), answer);
             return;
           }
 
-          if (!_data || typeof _data !== 'object') {
-            fail(new Error('Response Object."' + formId + '" required as Object.'));
+          if (!data || typeof data !== 'object') {
+            fail(new Error('Response Object."' + id + '" required as Object.'));
             return;
           }
 
-          // What it opens can fail too: data that are not complete, a storage without free space
-          try { formConnect('success', _data); }
+          // The connected handlers can fail too: incomplete data, a storage without free space
+          try { connect('success', data); }
           catch (error) {
             fail(error);
             return;
           }
 
-          // The password does not stay in the page once it has been used
           form.querySelectorAll('input[type="password"]').forEach(function (input) { input.value = ''; });
         },
         onError: function (error) {
-          form.removeAttribute('aria-busy');
+          release();
           fail(error);
         },
-        // Stopped with the browser: the form can be sent again
-        onAbort: function () { form.removeAttribute('aria-busy'); }
+        // Stopped with the browser
+        onAbort: release
       });
     },
 
-    // Only passes the response on: its "success" and "error" handlers are in the attributes of the form
+    // Passes the response on to the handlers of its "success" and "error" attributes
     formsResponse: function () {},
 
     // Shows an error (an Error or a text), or the "loading", "error" or "success" of an object. With null, it hides the
-    // notice and leaves its original text.
+    // notice and leaves its original text
     notification: function (event) {
       if (!this.initialElement || !this.liveElement) {
         throw new Error('notification: "data-e-handler-id" required.');
       }
 
-      var _element = _dom(this.initialElement);
-      var element = _dom(this.liveElement);
+      var
+        element = _dom(this.liveElement),
+        dataset = this.liveElement.dataset,
+        type = _e.type(event),
+        state = 'error',
+        text;
 
-      var _type = _e.type(event);
-      var _content;
+      delete dataset.loading;
+      delete dataset.error;
+      delete dataset.success;
 
-      delete this.liveElement.dataset.loading;
-      delete this.liveElement.dataset.error;
-      delete this.liveElement.dataset.success;
-
-      if (_type['Error']) {
-        element.data('data-error', '');
-        _content = event.notice || event.message || 'Error.';
-        this.error = _content;
-        element.set('textContent', _content);
+      if (type['Error']) { text = event.notice || event.message || 'Error.'; }
+      else if (type['String']) { text = event; }
+      else if (type['Object']) {
+        state = event.loading ? 'loading' : event.error ? 'error' : 'success';
+        text = typeof event[state] === 'string' && event[state] || event.message || {
+          loading: _es ? 'Cargando…' : 'Loading…',
+          error: 'Error.',
+          success: _es ? 'Completado.' : 'Success.'
+        }[state];
       }
-      else if (_type['String']) {
-        element.data('data-error', '');
-        _content = event;
-        this.error = _content;
-        element.set('textContent', _content);
-      }
-      else if (_type['Object']) {
-        if (event.loading) {
-          element.data('data-loading', '');
-          _content = typeof event.loading === 'string' ? event.loading : event.message || (_es ? 'Cargando…' : 'Loading…');
-          this.success = _content;
-        }
-        else if (event.error) {
-          element.data('data-error', '');
-          _content = typeof event.error === 'string' ? event.error : event.message || 'Error.';
-          this.error = _content;
-        }
-        else {
-          element.data('data-success', '');
-          _content = event.success || event.message || (_es ? 'Completado.' : 'Success.');
-          this.success = _content;
-        }
-
-        element.set('textContent', _content);
-      }
-
-      // Fallback, to restore to original state and content.
-
-      var _success = typeof this.liveElement.dataset.success !== 'undefined';
-      var _error = typeof this.liveElement.dataset.error !== 'undefined';
-      var _loading = typeof this.liveElement.dataset.loading !== 'undefined';
-
-      if (_success || _error || _loading) {
-        element.data('data-hidden', 'no');
+      else {
+        element.data('data-hidden', '');
+        element.set('textContent', this.initialElement.textContent);
         return;
       }
 
-      element.data('data-hidden', '');
-      element.set('textContent', _element.get('textContent')[0]);
-    },
-
-    remove: function (event) {
-      if (!this.liveElement.isConnected) {
-        throw new Error('remove: "' + this.initialElement.nodeName + '" Node is disconnected from DOM.');
-      }
-
-      this.liveElement.parentNode.removeChild(this.liveElement);
+      dataset[state] = '';
+      element.set('textContent', text);
+      element.data('data-hidden', 'no');
+      this[state === 'error' ? 'error' : 'success'] = text;
     },
 
     routesStart: function () {
-      var
-        _id = this.initialElement.dataset.eHandlerId,
-        _currentRouteStr = 'data-e-current-route';
+      var name = 'data-e-current-route', current;
 
       if (!this.liveElement.isConnected) {
-        throw new Error('routesStart: "' + _id + '" Node is disconnected from DOM.');
+        throw new Error('routesStart: "' + this.initialElement.dataset.eHandlerId + '" Node is disconnected from DOM.');
       }
 
-      if (!this.config) {
-        this.config = {
-          ref: _routing.start({
-            click: false,
-            dispatch: false
-          }),
-          base: basePath()
-        };
-
-        _routing.base(this.config.base);
-
-        var _currentRoute = this.liveElement.querySelector('[' + _currentRouteStr + ']');
-        if (!_currentRoute || !_currentRoute.dataset.eHandlerRoute) {
-          throw new Error('routesStart: "' + _currentRouteStr + '" not found.');
+      if (this.config) {
+        if (!this.config.scope.isConnected) {
+          throw new Error('routesStart: "' + name + '" Node is disconnected from DOM.');
         }
-
-        this.config.scope = _currentRoute.parentNode;
         return;
       }
 
-      if (!this.config.scope.isConnected) {
-        throw new Error('routesStart: "' + _currentRouteStr + '" Node is disconnected from DOM.');
+      current = this.liveElement.querySelector('[' + name + ']');
+      if (!current || !current.dataset.eHandlerRoute) {
+        throw new Error('routesStart: "' + name + '" not found.');
       }
+
+      _routing.start({ click: false, dispatch: false });
+      _routing.base(basePath());
+      this.config = { scope: current.parentNode };
     },
 
-    routes: function _e_routes_container(event) {
-      var type = _e.type(event);
-      if (type.length > 1) {
-        throw new Error('routes: Unsupported types "' + type.join(', ') + '"');
-      }
+    // Shows the view of the current route and unmounts the others
+    routes: function _views() {
+      if (!this.mounted) { return; }
 
-      if (!this.mounted) {
-        return;
-      }
-
-      var
-        _routesStartId = this.initialElement.dataset.eHandlerId,
-        _routesStart = _e_handlers.routesStart[_routesStartId];
-
-      if (!_routesStart) {
-        throw new Error('routes: Required "routesStart" handler for route views container.');
-      }
-
-      var
-        _routesStartMode = typeof _routesStart.initialElement.dataset.eHandlerStart !== 'undefined',
-        _routesEndStart = typeof _routesStart.initialElement.dataset.eHandlerEndStart !== 'undefined';
-
-      if (!_routesStartMode) {
-        throw new Error('routes: "data-e-handler-start" required for "' + _routesStartId + '" with "routesStart" handler.');
-      }
-
-      if (!_routesEndStart) {
-        throw new Error('routes: "data-e-handler-end-start" required for "' + _routesStartId + '".');
-      }
+      var _start = _e_handlers.routesStart[this.initialElement.dataset.eHandlerId];
+      if (!_start) { throw new Error('routes: Required "routesStart" handler for route views container.'); }
 
       _routing(function (ctx) {
-        var _found = false, _focused = false;
+        var _found, _isFocused = false;
 
-        for (var route in _e_routes_container) {
-          if (_e_routes_container.hasOwnProperty(route)) {
-            var _route = _e_routes_container[route];
-            var _routePath = _route.initialElement.dataset.eHandlerRoute;
+        Object.keys(_views).forEach(function (id) {
+          var _view = _views[id];
+          if (_view.liveElement === _start.liveElement) { return; }
 
-            if (_routePath && ctx.path === _routePath) {
-              if (!_found) { _found = _route; }
-              if (_found.liveElement.parentNode !== _routesStart.config.scope && _found.liveElement.parentNode.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) {
-                throw new Error('routes: "' + _routePath + '" route of "' + route + '" cannot be found on "' + _routesStartId + '" scope.');
-              }
-              continue;
-            }
-
-            if (_route.liveElement !== _routesStart.liveElement) {
-              if (_route.liveElement.contains(document.activeElement)) { _focused = true; }
-              _dom(_route.liveElement).data('data-e-hidden-route', '');
-              _route.unmount();
-            }
+          if (_view.initialElement.dataset.eHandlerRoute === ctx.path) {
+            _found = _found || _view;
+            return;
           }
-        }
 
-        if (!_found) {
-          throw new Error('routes: "' + ctx.path + '" route not found.');
-        }
+          if (_view.liveElement.contains(document.activeElement)) { _isFocused = true; }
+          _dom(_view.liveElement).data('data-e-hidden-route', '');
+          _view.unmount();
+        });
+
+        if (!_found) { throw new Error('routes: "' + ctx.path + '" route not found.'); }
 
         _dom(_found.liveElement).data('data-e-hidden-route', 'no');
         // After a sign-in, "signedInCheck" has already mounted it
         if (!_found.mounted) { _found.mount(); }
 
         // The focus was in the view that has left: it goes on in the new one, not at the start of the page
-        if (_focused) { _found.liveElement.focus(); }
+        if (_isFocused) { _found.liveElement.focus(); }
       });
     },
 
@@ -424,30 +287,22 @@
         throw new Error('signedInSession: Entry event/data required as Object.');
       }
 
-      for (var key in _required_sess_fields) {
-        if (typeof event[key] === 'undefined' || !event[key]) {
-          throw new Error('signedInSession: Entry data require: ' + key);
-        }
-      }
+      _sessionFields.forEach(function (name) {
+        if (!event[name]) { throw new Error('signedInSession: Entry data require: ' + name); }
+      });
 
-      saveSess(event);
+      saveSession(event);
     },
 
     signedInCheck: function (event) {
       try {
-        var session = lastSess(_required_sess_fields);
-        session.token = _generic_token;
+        var session = readSession(), _route = _e_handlers.routes[session.handler], _mounted;
+        session.token = '********';
 
-        if (!_e_handlers.routesStart || !_e_handlers.routes) {
-          throw new Error('signedInCheck: "routesStart" and "routes" handlers required.');
-        }
-
-        var _route = _e_handlers.routes[session.handler];
         if (!_route) {
           throw new Error('signedInCheck: "routes"."' + session.handler + '" handler not found.');
         }
 
-        var _mounted;
         if (!_route.mounted) {
           _mounted = _route.mount();
 
@@ -463,54 +318,44 @@
       }
       catch (e) {
         console.warn('signedInCheck:', e.message);
+        // When the page loads, without a sign-in, there may be no session
         if (!event || typeof event !== 'object' || !Object.keys(event).length) { return; }
         this.error = e.message;
       }
     },
 
-    // Hides the notice after a while: an error stays for longer, since it says what has to be done
+    // Hides the notice after a while: later if it is an error, which says what has to be done
     temporalShow: function () {
-      var
-        _ref = _dom(this.liveElement),
-        _original_text = this.initialElement.textContent;
+      var _ref = _dom(this.liveElement), _original_text = this.initialElement.textContent;
 
-      delay('temporalShow', function () {
+      clearTimeout(_noticeTimer);
+      _noticeTimer = setTimeout(function () {
         _ref.data('data-hidden', '');
         _ref.set('textContent', _original_text);
       }, typeof this.liveElement.dataset.error !== 'undefined' ? 10000 : 5000);
     },
 
-    // The handlers of "data-e-signout-connect" take out of the page the data of the session, which another person could
-    // see after the next sign-in
+    // The handlers of "data-e-signout-connect" take the data of the session out of the page
     signout: function () {
-      removeSess();
+      removeSession();
       stopConnectionCheck();
       this.connect(null);
-
-      var _route = this.initialElement.dataset.eSignoutRoute || '/';
-      _routing.redirect(_route);
+      _routing.redirect(this.initialElement.dataset.eSignoutRoute || '/');
     },
 
     checkConnection: function () {
-      var _this = this, _prevConnState;
+      var connect = this.connect;
 
-      function connCheckFn() {
-        _prevConnState = _grlConnState;
-        _grlConnState = navigator.onLine;
-
-        if (_grlConnState !== _prevConnState) {
-          if (_grlConnState) {
-            _this.connect({ success: _es ? 'En línea.' : 'Online.' });
-            return;
-          }
-          _this.connect({ error: _es ? 'Sin conexión.' : 'Offline.' });
-        }
+      function check() {
+        if (navigator.onLine === _online) { return; }
+        _online = navigator.onLine;
+        connect(_online ? { success: _es ? 'En línea.' : 'Online.' } : { error: _es ? 'Sin conexión.' : 'Offline.' });
       }
 
       stopConnectionCheck();
-      delayInt('checkConnection', connCheckFn, 2500);
-      _events(window).on('online.checkConnection', connCheckFn);
-      _events(window).on('offline.checkConnection', connCheckFn);
+      _connectionTimer = setInterval(check, 2500);
+      _events(window).on('online.checkConnection', check);
+      _events(window).on('offline.checkConnection', check);
     },
 
     textFromObject: function (data) {
@@ -519,13 +364,11 @@
       }
 
       var _field = this.initialElement.dataset.eHandlerField;
-
       if (_field && typeof data[_field] === 'string') {
         _dom(this.liveElement).set('textContent', data[_field]);
       }
     },
 
-    // Leaves the element with the content that it had at the start
     originalContent: function () {
       this.liveElement.innerHTML = this.initialElement.innerHTML;
     },
@@ -535,36 +378,28 @@
         throw new Error('listFromObjectsArray: Entry data/event must be an Array.');
       }
 
-      var _fields = (this.initialElement.dataset.eListFromObjectsArrayFields || '').split(',').map(function (field) {
-        return field.trim();
-      }).filter(Boolean);
+      var _context = this, _fields = (this.initialElement.dataset.eListFromObjectsArrayFields || '').split(',')
+        .map(function (field) { return field.trim(); }).filter(Boolean);
 
       if (!_fields.length) {
         throw new Error('listFromObjectsArray: Fields list must have comma separated values.');
       }
 
-      for (var i = 0; i < event.length; i++) {
-        if (!event[i] || typeof event[i] !== 'object') { continue; }
+      event.forEach(function (item) {
+        if (!item || typeof item !== 'object') { return; }
 
         // Every field that the object has, also with an empty or false value
-        var _collected = {}, _state = false;
-        for (var j = 0; j < _fields.length; j++) {
-          var _field = _fields[j];
-          if (typeof event[i][_field] !== 'undefined') {
-            _collected[_field] = event[i][_field];
-            _state = true;
-          }
-        }
-
-        if (_state) {
-          this.success = _collected;
-        }
-      }
+        var _data = {};
+        _fields.forEach(function (field) {
+          if (typeof item[field] !== 'undefined') { _data[field] = item[field]; }
+        });
+        if (Object.keys(_data).length) { _context.success = _data; }
+      });
     },
 
     'selectiveAccordion': ['hideAccordions', 'accordion'],
     'route': 'routes'
   };
 
-    _handlers(_e_handlers).public('commons');
+  _handlers(_e_handlers).public('commons');
 })();

@@ -38,17 +38,17 @@
     var failing = ['syntax', 'frozen', 'domException', 'throws', 'throwsText'];
     for (var i = 0; i < failing.length; i++) {
       var result = await load(failing[i], 'data-e-component-fallback="fb_' + failing[i] + '"');
-      T.check('H-08.1a: JS "' + failing[i] + '" makes the component use its fallback', ran('fb_' + failing[i]), result);
+      T.check('JS "' + failing[i] + '" makes the component use its fallback', ran('fb_' + failing[i]), result);
     }
 
     var noFallback = await load('syntaxNoFallback');
-    T.check('H-08.1a: a SyntaxError without fallback leaves the component failed', noFallback.status === 'failed', noFallback);
-    T.check('H-08.1a: the "error" event carries the parse error', /SyntaxError|Unexpected/.test(noFallback.events.join(' ')), noFallback);
+    T.check('a SyntaxError without fallback leaves the component failed', noFallback.status === 'failed', noFallback);
+    T.check('the "error" event carries the parse error', /SyntaxError|Unexpected/.test(noFallback.events.join(' ')), noFallback);
 
     var works = await load('works');
     T.check('Control: a component whose JS runs fine is ready and runs it once', works.status === 'ready' && window.__ran.works === 1, works);
 
-    // N-20: requests that the browser refuses to start: open() throws for the resources of "noStart..." components,
+    // Requests that the browser refuses to start: open() throws for the resources of "noStart..." components,
     // as it does with a URL that the browser cannot parse
     var realOpen = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function (method, url) {
@@ -57,9 +57,9 @@
     };
     try {
       var noStart = await load('noStart');
-      T.check('N-20: a component whose requests cannot start fails instead of staying "loading"', noStart.status === 'failed' && /^error /.test(noStart.events.join(' ')), noStart);
+      T.check('a component whose requests cannot start fails instead of staying "loading"', noStart.status === 'failed' && /^error /.test(noStart.events.join(' ')), noStart);
       var noStartFallback = await load('noStartFallback', 'data-e-component-fallback="fb_noStartFallback"');
-      T.check('N-20: a component whose requests cannot start uses its fallback', ran('fb_noStartFallback') && !ran('noStartFallback'), noStartFallback);
+      T.check('a component whose requests cannot start uses its fallback', ran('fb_noStartFallback') && !ran('noStartFallback'), noStartFallback);
     }
     finally {
       XMLHttpRequest.prototype.open = realOpen;
@@ -69,10 +69,10 @@
     var same = await load('sameOrigin');
     T.check('Control: with allowedOrigins [] the page origin still loads', same.status === 'ready' && ran('sameOrigin'), same);
     var redirected = await load('evilRedirect', 'data-e-component-src="/redir/evilRedirect/"');
-    T.check('H-08.4a: a redirect to an origin outside allowedOrigins is rejected', redirected.status === 'failed' && !ran('evilRedirect'), redirected);
+    T.check('a redirect to an origin outside allowedOrigins is rejected', redirected.status === 'failed' && !ran('evilRedirect'), redirected);
     _components({ allowedOrigins: [T.other] });
     var listed = await load('listedRedirect', 'data-e-component-src="/redir/listedRedirect/"');
-    T.check('H-08.4a: a redirect to a listed origin is accepted', listed.status === 'ready' && ran('listedRedirect'), listed);
+    T.check('a redirect to a listed origin is accepted', listed.status === 'ready' && ran('listedRedirect'), listed);
     _components({ allowedOrigins: null });
 
     T.done();

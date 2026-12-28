@@ -1,7 +1,7 @@
 // SQLite Frontend Worker: schema changes made with .sql(), column types, and tables without _auto_id
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import sqlite3InitModule from '../../extensions/sqlite.frontend/_dependencies/_sqlite/node.mjs';
+import sqlite3InitModule from './_sqlite.mjs';
 import { loadWorker } from './_sqlite-worker.mjs';
 
 const { send } = await loadWorker();
@@ -12,7 +12,7 @@ const columnsOf = async (table) => (await send({ sql: "SELECT name, type FROM pr
 // Rows arrive as objects without prototype: they are copied to compare them with object literals
 const plain = (response) => (response.result || []).map((row) => ({ ...row }));
 
-test('H-11.4b: .table() and .column() create again a table dropped with .sql()', async () => {
+test('.table() and .column() create again a table dropped with .sql()', async () => {
   await send({ table: 'notes' });
   await send({ column: 'text' });
   await send({ row: { text: 'before' } });
@@ -25,7 +25,7 @@ test('H-11.4b: .table() and .column() create again a table dropped with .sql()',
   assert.deepEqual(plain((await send({ get: { text: true } })).get.text), [{ text: 'after' }]);
 });
 
-test('H-11.4b: .column() creates again a column dropped with .sql()', async () => {
+test('.column() creates again a column dropped with .sql()', async () => {
   await send({ table: 'tags' });
   await send({ column: 'label' });
   assert.equal((await send({ sql: 'ALTER TABLE tags DROP COLUMN label' })).error, undefined);
@@ -35,7 +35,7 @@ test('H-11.4b: .column() creates again a column dropped with .sql()', async () =
   assert.deepEqual(await columnsOf('tags'), ['_auto_id INTEGER', 'label TEXT']);
 });
 
-test('H-11.4b: the cache is discarded even when .sql() fails after changing the schema', async () => {
+test('the cache is discarded even when .sql() fails after changing the schema', async () => {
   await send({ table: 'logs' });
   await send({ column: 'line' });
   const failed = await send({ sql: 'DROP TABLE logs; SELECT * FROM no_such_table' });
@@ -46,7 +46,7 @@ test('H-11.4b: the cache is discarded even when .sql() fails after changing the 
   assert.equal((await send({ row: { line: 'x' } })).error, undefined);
 });
 
-test('H-11.4c: column types keep signs, decimal points and underscores', async () => {
+test('column types keep signs, decimal points and underscores', async () => {
   await send({ table: 'typed' });
   const types = [
     ['neg', 'INTEGER DEFAULT -1'],
@@ -68,7 +68,7 @@ test('H-11.4c: column types keep signs, decimal points and underscores', async (
   assert.ok((await columnsOf('typed')).includes('owner INTEGER'));
 });
 
-test('X-SQL-7: a text after DEFAULT keeps its case', async () => {
+test('a text after DEFAULT keeps its case', async () => {
   await send({ table: 'defaults' });
   const types = [
     ['status', 'text default Pending', 'TEXT DEFAULT Pending'],
@@ -87,7 +87,7 @@ test('X-SQL-7: a text after DEFAULT keeps its case', async () => {
   assert.equal(plain((await send({ get: { line: { where: { status: 'Pending' } } } })).get.line).length, 1);
 });
 
-test('H-11.4c: other characters in the type are an error, and "--" does not start a comment', async () => {
+test('other characters in the type are an error, and "--" does not start a comment', async () => {
   await send({ table: 'typed_errors' });
   const unsupported = ["TEXT DEFAULT 'x'", 'TEXT DEFAULT "x"', 'INTEGER; DROP TABLE typed', 'INTEGER CHECK (bad > 0)', 'INTEGER /* x */', 'TEXT COLLATE `x`'];
   for (const type of unsupported) {

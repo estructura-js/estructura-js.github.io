@@ -1,30 +1,27 @@
-/* shared/docs.tokens.css — single source of truth (tokens). Minimal, extensible through --docs-*.
-   Imported by the documentation (docs.css) and by the example apps (examples/shared/examples.base.css). */
-/* Typeface of the site: declared with the tokens so that --docs-font works wherever they are imported */
+/* shared/docs.tokens.css — the tokens of the documentation (docs.css) and of the example apps */
 @font-face { font-family: 'A'; src: url('../fr.ttf'); font-weight: normal; font-display: swap; }
 @font-face { font-family: 'A'; src: url('../fb.ttf'); font-weight: bold; font-display: swap; }
 
 :root {
-  /* Palette: paper, ink, and mustard.
-     The filled mustard is the one color that asks for attention: the main action of a view and what is selected in it.
-     Everything else stays in ink and paper; the accent is the same mustard, darkened until it can be read as text */
+  /* Palette: paper, ink, and mustard. The filled mustard is only for the main action of a view and for what is selected
+     in it; the accent is the same mustard, darkened until it can be read as text */
   --docs-mustard: #e6b62e;
   --docs-mustard-hover: #d8a51c;
   --docs-on-mustard: #231b05;
   --docs-paper: #fbf8ef;
   --docs-ink: #1e1a11;
   --docs-muted: #665d49;
-  /* AA (≥ 4.5:1) on all light backgrounds, including the soft one and the callouts */
+  /* 4.5:1 or more on every light background */
   --docs-accent: #80620f;
   --docs-accent-ink: #4a3806;
   --docs-accent-soft: #f8ebc4;
   --docs-line: #ece4cf;
   --docs-line-strong: #d8c998;
-  /* Edge of the text fields: 3:1 or more on every background, since nothing else says where they are */
+  /* Edge of the text fields: 3:1 or more on every background */
   --docs-field-line: #948250;
   --docs-card: #fffefa;
   --docs-chip: #f4eedd;
-  /* Code surface: dark in both themes, so its colors are fixed. The syntax uses the warm half of the palette */
+  /* Code: dark in both themes */
   --docs-code-bg: #201c12;
   --docs-code-ink: #f6efdc;
   --docs-code-comment: #a2977b;
@@ -41,7 +38,7 @@
   --docs-note-bg: #f8f1dc;
   --docs-warn-bg: #fdeeda;
   --docs-warn-ink: #6b3a05;
-  /* Status (success and error messages of the example apps), in the same warm key as the callouts */
+  /* Notices of the example apps */
   --docs-note-line: #c9a94a;
   --docs-ok: #3f6b2a;
   --docs-ok-bg: #eef3de;
@@ -62,18 +59,18 @@
   --docs-radius-m: 0.625rem;   /* blocks: code, callouts, demo */
   --docs-radius-l: 1rem;       /* cards and dialogs */
   --docs-radius-pill: 999px;   /* controls and labels: buttons, tabs, badges */
-  /* Marker: width of the accent bar of the status messages and of the current item in the example apps */
+  /* Accent bar of the notices and of the current item in the example apps */
   --docs-marker: 3px;
 
-  /* Motion: one curve and three durations for all transitions */
+  /* Motion */
   --docs-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --docs-dur-1: 120ms;
   --docs-dur-2: 200ms;
   --docs-dur-3: 320ms;
   --docs-transition: var(--docs-dur-2) var(--docs-ease);
-  /* What changes on hover, focus, or state: one list for every interactive element */
+  /* What changes on hover, focus, or state */
   --docs-transition-props: color, background-color, border-color, outline-color, text-decoration-color, box-shadow, opacity, transform;
-  /* Hover lift of the example apps. Zero on touch screens and with reduced motion (see below) */
+  /* Hover lift of the example apps */
   --docs-lift: -2px;
 
   --docs-shadow-s: 0 1px 2px rgba(60, 48, 12, 0.06), 0 1px 1px rgba(60, 48, 12, 0.04);
@@ -125,11 +122,7 @@
   }
 }
 
-/* Touch screens: no hover offsets (on mobile the :hover state "sticks" after a tap) */
-@media (hover: none) {
-  :root { --docs-lift: 0px; }
-}
-/* Reduced motion: nothing travels. Color and opacity fades stay (see docs.base.css) */
-@media (prefers-reduced-motion: reduce) {
+/* On a touch screen, :hover stays after a tap */
+@media (hover: none), (prefers-reduced-motion: reduce) {
   :root { --docs-lift: 0px; }
 }

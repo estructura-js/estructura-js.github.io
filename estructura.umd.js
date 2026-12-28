@@ -1,5 +1,5 @@
 /**
- * Estructura v1.24.2
+ * Estructura v1.24.3
  * A lightweight dependency-free JavaScript framework that lets you assign functions to be automatically attached to custom or extended data types, based on one or multiple arguments.
  * 2025 (c) OKZGN
  * @license MIT
@@ -7,7 +7,6 @@
 
 (function(global, factory){
 	'use strict';
-	// `global` is looked up by name first (see the call below): `this` is undefined in an ES module or a strict function.
 	if(typeof exports === 'object' && typeof module !== 'undefined'){
 		module.exports = factory();
 	}
@@ -17,88 +16,36 @@
 	else {
 		global._e = factory();
 	}
+// `this` comes last: it is undefined in an ES module or a strict function.
 }(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : this, function(){
 	'use strict';
-
-	/**
-	 * Describes the result of a type analysis operation.
-	 * The result is an array of strings, with the most specific type at the end.
-	 * This array also acts as a hash map for O(1) lookups.
-	 * @typedef {string[]} EstructuraTypeResult
-	 */
-
-	/**
-	 * The main dispatcher function of an Estructura instance. It analyzes the argument types
-	 * and returns a new object containing the methods from all matching function definitions.
-	 * @typedef {function(...*): object} EstructuraDispatcher
-	 */
-
-	/**
-	 * The internal state object for a single sandboxed instance of Estructura.
-	 * @typedef {object} EstructuraInstance
-	 * @property {string} name - The name of the instance for logging.
-	 * @property {object} messages - The time at which each message was written, so that an identical one is not repeated within a second (see deliver_message).
-	 * @property {object} fns - The registry for function dispatching.
-	 * @property {object} subtypes - The registry for subtype definitions.
-	 * @property {{collision: string, args: string, handlers: string, errors: string}} options - The instance options (see `config`).
-	 * @property {number} epoch - Changes on every change of options; a plan record of another epoch is rebuilt.
-	 * @property {object} plan - The plan record of the root: a tree parallel to `fns` with the method names of every visited node.
-	 */
-
-	/**
-	 * The main public interface of an Estructura instance.
-	 * @typedef {EstructuraDispatcher & {
-	 *   type: function(*): EstructuraTypeResult,
-	 *   fn: function(object|Function): EstructuraPublicInterface,
-	 *   subtype: function(object|string): EstructuraPublicInterface,
-	 *   config: function(object=): (EstructuraPublicInterface|object),
-	 *   instance: function(string, object=): EstructuraPublicInterface
-	 * }} EstructuraPublicInterface
-	 */
-
-	// This typedef is not directly used in the code but helps document the shape of resolved nodes.
-	/**
-	 * A conceptual wrapper for a resolved function node.
-	 * @typedef {object} ResolvedNode
-	 * @property {object|Function} fns - The actual function or object of methods at this node.
-	 * @property {string} type - The specific type that matched to find this node.
-	 */
+	// The state of an instance, which is the `this` of most of these functions:
+	// - name: '' for the default instance.
+	// - messages: the time at which each message was written (see deliver_message).
+	// - fns: the tree of assignments. Its nodes are objects, or functions where there is a handler (see merge_type_fns_node).
+	// - subtypes: the list of definitions of each type.
+	// - options: see valid_options. `epoch` changes with them.
+	// - plan: a tree parallel to `fns` with a record for each node that a dispatch has reached (see update_record).
 
 	var
 	messages = {},
 	instances = {},
-	typeof_str_value = typeof '',
-	typeof_obj_value = typeof {},
-	typeof_fn_value = typeof function(){},
-	typeof_undef_value = typeof undefined,
 	get_primitive_type_fn = Object.prototype.toString,
 	verify_own_property_fn = Object.prototype.hasOwnProperty,
-	// Type names by `typeof`, for the values that are not equal to null. A number is 'Number' or 'NaN'.
 	primitive_types_map = { 'function': 'Function', 'string': 'String', 'bigint': 'BigInt', 'symbol': 'Symbol', 'object': 'Object', 'boolean': 'Boolean' },
-	// Check for setTimeout once at startup for performance.
-	settimeout_is_on = typeof setTimeout === typeof_fn_value,
-	// The timer that frees the memory of the delivered messages (there is one only while there are some), the time at
-	// which it was set and how many have been set (see deliver_message and flush_messages).
+	settimeout_is_on = typeof setTimeout === 'function',
 	flush_timer = null,
 	flush_timer_time = 0,
 	flush_timer_count = 0,
-	// The same definition for every instance, so registering the set again does not add another one (see add_subtype_definition).
-	object_constructors = { 'Object': function(input){ return get_primitive_type_fn.call(input).slice(8, -1); } },
 	predefined_subtypes = {
-		'object-constructors': function(){ return object_constructors; },
-		'browser-dom': function(){
-			if(!predefined_subtypes['browser-dom'].cache){
-				predefined_subtypes['browser-dom'].cache = {
-					'HTMLDocument': 'Document', 'XMLDocument': 'Document', 'HTMLCollection': 'Nodes', 'HTMLAllCollection': 'Nodes', 'HTMLFormControlsCollection': 'Nodes', 'HTMLOptionsCollection': 'Nodes', 'NodeList': 'Nodes', 'RadioNodeList': 'Nodes', 'HTMLHtmlElement': 'Node', 'HTMLHeadElement': 'Node', 'HTMLTitleElement': 'Node', 'HTMLBaseElement': 'Node', 'HTMLLinkElement': 'Node', 'HTMLMetaElement': 'Node', 'HTMLStyleElement': 'Node', 'HTMLScriptElement': 'Node', 'HTMLModElement': 'Node', 'HTMLBodyElement': 'Node', 'HTMLHeadingElement': 'Node', 'HTMLDivElement': 'Node', 'HTMLElement': 'Node', 'HTMLParagraphElement': 'Node', 'HTMLAnchorElement': 'Node', 'HTMLSpanElement': 'Node', 'HTMLBRElement': 'Node', 'HTMLHRElement': 'Node', 'HTMLPreElement': 'Node', 'HTMLQuoteElement': 'Node', 'HTMLOListElement': 'Node', 'HTMLUListElement': 'Node', 'HTMLLIElement': 'Node', 'HTMLDListElement': 'Node', 'HTMLMenuElement': 'Node', 'HTMLImageElement': 'Node', 'HTMLIFrameElement': 'Node', 'HTMLEmbedElement': 'Node', 'HTMLObjectElement': 'Node', 'HTMLParamElement': 'Node', 'HTMLVideoElement': 'Node', 'HTMLAudioElement': 'Node', 'HTMLSourceElement': 'Node', 'HTMLTrackElement': 'Node', 'HTMLCanvasElement': 'Node', 'HTMLMapElement': 'Node', 'HTMLAreaElement': 'Node', 'HTMLPictureElement': 'Node', 'HTMLTableElement': 'Node', 'HTMLTableCaptionElement': 'Node', 'HTMLTableColElement': 'Node', 'HTMLTableSectionElement': 'Node', 'HTMLTableRowElement': 'Node', 'HTMLTableCellElement': 'Node', 'HTMLFormElement': 'Node', 'HTMLLabelElement': 'Node', 'HTMLInputElement': 'Node', 'HTMLButtonElement': 'Node', 'HTMLSelectElement': 'Node', 'HTMLSelectedContentElement': 'Node', 'HTMLDataListElement': 'Node', 'HTMLOptGroupElement': 'Node', 'HTMLOptionElement': 'Node', 'HTMLTextAreaElement': 'Node', 'HTMLOutputElement': 'Node', 'HTMLProgressElement': 'Node', 'HTMLMeterElement': 'Node', 'HTMLFieldSetElement': 'Node', 'HTMLLegendElement': 'Node', 'HTMLKeygenElement': 'Node', 'HTMLDetailsElement': 'Node', 'HTMLDialogElement': 'Node', 'HTMLSummaryElement': 'Node', 'HTMLSlotElement': 'Node', 'HTMLTemplateElement': 'Node', 'HTMLTimeElement': 'Node', 'HTMLDataElement': 'Node', 'HTMLMarqueeElement': 'Node', 'HTMLFrameSetElement': 'Node', 'HTMLFrameElement': 'Node', 'HTMLDirectoryElement': 'Node', 'HTMLFontElement': 'Node', 'SVGSVGElement': 'Node', 'SVGElement': 'Node', 'MathMLMathElement': 'Node', 'MathMLElement': 'Node', 'HTMLUnknownElement': 'Node', 'Text': 'Node', 'Comment': 'Node', 'CDATASection': 'Node', 'DocumentFragment': 'Node', 'ShadowRoot': 'Node', 'Attr': 'Node',
-					// For any input identified as a 'Node', create a more specific hierarchical subtype.
-					// e.g., A <div> element becomes 'Node.DIV'. A node without a `tagName` string (e.g., a text node) gets none.
-					'Node': function(input, subtype){ var tag_name = input.tagName; return (typeof tag_name === typeof_str_value && tag_name ? subtype + '.' + tag_name : null); },
-					'Window': 'Browser', 'Navigator': 'Browser', 'Screen': 'Browser', 'Location': 'Browser', 'History': 'Browser',
-					// Solution for some browser incompatibilities that return 'Function' instead of 'Object' for DOM nodes and collections.
-					'Function': function(input){ return typeof input.nodeType === "number" || typeof input.item === "function" ? 'Object' : null; }
-				};
-			}
-			return predefined_subtypes['browser-dom'].cache;
+		'object-constructors': { 'Object': constructor_name },
+		'browser-dom': {
+			'HTMLDocument': 'Document', 'XMLDocument': 'Document', 'HTMLCollection': 'Nodes', 'HTMLAllCollection': 'Nodes', 'HTMLFormControlsCollection': 'Nodes', 'HTMLOptionsCollection': 'Nodes', 'NodeList': 'Nodes', 'RadioNodeList': 'Nodes', 'HTMLHtmlElement': 'Node', 'HTMLHeadElement': 'Node', 'HTMLTitleElement': 'Node', 'HTMLBaseElement': 'Node', 'HTMLLinkElement': 'Node', 'HTMLMetaElement': 'Node', 'HTMLStyleElement': 'Node', 'HTMLScriptElement': 'Node', 'HTMLModElement': 'Node', 'HTMLBodyElement': 'Node', 'HTMLHeadingElement': 'Node', 'HTMLDivElement': 'Node', 'HTMLElement': 'Node', 'HTMLParagraphElement': 'Node', 'HTMLAnchorElement': 'Node', 'HTMLSpanElement': 'Node', 'HTMLBRElement': 'Node', 'HTMLHRElement': 'Node', 'HTMLPreElement': 'Node', 'HTMLQuoteElement': 'Node', 'HTMLOListElement': 'Node', 'HTMLUListElement': 'Node', 'HTMLLIElement': 'Node', 'HTMLDListElement': 'Node', 'HTMLMenuElement': 'Node', 'HTMLImageElement': 'Node', 'HTMLIFrameElement': 'Node', 'HTMLEmbedElement': 'Node', 'HTMLObjectElement': 'Node', 'HTMLParamElement': 'Node', 'HTMLVideoElement': 'Node', 'HTMLAudioElement': 'Node', 'HTMLSourceElement': 'Node', 'HTMLTrackElement': 'Node', 'HTMLCanvasElement': 'Node', 'HTMLMapElement': 'Node', 'HTMLAreaElement': 'Node', 'HTMLPictureElement': 'Node', 'HTMLTableElement': 'Node', 'HTMLTableCaptionElement': 'Node', 'HTMLTableColElement': 'Node', 'HTMLTableSectionElement': 'Node', 'HTMLTableRowElement': 'Node', 'HTMLTableCellElement': 'Node', 'HTMLFormElement': 'Node', 'HTMLLabelElement': 'Node', 'HTMLInputElement': 'Node', 'HTMLButtonElement': 'Node', 'HTMLSelectElement': 'Node', 'HTMLSelectedContentElement': 'Node', 'HTMLDataListElement': 'Node', 'HTMLOptGroupElement': 'Node', 'HTMLOptionElement': 'Node', 'HTMLTextAreaElement': 'Node', 'HTMLOutputElement': 'Node', 'HTMLProgressElement': 'Node', 'HTMLMeterElement': 'Node', 'HTMLFieldSetElement': 'Node', 'HTMLLegendElement': 'Node', 'HTMLKeygenElement': 'Node', 'HTMLDetailsElement': 'Node', 'HTMLDialogElement': 'Node', 'HTMLSummaryElement': 'Node', 'HTMLSlotElement': 'Node', 'HTMLTemplateElement': 'Node', 'HTMLTimeElement': 'Node', 'HTMLDataElement': 'Node', 'HTMLMarqueeElement': 'Node', 'HTMLFrameSetElement': 'Node', 'HTMLFrameElement': 'Node', 'HTMLDirectoryElement': 'Node', 'HTMLFontElement': 'Node', 'SVGSVGElement': 'Node', 'SVGElement': 'Node', 'MathMLMathElement': 'Node', 'MathMLElement': 'Node', 'HTMLUnknownElement': 'Node', 'Text': 'Node', 'Comment': 'Node', 'CDATASection': 'Node', 'DocumentFragment': 'Node', 'ShadowRoot': 'Node', 'Attr': 'Node',
+			// An element also gets the subtype of its tag, such as 'Node.DIV'. The other nodes have no `tagName`.
+			'Node': function(input, subtype){ var tag_name = input.tagName; return (typeof tag_name === 'string' && tag_name ? subtype + '.' + tag_name : null); },
+			'Window': 'Browser', 'Navigator': 'Browser', 'Screen': 'Browser', 'Location': 'Browser', 'History': 'Browser',
+			// In some old browsers, `typeof` gives 'function' for nodes and collections.
+			'Function': function(input){ return typeof input.nodeType === 'number' || typeof input.item === 'function' ? 'Object' : null; }
 		}
 	},
 	incorrect_fns_and_subtypes_names = {
@@ -110,158 +57,108 @@
 		'fns': true, 'subtypes': true, 'fn': true, 'subtype': true, 'Default': true,
 		// Special methods
 		'toJSON': true
-	};
+	},
+	// The first value of each option is its default one.
+	// - collision: which type prevails when several assign the same name.
+	// - args: a method receives ([dispatcher args], ...method args), or (...dispatcher args, [method args]).
+	// - handlers: whether a function assigned to a type name (one that starts with an uppercase letter) is also attached as a method.
+	// - errors: what happens with an error of the user's functions.
+	valid_options = { 'collision': ['general', 'specific'], 'args': ['array', 'spread'], 'handlers': ['hidden', 'exposed'], 'errors': ['console', 'throw'] };
 
-	/**
-	 * Centralized message handler. Prepends the instance name to messages.
-	 * Messages are delivered at once; where `setTimeout` exists, an identical one is
-	 * not repeated within a second, to prevent console flooding (see deliver_message).
-	 * @private
-	 * @this {{name: string, messages?: object}} The context object, usually an Estructura instance.
-	 * @param {'info'|'warn'|'error'} message_type The type of message to display.
-	 * @param {string} message The message content.
-	 */
-	function message(message_type, message){
-		deliver_message.call(this, message_type, 'Estructura (' + (this.name || 'Default') + '): ' + message);
+	function full_text(text){
+		return 'Estructura (' + (this.name || 'Default') + '): ' + text;
 	}
 
-	/**
-	 * Delivers a complete message to the console at once, so a process that ends at any moment loses nothing.
-	 * Where `setTimeout` exists, an identical message written less than a second ago is dropped, to prevent flooding.
-	 * The time of each message decides it, not a timer: the timer only frees their memory (see flush_messages), so one
-	 * that never fires silences nothing.
-	 * @private
-	 * @this {{name: string, messages?: object}}
-	 */
-	function deliver_message(message_type, message){
-		if(typeof console !== typeof_undef_value && console[message_type]){
-			if(this.messages && settimeout_is_on){
-				var now = new Date().getTime(), elapsed = (verify_own_property_fn.call(this.messages, message) ? now - this.messages[message] : -1);
-				// A negative time is a clock that was set back: the message is written.
-				if(elapsed >= 0 && elapsed < 1000){ return; }
-				this.messages[message] = now;
-				try {
-					// Without a timer, one is set. One that is a second late never fired (cleared by other code, or simulated by a
-					// test that discarded it) or the page was asleep: the memory is freed here and another one is set.
-					elapsed = now - flush_timer_time;
-					if(flush_timer === null || elapsed < 0 || elapsed >= 2000){ flush_messages(); }
-					console[message_type](message);
-				}
-				catch(error){
-					// It was not written (e.g., no stack was left for the console), so the next one is not a repetition.
-					delete this.messages[message];
-					throw error;
-				}
-				return;
-			}
-			console[message_type](message);
+	function message(message_type, text){
+		deliver_message.call(this, message_type, full_text.call(this, text));
+	}
+
+	// Writes a complete message at once. Where `setTimeout` exists, the same one is written at most once per second. Its time
+	// decides it, not the timer, which only frees memory: one that never fires silences nothing.
+	function deliver_message(message_type, text){
+		if(typeof console === 'undefined' || !console[message_type]){
+			if(message_type === 'error'){ throw new Error(text); }
+			return;
 		}
-		else if(message_type === 'error'){ throw new Error(message); }
+		if(!settimeout_is_on){
+			console[message_type](text);
+			return;
+		}
+		var now = new Date().getTime(), elapsed = (verify_own_property_fn.call(this.messages, text) ? now - this.messages[text] : -1);
+		// A negative time is a clock that was set back.
+		if(elapsed >= 0 && elapsed < 1000){ return; }
+		this.messages[text] = now;
+		try {
+			// A timer that is a second late was cleared by other code, or the page was asleep.
+			elapsed = now - flush_timer_time;
+			if(flush_timer === null || elapsed < 0 || elapsed >= 2000){ flush_messages(); }
+			console[message_type](text);
+		}
+		catch(error){
+			// It was not written (e.g., no stack was left), so the next one is not a repetition.
+			delete this.messages[text];
+			throw error;
+		}
 	}
 
-	/**
-	 * Forgets the messages written a second ago or more, to free their memory, and sets a timer to forget the others
-	 * later. No message depends on it: a repeated one is written again by its own time (see deliver_message).
-	 * @private
-	 * @param {boolean} [by_timer] True when the timer calls it.
-	 */
+	// Forgets the messages written a second ago or more, and sets a timer to forget the others.
 	function flush_messages(by_timer){
 		var now = new Date().getTime(), count = ++flush_timer_count, is_any_left = false, elapsed;
 		flush_timer = null;
-		// A timer that fires long before its second is simulated by a test, which can run each new one at once: setting
-		// another here would never end. The next message frees the memory and sets it.
+		// A timer that fires long before its second is simulated by a test, which may run each new one at once: it would never end.
 		if(by_timer && now - flush_timer_time < 500){ return; }
 		for(var instance_name in messages){
 			if(!verify_own_property_fn.call(messages, instance_name)){ continue; }
-			for(var message_content in messages[instance_name]){
-				if(!verify_own_property_fn.call(messages[instance_name], message_content)){ continue; }
-				elapsed = now - messages[instance_name][message_content];
+			for(var text in messages[instance_name]){
+				if(!verify_own_property_fn.call(messages[instance_name], text)){ continue; }
+				elapsed = now - messages[instance_name][text];
 				if(elapsed >= 0 && elapsed < 1000){ is_any_left = true; }
-				else { delete messages[instance_name][message_content]; }
+				else { delete messages[instance_name][text]; }
 			}
 		}
-		if(is_any_left){
-			flush_timer_time = now;
-			// A timer that another one has replaced does nothing when it fires. Some runtimes forbid timers while the modules
-			// load (e.g., Cloudflare Workers): the next message tries again.
-			try { flush_timer = setTimeout(function(){ if(count === flush_timer_count){ flush_messages(true); } }, 1000); }
-			catch(no_timer){ flush_timer = null; }
-			// In Node.js the timer does not keep the process alive.
-			if(flush_timer && flush_timer.unref){ flush_timer.unref(); }
-		}
+		if(!is_any_left){ return; }
+		flush_timer_time = now;
+		// Some runtimes forbid timers while the modules load (e.g., Cloudflare Workers): the next message tries again.
+		try { flush_timer = setTimeout(function(){ if(count === flush_timer_count){ flush_messages(true); } }, 1000); }
+		catch(no_timer){}
+		// In Node.js, the timer does not keep the process alive.
+		if(flush_timer && flush_timer.unref){ flush_timer.unref(); }
 	}
 
-	/**
-	 * Reports a method name conflict. For a registered node (a record is given) the complete text is built once per node,
-	 * name and collision mode, and the same string is delivered afterwards, so a conflict that repeats on every call costs
-	 * a property read. For what a handler returns (the record is null) nothing is kept: its names are not bounded.
-	 * @private
-	 * @this EstructuraInstance
-	 */
-	function conflict_warning(record, fn_name, resolved_node_type, specific){
+	// Warns that several types assign the same name. The record of a node keeps the text, for the conflicts that repeat on
+	// every call. What a handler returns has no record: its names are not bounded.
+	function conflict_warning(record, fn_name, type_name, specific){
 		var texts = null, text;
 		if(record){
 			texts = record.texts || (record.texts = { general: {}, specific: {} });
 			texts = specific ? texts.specific : texts.general;
 			text = texts[fn_name];
 		}
-		if(typeof text !== typeof_str_value){
-			text = 'Estructura (' + (this.name || 'Default') + '): Conflict for "' + fn_name + '". A definition from type "' + resolved_node_type + '" ' + (specific
+		if(typeof text !== 'string'){
+			text = full_text.call(this, 'Conflict for "' + fn_name + '". A definition from type "' + type_name + '" ' + (specific
 				? 'was ignored because a more specific definition with the same name already exists (collision: "specific"). This occurs when an input matches multiple types.'
-				: 'is overwriting another same name method or handler. This occurs when an input matches multiple types.');
+				: 'is overwriting another same name method or handler. This occurs when an input matches multiple types.'));
 			if(texts){ texts[fn_name] = text; }
 		}
 		deliver_message.call(this, 'warn', text);
 	}
 
-	/**
-	 * Reports that a subtype definition returned the name of a native member of the array of types. The text is not
-	 * kept: the names that an evaluator function returns are not bounded.
-	 * @private
-	 * @this EstructuraInstance
-	 */
-	function native_name_warning(subtype_name){
-		message.call(this, 'warn', 'Subtype name "' + subtype_name + '" cannot be used because it is a native property of the array of types. It was ignored.');
-	}
-
-	/**
-	 * Handles an error thrown by a user-provided function (a method, a handler or a subtype definition).
-	 * options.errors = 'console' (default): the error is reported through the message handler and the flow continues.
-	 * options.errors = 'throw': the original error is rethrown, so it keeps its stack and its class.
-	 * A stack overflow is rethrown in both modes: every pending call would continue after it and could overflow again, so
-	 * an endless recursion with several branches (e.g., over circular references) would practically never end.
-	 * @private
-	 * @this EstructuraInstance
-	 * @param {*} error The value thrown by the user's function.
-	 * @param {string} origin The description of the function that failed, for the message.
-	 */
+	// A stack overflow is always rethrown: if every pending call went on, an endless recursion would practically never end.
 	function handle_user_error(error, origin){
 		if(this.options.errors === 'throw' || is_stack_overflow(error)){ throw error; }
 		message.call(this, 'error', origin + ' error: ' + text_of_error(error));
 	}
 
-	/**
-	 * Tells whether an error is a stack overflow. Engines only tell it apart by its text: 'Maximum call stack size
-	 * exceeded' (V8 and JavaScriptCore), 'too much recursion' (SpiderMonkey) and 'Out of stack space' (old Microsoft
-	 * engines). It uses as little stack as possible, because almost none is left when it runs.
-	 * @private
-	 * @param {*} error The value thrown by the user's function.
-	 * @returns {boolean}
-	 */
+	// Engines only tell it apart by its text: V8 and JavaScriptCore, SpiderMonkey, and the old ones of Microsoft. It uses as
+	// little stack as possible, because almost none is left.
 	function is_stack_overflow(error){
 		var text;
 		try { text = error && error.message; }
 		catch(no_text){ return false; }
-		return typeof text === typeof_str_value && (text.indexOf('Maximum call stack') === 0 || text.indexOf('too much recursion') === 0 || text.indexOf('Out of stack space') === 0);
+		return typeof text === 'string' && (text.indexOf('Maximum call stack') === 0 || text.indexOf('too much recursion') === 0 || text.indexOf('Out of stack space') === 0);
 	}
 
-	/**
-	 * The text of a thrown value, for a message. It never throws: some values have no text (e.g., an object without
-	 * prototype) and some fail on any use (a revoked Proxy).
-	 * @private
-	 * @param {*} error The value thrown by the user's function.
-	 * @returns {string}
-	 */
+	// Some values have no text (an object without prototype), and some fail on any use (a revoked Proxy).
 	function text_of_error(error){
 		try { return String(error); }
 		catch(no_text){
@@ -270,248 +167,110 @@
 		}
 	}
 
-	/**
-	 * Checks the argument of a registrar: a value that is not an object (or a function, or a string, where they are
-	 * accepted) registers nothing, so it is reported.
-	 * @private
-	 * @this EstructuraInstance
-	 */
+	// Only null, undefined and `document.all`, an object that `typeof` reports as 'undefined', are equal to null.
+	function primitive_name(input){
+		return (input == null ? (input === null ? 'Null' : (input === undefined ? 'Undefined' : 'Object')) : (primitive_types_map[typeof input] || (isNaN(input) ? 'NaN' : 'Number')));
+	}
+
+	function constructor_name(input){
+		return get_primitive_type_fn.call(input).slice(8, -1);
+	}
+
 	function is_correct_definition(definition, also_accepted_type, method_name, accepted_text){
-		if(definition && (typeof definition === typeof_obj_value || typeof definition === also_accepted_type)){ return true; }
-		message.call(this, 'warn', '"' + method_name + '" expects ' + accepted_text + '. The given value (' + raw_type(definition)[0] + ') was ignored.');
+		if(definition && (typeof definition === 'object' || typeof definition === also_accepted_type)){ return true; }
+		message.call(this, 'warn', '"' + method_name + '" expects ' + accepted_text + '. The given value (' + primitive_name(definition) + ') was ignored.');
 		return false;
 	}
 
-	/**
-	 * Checks if a property name is valid for registration.
-	 * @private
-	 * @this EstructuraInstance
-	 * @param {object} object The object containing the property.
-	 * @param {string} property The name of the property to check.
-	 * @returns {boolean} Returns `true` if the name is valid.
-	 */
-	function is_correct_object_property_name(object, property){
-		// Only the own entries of a definition are registered; what it inherits is skipped without a warning.
-		if(!verify_own_property_fn.call(object, property)){ return false; }
-		var object_type = raw_type(object);
-		var it_is = true;
-
-		if(object_type['Array'] && is_reserved_name(object[property])){
-			property = object[property];
-			it_is = false;
-		}
-		else if(object_type['Object'] && is_reserved_name(property)){ it_is = false; }
-
-		if(!it_is){ message.call(this, 'warn', 'Name "' + property + '" is a reserved word and cannot be used.'); }
-
-		return it_is;
-	}
-
-	/**
-	 * Tells whether a name is reserved. The table is read through its own properties only, and '__proto__' cannot be one of
-	 * them: in an object literal that key sets the prototype.
-	 * @private
-	 */
+	// '__proto__' cannot be in the table: in an object literal, that key sets the prototype.
 	function is_reserved_name(name){
 		return name === '__proto__' || verify_own_property_fn.call(incorrect_fns_and_subtypes_names, name);
 	}
 
-	/**
-	 * Detects the structural type of a value for the registrars (`fn` and `subtype`): its primitive type and,
-	 * for objects, its constructor name (e.g., 'Array'). It returns the same shape as `type` (an array that also
-	 * works as a map), but it never runs the subtype definitions of the instance, so registering has no side
-	 * effects on them.
-	 * @private
-	 * @param {*} input The value to be type-checked.
-	 * @returns {EstructuraTypeResult}
-	 */
-	function raw_type(input){
-		// Only null, undefined and `document.all` (an object that `typeof` reports as 'undefined') are equal to null.
-		var primitive_type = (input == null ? (input === null ? 'Null' : (input === undefined ? 'Undefined' : 'Object')) : (primitive_types_map[typeof input] || 'Number'));
-		var types = [primitive_type];
-		types[primitive_type] = true;
-		if(primitive_type === 'Object'){
-			var constructor_name = get_primitive_type_fn.call(input).slice(8, -1);
-			if(constructor_name !== primitive_type){
-				types.push(constructor_name);
-				types[constructor_name] = true;
-			}
-		}
-		return types;
+	function is_correct_name(name){
+		if(!is_reserved_name(name)){ return true; }
+		message.call(this, 'warn', 'Name "' + name + '" is a reserved word and cannot be used.');
+		return false;
 	}
 
-	/**
-	 * A simplified, ES3-compatible version of `Object.assign`.
-	 * @private
-	 * @param {object} destination_object The object to receive the properties.
-	 * @param {object} source_object The object from which to copy properties.
-	 */
 	function simple_object_extend(destination_object, source_object){
 		for(var field in source_object){
-			if(!verify_own_property_fn.call(source_object, field)){ continue; }
-			destination_object[field] = source_object[field];
+			if(verify_own_property_fn.call(source_object, field)){ destination_object[field] = source_object[field]; }
 		}
 	}
 
-	/**
-	 * Returns the plan record of the child node reached with a type name, creating it if needed. The plan is a tree
-	 * parallel to 'fns', built on demand, that keeps for every visited node the list of its method names (see plan_names).
-	 * @private
-	 */
+	function new_record(){
+		return { epoch: -1, node: null, names: null, sources: null, self: null, kids: {}, texts: null };
+	}
+
 	function plan_child(record, type_name){
-		// Only own records count, so a function added to Object.prototype with a type name is never taken (nor written) as a record.
-		return (verify_own_property_fn.call(record.kids, type_name) ? record.kids[type_name] : (record.kids[type_name] = { epoch: -1, node: null, names: null, sources: null, self: null, kids: {}, texts: null }));
+		return (verify_own_property_fn.call(record.kids, type_name) ? record.kids[type_name] : (record.kids[type_name] = new_record()));
 	}
 
-	/**
-	 * Returns the names of the functions a registered node attaches as methods, in the order `for...in` gives them.
-	 * The list is rebuilt only when the record is out of date: after a registration that writes into its node (see
-	 * invalidate_records), after a change of options (the instance epoch changes) or when the node itself is another one
-	 * (a registration made by a handler in the middle of a dispatch can replace a node that the dispatch still holds).
-	 * It also keeps, by name, the user's function behind every copy (`record.sources`) and, for a handler node, the
-	 * user's handler itself (`record.self`), so neither dispatching nor calling a method goes through the copies.
-	 * @private
-	 * @this EstructuraInstance
-	 */
-	function plan_names(record, node){
-		if(record.epoch !== this.epoch || record.node !== node){
-			var names = [], hidden_handlers = this.options.handlers === 'hidden', first_char;
-			// The user's function behind every copy, by name: the wrapper of a method calls it directly.
-			var sources = {};
-			for(var fn_name in node){
-				if(!verify_own_property_fn.call(node, fn_name) || typeof node[fn_name] !== typeof_fn_value){ continue; }
-				if(hidden_handlers && (first_char = fn_name.charAt(0)) !== first_char.toLowerCase()){ continue; }
-				names.push(fn_name);
-				sources[fn_name] = copy_source(node[fn_name]);
-			}
-			record.names = names;
-			record.sources = sources;
-			record.self = (typeof node === typeof_fn_value ? copy_source(node) : null);
-			record.node = node;
-			record.epoch = this.epoch;
+	// The names of the functions that an object attaches as methods.
+	function method_names(fns){
+		var names = [], hidden_handlers = this.options.handlers === 'hidden', first_char;
+		for(var fn_name in fns){
+			if(!verify_own_property_fn.call(fns, fn_name) || typeof fns[fn_name] !== 'function'){ continue; }
+			if(hidden_handlers && (first_char = fn_name.charAt(0)) !== first_char.toLowerCase()){ continue; }
+			names.push(fn_name);
 		}
-		return record.names;
+		return names;
 	}
 
-	/**
-	 * Private `this` that makes a copy return the user's function behind it instead of calling it. No user code can
-	 * reach this object, so a call made by the user can never take that path.
-	 * @private
-	 */
-	var copy_token = {};
-
-	/**
-	 * Returns the user's function behind a copy placed by merge_type_fns_node, in constant time. Every function in the
-	 * 'fns' tree is such a copy: merge_type_fns_node is the only place that writes a function into the tree.
-	 * Only used when registering and when a plan record is rebuilt, never on a dispatch with an up-to-date plan.
-	 * @private
-	 */
-	function copy_source(copy){
-		return copy.call(copy_token);
+	// The record of a node has the names of its methods, the user's functions behind them (`sources`), and the user's handler
+	// (`self`). It is out of date after a registration in the node, a change of options, or if another node has taken its place.
+	function update_record(record, node){
+		if(record.epoch === this.epoch && record.node === node){ return; }
+		var names = method_names.call(this, node), sources = {};
+		for(var i = 0; i < names.length; i++){ sources[names[i]] = node[names[i]](); }
+		record.names = names;
+		record.sources = sources;
+		record.self = (typeof node === 'function' ? node() : null);
+		record.node = node;
+		record.epoch = this.epoch;
 	}
 
-	/**
-	 * Marks for rebuilding the plan records that a registration changes: the record of the node it writes into (its
-	 * method names change) and the record of the child it writes (that node may have become a handler). A record that
-	 * does not exist yet is created up to date on the next dispatch.
-	 * @private
-	 */
-	function invalidate_records(record, type_name){
-		if(!record){ return; }
-		record.epoch = -1;
-		if(verify_own_property_fn.call(record.kids, type_name)){ record.kids[type_name].epoch = -1; }
-	}
-
-	/**
-	 * Attaches methods from a resolved node to the result object. Executes hybrid node functions called 'handlers'.
-	 * @private
-	 * @this EstructuraInstance
-	 * @param {object} result_object The object to which methods will be attached.
-	 * @param {object|Function} resolved_node The final function-node from the 'fns' tree.
-	 * @param {string} resolved_node_type The type string that led to this node.
-	 * @param {IArguments} main_fn_args The original arguments from the main dispatcher call.
-	 * @param {boolean} should_return_result If true, the function returns the result object.
-	 * @param {object} record The plan record of the node (see plan_child).
-	 * @param {boolean} may_collide False only when nothing has been attached to the result yet, so no name can collide.
-	 * @returns {object|null}
-	 */
-	function attach_resolved_methods(result_object, resolved_node, resolved_node_type, main_fn_args, should_return_result, record, may_collide){
-		var actual_fns = resolved_node, specific = this.options.collision === 'specific', fn_name;
-		if(typeof actual_fns === typeof_fn_value){
-			// A handler receives the result object as `this`, so it can add properties to it.
+	// Runs the handler of a node, if it has one, and attaches its methods to the result. The nodes come from the most specific
+	// to the most general, so with 'general' the last definition prevails, and with 'specific', the first one.
+	// `may_collide` is false while the result is empty, to skip the search of a conflict.
+	function attach_resolved_methods(result_object, node, type_name, main_fn_args, record, may_collide){
+		var specific = this.options.collision === 'specific', returned_fns = null, names, methods, fn_name;
+		if(typeof node === 'function'){
+			// The handler can add properties to the result, its `this`.
 			may_collide = true;
 			try {
-				// A hybrid node called 'handler' can return a new object (or function) of functions to use.
-				// If it returns anything else (a falsy value, a string, `true`, a number...), we keep the original node. The result
-				// object itself (`return this`) is not a set of functions either: its methods are already attached to it.
-				// The node is a copy of the user's function: the plan gives that function, which is called directly.
-				plan_names.call(this, record, actual_fns);
-				var returned_fns = record.self.apply(result_object, main_fn_args);
-				if(returned_fns !== result_object && (typeof returned_fns === typeof_fn_value || (returned_fns && typeof returned_fns === typeof_obj_value))){ actual_fns = returned_fns; }
+				update_record.call(this, record, node);
+				returned_fns = record.self.apply(result_object, main_fn_args);
 			}
-			catch(error){ handle_user_error.call(this, error, 'Type handler function "' + resolved_node_type + '"'); }
+			catch(error){ handle_user_error.call(this, error, 'Type handler function "' + type_name + '"'); }
 		}
-		// If it is a string, the function stops to protect against string iteration. Another data types don't cause issues, including falsy values.
-		if(typeof actual_fns === typeof_str_value){ return (should_return_result ? result_object : null); }
-		// options.handlers = 'hidden' (default): a name starting with an uppercase letter is a type name, so its function is only a handler
-		// (it runs when its type matches) and it is never attached as a method. 'exposed': it is also attached, as before v1.23.0.
-		// The nodes are processed from the most specific type to the most general one (inverted iteration order in main_dispatcher,
-		// while(type_iterator--)), and the root ('Any') node is processed last.
-		// options.collision = 'general' (default): the last processed definition overwrites, so the most general type prevails.
-		// options.collision = 'specific': the first processed definition is kept, so the most specific type prevails.
-		if(actual_fns === resolved_node){
-			// A registered node: its method names come from the plan, so nothing is enumerated or filtered here.
-			var names = plan_names.call(this, record, actual_fns), names_length = names.length;
-			// `may_collide` is false only for the first node attached to a result that no handler has touched: that result is
-			// still empty, so reading it to look for a name conflict is skipped. A conflict is an own property of the result that
-			// is not `undefined` (a falsy value set by a handler counts): what a plain object inherits never collides.
-			for(var names_iterator = 0; names_iterator < names_length; names_iterator++){
-				fn_name = names[names_iterator];
-				if(may_collide && result_object[fn_name] !== undefined && verify_own_property_fn.call(result_object, fn_name)){
-					if(specific){
-						conflict_warning.call(this, record, fn_name, resolved_node_type, true);
-						continue;
-					}
-					conflict_warning.call(this, record, fn_name, resolved_node_type, false);
-				}
-				// record.sources maps each name to the user's function behind its copy, so the call skips the copy.
-				result_object[fn_name] = adjust_method(this, fn_name, record.sources, main_fn_args);
+		// An object or a function that the handler returns takes the place of the methods of the node, unless it is the result.
+		if(returned_fns && returned_fns !== result_object && (typeof returned_fns === 'object' || typeof returned_fns === 'function')){
+			names = method_names.call(this, returned_fns);
+			methods = returned_fns;
+			record = null;
+		}
+		else {
+			// Again, because the handler may have registered something.
+			update_record.call(this, record, node);
+			names = record.names;
+			methods = record.sources;
+		}
+		for(var i = 0, names_length = names.length; i < names_length; i++){
+			fn_name = names[i];
+			if(may_collide && result_object[fn_name] !== undefined && verify_own_property_fn.call(result_object, fn_name)){
+				conflict_warning.call(this, record, fn_name, type_name, specific);
+				if(specific){ continue; }
 			}
-			return (should_return_result ? result_object : null);
+			result_object[fn_name] = adjust_method(this, fn_name, methods, main_fn_args);
 		}
-		// What a handler returned is not registered, so it is enumerated on every call, as before.
-		var hidden_handlers = this.options.handlers === 'hidden', first_char;
-		for(fn_name in actual_fns){
-			if(!verify_own_property_fn.call(actual_fns, fn_name) || typeof actual_fns[fn_name] !== typeof_fn_value){ continue; }
-			if(hidden_handlers && (first_char = fn_name.charAt(0)) !== first_char.toLowerCase()){ continue; }
-			if(result_object[fn_name] !== undefined && verify_own_property_fn.call(result_object, fn_name)){
-				// Its names are not bounded, so the texts of its conflicts are not kept (no record is given).
-				if(specific){
-					conflict_warning.call(this, null, fn_name, resolved_node_type, true);
-					continue;
-				}
-				conflict_warning.call(this, null, fn_name, resolved_node_type, false);
-			}
-			result_object[fn_name] = adjust_method(this, fn_name, actual_fns, main_fn_args);
-		}
-		return (should_return_result ? result_object : null);
-	};
+	}
 
-	/**
-	 * Creates a wrapper for a user-defined method to provide a consistent argument structure and error handling.
-	 * @private
-	 * @param {EstructuraInstance} instance_context The current Estructura instance for error logging.
-	 * @param {string} method_name The name of the method for error logging.
-	 * @param {object} methods The object containing the method function.
-	 * @param {IArguments} main_fn_args The original arguments from the main dispatcher call.
-	 * @returns {Function} The wrapped method.
-	 */
+	// The function that is attached to the result, for each value of options.args. The usual numbers of arguments go apart, to
+	// build their array with its final size.
 	function adjust_method(instance_context, method_name, methods, main_fn_args){
-		// This factory is for compatibility with arrow functions and to provide a unified calling interface.
-		// Each argument style has its own wrapper, so a wrapper only carries the code of its style.
 		if(instance_context.options.args === 'spread'){
-			// options.args = 'spread': the dispatcher arguments are passed one by one, and the method call arguments go together in an array as the last argument.
-			// e.g., _e(a, b).method(c, d) -> user's method receives (a, b, [c, d])
 			return function(){
 				var dispatcher_length = main_fn_args.length, method_args;
 				if(dispatcher_length === 1){ method_args = [main_fn_args[0], Array.prototype.slice.call(arguments)]; }
@@ -525,11 +284,8 @@
 				return this;
 			};
 		}
-		// options.args = 'array' (default): the dispatcher arguments are passed as an array, becoming the first argument for the user's method.
-		// e.g., _e(a, b).method(c) -> user's method receives ([a, b], c)
 		return function(){
 			var args_length = arguments.length, dispatcher_args = Array.prototype.slice.call(main_fn_args), method_args;
-			// The usual calls build the array of arguments with its final size.
 			if(args_length === 0){ method_args = [dispatcher_args]; }
 			else if(args_length === 1){ method_args = [dispatcher_args, arguments[0]]; }
 			else if(args_length === 2){ method_args = [dispatcher_args, arguments[0], arguments[1]]; }
@@ -543,193 +299,107 @@
 		};
 	}
 
-	/**
-	 * Safely executes a user-provided subtype definition function.
-	 * @private
-	 * @this EstructuraInstance
-	 * @param {string} subtype_name The name of the subtype for error reporting.
-	 * @param {Function} subtype_definition_fn The user's subtype function.
-	 * @param {*} input The input value passed to the function.
-	 * @param {string} primitive_type The base primitive type of the input.
-	 * @param {object} matched_subtypes The map of already detected subtypes.
-	 * @returns {*|false} The result of the subtype function, or `false` if an error occurs.
-	 */
-	function subtype_definition_execution(subtype_name, subtype_definition_fn, input, primitive_type, matched_subtypes){
-		try { return subtype_definition_fn(input, primitive_type, function(){ var types_copy = []; simple_object_extend(types_copy, matched_subtypes); return types_copy; }); }
-		catch(error){ handle_user_error.call(this, error, 'Subtype definition "' + subtype_name + '" function'); }
+	function types_getter(matched_subtypes){
+		return function(){
+			var types_copy = [];
+			simple_object_extend(types_copy, matched_subtypes);
+			return types_copy;
+		};
+	}
+
+	function subtype_definition_execution(definition, input, primitive_type, matched_subtypes){
+		var evaluator = definition.fn;
+		try { return (evaluator === constructor_name ? constructor_name(input) : evaluator(input, primitive_type, types_getter(matched_subtypes))); }
+		catch(error){ handle_user_error.call(this, error, 'Subtype definition "' + definition.name + '" function'); }
 		return false;
 	}
 
-	/**
-	 * Resolves the definition of the 'object-constructors' set that every instance registers for itself.
-	 * It reports an error exactly as a user-provided definition would (e.g., a revoked Proxy).
-	 * @private
-	 * @this EstructuraInstance
-	 */
-	function builtin_constructor_name(input){
-		try { return get_primitive_type_fn.call(input).slice(8, -1); }
-		catch(error){ handle_user_error.call(this, error, 'Subtype definition "Object" function'); }
-		return false;
-	}
-
-	/**
-	 * Tells whether a subtype name is an array index ('0', '1', '10'...): it would overwrite an entry of the array of types or leave gaps in it.
-	 * @private
-	 */
 	function is_array_index(name){
 		var code = name.charCodeAt(0);
 		return code < 58 && code > 47 && String(name >>> 0) === name;
 	}
 
-	/**
-	 * Tells whether a name that the array of types holds with a value other than `true` is a native member of it: an own
-	 * property, a property of Array.prototype or a reserved name. Any other inherited name was added to Object.prototype.
-	 * @private
-	 */
+	// Whether a name that the array of types already holds is a native member of it, or was added to Object.prototype.
 	function is_native_type_name(types, name){
 		return verify_own_property_fn.call(types, name) || verify_own_property_fn.call(Array.prototype, name) || is_reserved_name(name);
 	}
 
-	/**
-	 * Recursively discovers all applicable subtypes for a given input.
-	 * @private
-	 * @this EstructuraInstance
-	 * @param {*} input The value being analyzed.
-	 * @param {string[]|object} matched_subtypes The accumulating list of detected types. It starts with the base primitive type.
-	 * @returns {string[]} The final list of all detected types.
-	 */
+	// Adds to the detected types the ones that derive from the last of them, and then the ones that derive from each of those.
 	function subtypes_recognition(input, matched_subtypes){
-		// The last-added type is the one we are expanding now.
-		var primitive_type = matched_subtypes[matched_subtypes.length - 1];
-		var subtypes = this.subtypes[primitive_type];
-		var iterator = subtypes.length, subtype_found, subtype_definition, flag;
+		var primitive_type = matched_subtypes[matched_subtypes.length - 1], definitions = this.subtypes[primitive_type], iterator = definitions.length;
+		var definition, subtype_found, flag;
 		while(iterator--){
-			subtype_definition = subtypes[iterator];
-			if(subtype_found = (subtype_definition.value || (subtype_definition.builtin ? builtin_constructor_name.call(this, input) : subtype_definition_execution.call(this, subtype_definition.name, subtype_definition.fn, input, primitive_type, matched_subtypes)))){
-				if(typeof subtype_found !== typeof_str_value){
-					// The text of this warning only depends on the definition, so it is built once and kept in it.
-					if(subtype_found !== true){ deliver_message.call(this, 'warn', subtype_definition.invalid_text || (subtype_definition.invalid_text = 'Estructura (' + (this.name || 'Default') + '): Subtype definition "' + subtype_definition.name + '" should return a string or `true`. The definition name was used as the subtype name.')); }
-					subtype_found = subtype_definition.name;
-				}
-				// A detected type is flagged with an own `true`.
-				flag = matched_subtypes[subtype_found];
-				if(flag === true){ continue; }
-				// A new name may still be an index ('1'); a name already held is a native member (e.g., 'map', 'length' or '0'),
-				// unless it was added to Object.prototype. Neither can be used for a subtype.
-				if(flag === undefined ? is_array_index(subtype_found) : is_native_type_name(matched_subtypes, subtype_found)){
-					native_name_warning.call(this, subtype_found);
-					continue;
-				}
-				matched_subtypes.push(subtype_found);
-				matched_subtypes[subtype_found] = true;
-				// If the newly found subtype has its own children, recurse (only an own entry of the registry counts).
-				if(verify_own_property_fn.call(this.subtypes, subtype_found)){
-					subtypes_recognition.call(this, input, matched_subtypes);
-				}
+			definition = definitions[iterator];
+			subtype_found = definition.value || subtype_definition_execution.call(this, definition, input, primitive_type, matched_subtypes);
+			if(!subtype_found){ continue; }
+			if(typeof subtype_found !== 'string'){
+				if(subtype_found !== true){ message.call(this, 'warn', 'Subtype definition "' + definition.name + '" should return a string or `true`. The definition name was used as the subtype name.'); }
+				subtype_found = definition.name;
 			}
+			flag = matched_subtypes[subtype_found];
+			if(flag === true){ continue; }
+			if(flag === undefined ? is_array_index(subtype_found) : is_native_type_name(matched_subtypes, subtype_found)){
+				message.call(this, 'warn', 'Subtype name "' + subtype_found + '" cannot be used because it is a native property of the array of types. It was ignored.');
+				continue;
+			}
+			matched_subtypes.push(subtype_found);
+			matched_subtypes[subtype_found] = true;
+			if(verify_own_property_fn.call(this.subtypes, subtype_found)){ subtypes_recognition.call(this, input, matched_subtypes); }
 		}
 		return matched_subtypes;
-	};
-
-	/**
-	 * The core type detection engine for an instance. It analyzes an input and returns
-	 * an array of all its detected types, from the most general to the most specific.
-	 * @private
-	 * @this EstructuraInstance
-	 * @param {*} input The value to be type-checked.
-	 * @returns {EstructuraTypeResult}
-	 */
-	function type(input){
-		// Get base primitive type using a map for performance. Special case for NaN.
-		// Only null, undefined and `document.all` (an object that `typeof` reports as 'undefined') are equal to null.
-		var primitive_name = (input == null ? (input === null ? 'Null' : (input === undefined ? 'Undefined' : 'Object')) : (primitive_types_map[typeof input] || (isNaN(input) ? 'NaN' : 'Number')));
-		// Also use the type array as a hash map for O(1) lookups.
-		var primitive_type = [primitive_name];
-		primitive_type[primitive_name] = true;
-		// If there are registered subtypes for this primitive, start the recognition process. Only an own entry of the registry
-		// counts; it is read first, so a primitive without subtypes (the usual case) costs a single read.
-		return (!this.subtypes[primitive_name] || !verify_own_property_fn.call(this.subtypes, primitive_name) ? primitive_type : subtypes_recognition.call(this, input, primitive_type));
-	};
-
-
-	/**
-	 * Places a function node in the dispatch tree. If the previous node is a plain object, its properties are
-	 * merged onto the new function, converting it to a hybrid function-object called 'handler'.
-	 * If a function is already registered there, it is kept (the first registered one prevails) and the new
-	 * one is ignored with a warning.
-	 * @private
-	 * @this EstructuraInstance
-	 * @param {object} target_object The parent object containing the node (the instance itself for the root 'fns' registry).
-	 * @param {string} property_name The key of the node.
-	 * @param {function} new_function The function to place as the node.
-	 */
-	function merge_type_fns_node(target_object, property_name, new_function){
-		// Only an own node counts: a function inherited by the tree (e.g., from Object.prototype) is not registered.
-		var existent_node = (verify_own_property_fn.call(target_object, property_name) ? target_object[property_name] : undefined);
-		if(typeof existent_node === typeof_fn_value){
-			// Registering the same function again is harmless, so it does not warn. The node is a copy: compare its source.
-			if(copy_source(existent_node) !== new_function){ message.call(this, 'warn', 'A method or handler is already registered for "' + (target_object === this ? 'Any' : property_name) + '", so the new one was ignored. The first registered function is kept.'); }
-			return;
-		}
-		// The copy calls the user's function with the same `this` and arguments and returns what it returns; called with
-		// the private copy_token as `this`, it returns that function instead (see copy_source). The own properties of the
-		// user's function are not copied; the methods of a previous object node are merged into the copy.
-		var copy = function(){ return (this === copy_token ? new_function : new_function.apply(this, arguments)); };
-		simple_object_extend(copy, existent_node);
-		target_object[property_name] = copy;
 	}
 
-	/**
-	 * Registers functions into the 'fns' dispatch tree for an instance.
-	 * @private
-	 * @this EstructuraInstance
-	 * @param {object|function} new_type_fns An object representing the function tree to merge, or a single function to act as a node.
-	 * @param {object} [existent_type_fns] Internal use for recursion.
-	 * @param {object|null} [record] Internal use for recursion: the plan record of `existent_type_fns`, if a dispatch has created it.
-	 * @returns {undefined}
-	 */
-	function fn(new_type_fns, existent_type_fns, record){
-		if(typeof new_type_fns === typeof_fn_value){
-			merge_type_fns_node.call(this, this, 'fns', new_type_fns);
-			// The root may have become a handler: its plan record is rebuilt on the next dispatch.
-			this.plan.epoch = -1;
+	// The array of types also works as a map: each name is a property with the value `true`.
+	function type(input){
+		var name = primitive_name(input), types = [name];
+		types[name] = true;
+		// The own property is checked last: a primitive type without subtypes, the usual case, costs a single read.
+		return (this.subtypes[name] && verify_own_property_fn.call(this.subtypes, name) ? subtypes_recognition.call(this, input, types) : types);
+	}
+
+	// Places a function in the tree. The node is another function, which returns it, with the methods of the type: the user's
+	// one may be the handler of several types. The first registered function is kept.
+	function merge_type_fns_node(target_object, property_name, new_function){
+		var existent_node = (verify_own_property_fn.call(target_object, property_name) ? target_object[property_name] : null);
+		if(typeof existent_node === 'function'){
+			if(existent_node() !== new_function){ message.call(this, 'warn', 'A method or handler is already registered for "' + (target_object === this ? 'Any' : property_name) + '", so the new one was ignored. The first registered function is kept.'); }
 			return;
 		}
-		existent_type_fns = existent_type_fns || this.fns;
-		// The plan record of the node being written: the root's on the first level, null where no dispatch has reached yet.
-		if(record === undefined){ record = this.plan; }
+		var node = function(){ return new_function; };
+		simple_object_extend(node, existent_node);
+		target_object[property_name] = node;
+	}
+
+	// Registers an object of assignments in a node, by default the root, or the root handler. `record` is the one of that node,
+	// or null if no dispatch has reached it.
+	function fn(new_type_fns, existent_type_fns, record){
+		if(typeof new_type_fns === 'function'){
+			merge_type_fns_node.call(this, this, 'fns', new_type_fns);
+			return;
+		}
+		if(!existent_type_fns){
+			existent_type_fns = this.fns;
+			record = this.plan;
+		}
 		for(var type_name in new_type_fns){
-			if(!is_correct_object_property_name.call(this, new_type_fns, type_name)){ continue; }
+			if(!verify_own_property_fn.call(new_type_fns, type_name) || !is_correct_name.call(this, type_name)){ continue; }
 			var new_field = new_type_fns[type_name];
-			var new_field_type = raw_type(new_field);
-			switch(new_field_type[0]){
+			switch(primitive_name(new_field)){
 				case 'Function':
 					merge_type_fns_node.call(this, existent_type_fns, type_name, new_field);
-					invalidate_records(record, type_name);
+					if(record){ record.epoch = -1; }
 				break;
 				case 'Object':
-					var existent_field_type = raw_type(verify_own_property_fn.call(existent_type_fns, type_name) ? existent_type_fns[type_name] : undefined);
-					if(!existent_field_type['Object'] && !existent_field_type['Function']){
-						existent_type_fns[type_name] = {};
-					}
+					if(!verify_own_property_fn.call(existent_type_fns, type_name)){ existent_type_fns[type_name] = {}; }
 					fn.call(this, new_field, existent_type_fns[type_name], (record && verify_own_property_fn.call(record.kids, type_name) ? record.kids[type_name] : null));
 				break;
 				default: message.call(this, 'warn', 'Invalid definition for "fn.' + type_name + '". Only Function or Object are allowed.');
 			}
 		}
-	};
+	}
 
-	/**
-	 * Adds a definition to the list of the type it derives from. One that the list already has (e.g., a predefined set
-	 * that two modules register) is moved to the end instead: the detection gives the same result as with a second copy,
-	 * and it does not evaluate the definition twice. The list is walked from the end, so an evaluator function that can
-	 * call getTypes() also keeps its first place: there it finds the types that are detected before it.
-	 * @private
-	 * @param {Array} definitions The list of the type.
-	 * @param {string} definition_name The key of the definition.
-	 * @param {string} kind 'fn' for an evaluator function, 'value' for an alias.
-	 * @param {Function|string} content The evaluator function or the alias.
-	 */
+	// One that the list already has (e.g., a predefined set that two modules register) is moved to the end, which gives the
+	// same types as a second copy. An evaluator function that can call getTypes() keeps its place too: there it finds other types.
 	function add_subtype_definition(definitions, definition_name, kind, content){
 		var last = -1, places = 0, definition;
 		for(var i = 0; i < definitions.length; i++){
@@ -748,153 +418,76 @@
 		definitions.push(definition);
 	}
 
-	/**
-	 * Registers subtype definitions for an instance.
-	 * @private
-	 * @this EstructuraInstance
-	 * @param {object|string} subtype_definitions An object with definitions or a predefined set name.
-	 * @param {Array} [parent_subtype] Internal use for recursion.
-	 * @param {boolean} [should_not_create_nested_definitions] If true, prevents registering functions or values during structural initialization of nested subtypes.
-	 * @returns {undefined}
-	 */
-	function subtype(subtype_definitions, parent_subtype, should_not_create_nested_definitions){
-		// A string is the name of a predefined set of subtypes.
-		if(typeof subtype_definitions === typeof_str_value){
-			if(!verify_own_property_fn.call(predefined_subtypes, subtype_definitions)){
-				message.call(this, 'warn', 'Unknown predefined set of subtypes "' + subtype_definitions + '". Nothing was registered.');
+	function definitions_of(type_name){
+		return (verify_own_property_fn.call(this.subtypes, type_name) ? this.subtypes[type_name] : (this.subtypes[type_name] = []));
+	}
+
+	// Registers subtypes and aliases: each one derives from the type of its key or, in nested definitions, from the type that
+	// contains it, whose list is `parent_definitions`.
+	function subtype(new_definitions, parent_definitions){
+		if(typeof new_definitions === 'string'){
+			if(!verify_own_property_fn.call(predefined_subtypes, new_definitions)){
+				message.call(this, 'warn', 'Unknown predefined set of subtypes "' + new_definitions + '". Nothing was registered.');
 				return;
 			}
-			return subtype.call(this, predefined_subtypes[subtype_definitions](), parent_subtype);
+			new_definitions = predefined_subtypes[new_definitions];
 		}
-		var current_subtypes = parent_subtype || this.subtypes;
-		for(var definition_name in subtype_definitions){
-			if(!is_correct_object_property_name.call(this, subtype_definitions, definition_name)){ continue; }
-			var subtype_definition_type = raw_type(subtype_definitions[definition_name]);
-			// On the first level every name gets its own list: an inherited one (e.g., from Object.prototype) is never written into.
-			if(!parent_subtype && !(verify_own_property_fn.call(current_subtypes, definition_name) && raw_type(current_subtypes[definition_name])['Array'])){ current_subtypes[definition_name] = []; }
-			var existent_subtypes_reference = (!parent_subtype ? current_subtypes[definition_name] : current_subtypes);
-			// raw_type gives 'Object' first for an array, so it is told apart here: an array is a list of aliases at every level.
-			switch(subtype_definition_type['Array'] ? 'Array' : subtype_definition_type[0]){
+		for(var definition_name in new_definitions){
+			if(!verify_own_property_fn.call(new_definitions, definition_name) || !is_correct_name.call(this, definition_name)){ continue; }
+			var content = new_definitions[definition_name], content_type = primitive_name(content);
+			var is_array = (content_type === 'Object' && constructor_name(content) === 'Array');
+			var definitions = parent_definitions || definitions_of.call(this, definition_name);
+			switch(is_array ? 'Array' : content_type){
 				case 'Object':
-					// A nested object is registered from the first level only (the call with `true` also registers what it nests):
-					// registering it again inside a parent leaked its third level (or deeper) to the first one and ran it again.
-					if(parent_subtype){ break; }
-					// Put subtype definitions in the first level of definitions to create container for another subtypes.
-					subtype.call(this, subtype_definitions[definition_name], null, true);
-					// This puts subtype definitions into the subtype definition that is infered from.
-					subtype.call(this, subtype_definitions[definition_name], current_subtypes[definition_name]);
+					subtype.call(this, content, definitions_of.call(this, definition_name));
 				break;
 				case 'Function':
-					if(!should_not_create_nested_definitions){
-						add_subtype_definition(existent_subtypes_reference, definition_name, 'fn', subtype_definitions[definition_name]);
-					}
+					add_subtype_definition(definitions, definition_name, 'fn', content);
 				break;
 				case 'Array': case 'String':
-					var inline_subtype_definitions = typeof subtype_definitions[definition_name] === typeof_str_value ? [subtype_definitions[definition_name]] : subtype_definitions[definition_name];
-					// In the written order: each list is walked from the end, so the last alias of an array is detected first, as before.
-					for(var inline_subtype_definitions_iterator = 0; inline_subtype_definitions_iterator < inline_subtype_definitions.length; inline_subtype_definitions_iterator++){
-						if(!inline_subtype_definitions[inline_subtype_definitions_iterator] || typeof inline_subtype_definitions[inline_subtype_definitions_iterator] !== typeof_str_value){
-							message.call(this, 'warn', 'Subtype definition "' + definition_name + '" contains an invalid value which has been ignored.');
-							continue;
-						}
-						if(!is_correct_object_property_name.call(this, inline_subtype_definitions, inline_subtype_definitions_iterator)){ continue; }
-						if(!should_not_create_nested_definitions){
-							add_subtype_definition(existent_subtypes_reference, definition_name, 'value', inline_subtype_definitions[inline_subtype_definitions_iterator]);
-						}
+					var aliases = (is_array ? content : [content]);
+					for(var i = 0; i < aliases.length; i++){
+						if(!aliases[i] || typeof aliases[i] !== 'string'){ message.call(this, 'warn', 'Subtype definition "' + definition_name + '" contains an invalid value which has been ignored.'); }
+						else if(is_correct_name.call(this, aliases[i])){ add_subtype_definition(definitions, definition_name, 'value', aliases[i]); }
 					}
 				break;
 				default: message.call(this, 'warn', 'Invalid definition for "subtype.' + definition_name + '". Only Object, Function, Array, or String are allowed.');
 			}
 		}
-	};
+	}
 
-	/**
-	 * The main dispatcher function of an instance. It resolves and executes functions based on argument types.
-	 * This optimized version delays method attachment until the final argument is processed.
-	 * @private
-	 * @this EstructuraInstance
-	 * @param {...*} args - The sequence of arguments to be dispatched.
-	 * @returns {object} A new wrapper object with the resolved methods.
-	 */
+	// Walks down the tree with the types of each argument. The nodes that the last one reaches, and at the end the root, attach
+	// their methods to the result.
 	function main_dispatcher(){
-		var args_length = arguments.length, deep_length = args_length - 1, result_object = {}, attached = false;
-		var arg_types, type_iterator, type_name, current_node_fns;
-		// The dispatching algorithm works by iteratively filtering a list of possible function nodes. It walks down the 'fns' tree,
-		// collecting potential next-level nodes (with their plan records) at each step. `attached` tells whether a node has already
-		// been attached to the result, so attach_resolved_methods knows when a name can collide.
-		if(args_length){
-			// First argument: its only candidate is the root, so no array of candidates is needed for it.
-			var root_node = this.fns, root_record = this.plan;
-			arg_types = type.call(this, arguments[0]);
-			type_iterator = arg_types.length;
-			if(deep_length === 0){
-				// A call with one argument attaches the resolved nodes directly and creates no array at all.
+		var args_length = arguments.length, result_object = {}, attached = false, nodes = [this.fns], records = [this.plan];
+		// With 'specific', the types of the first argument are compared first. 'general' keeps the order of the first versions.
+		var specific_first = this.options.collision === 'specific';
+		for(var args_iterator = 0; args_iterator < args_length && nodes.length; args_iterator++){
+			var is_last = (args_iterator === args_length - 1), arg_types = type.call(this, arguments[args_iterator]);
+			var next_nodes = [], next_records = [], nodes_length = nodes.length;
+			for(var i = 0; i < nodes_length; i++){
+				var index = (specific_first ? i : nodes_length - 1 - i), node = nodes[index], record = records[index], type_iterator = arg_types.length;
 				while(type_iterator--){
-					type_name = arg_types[type_iterator];
-					// Only an own child is a node: what a node inherits (e.g., a function added to Object.prototype) is never taken as a type.
-					// The check goes first because reading some inherited names from a function node throws (e.g., 'caller' or 'arguments').
-					if(verify_own_property_fn.call(root_node, type_name) && (current_node_fns = root_node[type_name])){
-						attach_resolved_methods.call(this, result_object, current_node_fns, type_name, arguments, false, plan_child(root_record, type_name), attached);
+					var type_name = arg_types[type_iterator];
+					// The own property goes first: reading some names of a function throws ('caller', 'arguments').
+					if(!verify_own_property_fn.call(node, type_name)){ continue; }
+					if(is_last){
+						attach_resolved_methods.call(this, result_object, node[type_name], type_name, arguments, plan_child(record, type_name), attached);
 						attached = true;
 					}
-				}
-			}
-			else {
-				var types_start = [], records_start = [];
-				while(type_iterator--){
-					type_name = arg_types[type_iterator];
-					if(verify_own_property_fn.call(root_node, type_name) && (current_node_fns = root_node[type_name])){ types_start.push(current_node_fns); records_start.push(plan_child(root_record, type_name)); }
-				}
-				// options.collision = 'specific': the candidate nodes are walked most specific first at every argument level, so the nodes are attached
-				// in lexicographic order of specificity (the first argument is the most significant) and the first attached definition prevails.
-				// Otherwise the legacy walk order is kept, so the behavior of 'general' (default) is the same as in previous versions.
-				var specific_first = this.options.collision === 'specific';
-				for(var args_iterator = 1; args_iterator < args_length; args_iterator++){
-					// If no potential paths remain, break early.
-					if(!types_start.length){ break; }
-					var is_last = (args_iterator === deep_length);
-					var found_object = [], found_records = [];
-					var parents_length = types_start.length, parents_iterator = parents_length, result_iterator, parent_node, parent_record;
-					arg_types = type.call(this, arguments[args_iterator]);
-					while(parents_iterator--){
-						result_iterator = (specific_first ? parents_length - 1 - parents_iterator : parents_iterator);
-						parent_node = types_start[result_iterator];
-						parent_record = records_start[result_iterator];
-						type_iterator = arg_types.length;
-						while(type_iterator--){
-							type_name = arg_types[type_iterator];
-							if(verify_own_property_fn.call(parent_node, type_name) && (current_node_fns = parent_node[type_name])){
-								// Only the final set of resolved nodes gets its methods attached; for intermediate arguments the next possible nodes are collected.
-								if(is_last){ attach_resolved_methods.call(this, result_object, current_node_fns, type_name, arguments, false, plan_child(parent_record, type_name), attached); attached = true; }
-								else { found_object.push(current_node_fns); found_records.push(plan_child(parent_record, type_name)); }
-							}
-						}
+					else {
+						next_nodes.push(node[type_name]);
+						next_records.push(plan_child(record, type_name));
 					}
-					types_start = found_object;
-					records_start = found_records;
 				}
 			}
+			nodes = next_nodes;
+			records = next_records;
 		}
-		// Finally, attach methods from the root 'this.fns' (the 'Any' type).
-		return attach_resolved_methods.call(this, result_object, this.fns, 'Any', arguments, true, this.plan, attached);
-	};
+		attach_resolved_methods.call(this, result_object, this.fns, 'Any', arguments, this.plan, attached);
+		return result_object;
+	}
 
-	/**
-	 * Valid values for each instance option. The first value of each list is the default one.
-	 * - collision: 'general' (the most general type prevails on method name collisions) | 'specific' (the most specific type prevails).
-	 * - args: 'array' (methods receive `([dispatcher args], ...method args)`) | 'spread' (methods receive `(...dispatcher args, [method args])`).
-	 * - handlers: 'hidden' (names starting with an uppercase letter are type names: their functions are only handlers) | 'exposed' (a function assigned to a type name is also attached as a method, as before v1.23.0).
-	 * - errors: 'console' (errors thrown by methods, handlers and subtype definitions are reported through the console and the flow continues) | 'throw' (the original error is rethrown).
-	 * @private
-	 */
-	var valid_options = { 'collision': ['general', 'specific'], 'args': ['array', 'spread'], 'handlers': ['hidden', 'exposed'], 'errors': ['console', 'throw'] };
-
-	/**
-	 * Validates and applies options to an instance. Invalid options are ignored with a warning.
-	 * @private
-	 * @this EstructuraInstance
-	 * @param {object} options The options to apply.
-	 */
 	function configure(options){
 		if(options === undefined){ return; }
 		if(get_primitive_type_fn.call(options) !== '[object Object]'){ message.call(this, 'warn', 'Options must be an object. The given value was ignored.'); return; }
@@ -909,57 +502,37 @@
 		}
 	}
 
-	/**
-	 * Creates a sandboxed instance of Estructura.
-	 * @private
-	 * @param {string} name The name for the new instance.
-	 * @param {object} [options] Initial options for the instance.
-	 * @returns {EstructuraPublicInterface} A new, isolated Estructura instance.
-	 */
 	function create_instance(name, options){
 		messages[name] = {};
-		/** @type {EstructuraInstance} */
-		var instance = { name: name, messages: messages[name], fns: {}, subtypes: {}, options: {}, epoch: 0, plan: { epoch: -1, node: null, names: null, sources: null, self: null, kids: {}, texts: null } };
-		// Every option starts with its default value: the first one of its list of valid values.
+		var instance = { name: name, messages: messages[name], fns: {}, subtypes: {}, options: {}, epoch: 0, plan: new_record() };
 		for(var option_name in valid_options){
 			if(verify_own_property_fn.call(valid_options, option_name)){ instance.options[option_name] = valid_options[option_name][0]; }
 		}
 		configure.call(instance, options);
-		/** @type {EstructuraPublicInterface} */
 		var public_interface = function(){ return main_dispatcher.apply(instance, arguments); };
 		public_interface.type = function(input){ return type.call(instance, input); };
-		// The registrars return the public interface so the calls can be chained.
 		public_interface.fn = function(new_fns){
-			if(is_correct_definition.call(instance, new_fns, typeof_fn_value, 'fn', 'an Object or a Function')){ fn.call(instance, new_fns); }
+			if(is_correct_definition.call(instance, new_fns, 'function', 'fn', 'an Object or a Function')){ fn.call(instance, new_fns); }
 			return public_interface;
 		};
 		public_interface.subtype = function(new_subtypes){
-			if(is_correct_definition.call(instance, new_subtypes, typeof_str_value, 'subtype', 'an Object, or a String with the name of a predefined set')){ subtype.call(instance, new_subtypes); }
+			if(is_correct_definition.call(instance, new_subtypes, 'string', 'subtype', 'an Object, or a String with the name of a predefined set')){ subtype.call(instance, new_subtypes); }
 			return public_interface;
 		};
-		// Without arguments returns a copy of the current options, otherwise validates and applies the given ones.
 		public_interface.config = function(new_options){
 			if(arguments.length === 0){ var options_copy = {}; simple_object_extend(options_copy, instance.options); return options_copy; }
 			configure.call(instance, new_options);
 			return public_interface;
 		};
-		public_interface.instance = function(name, options){ return get_instance(name, options); };
+		public_interface.instance = get_instance;
 		subtype.call(instance, 'object-constructors');
-		instance.subtypes['Object'][0].builtin = true;
 		return public_interface;
 	}
 
-	/**
-	 * Retrieves or creates a named, sandboxed instance of Estructura.
-	 * @private
-	 * @param {string} name The name of the instance.
-	 * @param {object} [options] Options applied only when the instance is created. To change them later use `config`.
-	 * @returns {EstructuraPublicInterface|undefined} The requested instance.
-	 */
+	// The messages about a wrong name keep their time with those of the default instance.
 	function get_instance(name, options){
-		if(typeof name !== typeof_str_value){
-			// Both messages keep their time with those of the default instance, so they are not repeated within a second either.
-			message.call({ name: '', messages: messages[''] }, 'warn', 'The name of an instance must be a String (' + raw_type(name)[0] + ' given). No instance was returned.');
+		if(typeof name !== 'string'){
+			message.call({ name: '', messages: messages[''] }, 'warn', 'The name of an instance must be a String (' + primitive_name(name) + ' given). No instance was returned.');
 			return;
 		}
 		if(is_reserved_name(name)){
@@ -971,7 +544,7 @@
 		return instances[name];
 	}
 
-	/** @type {EstructuraPublicInterface} */
 	var _e = get_instance('');
+
 	return _e;
 }));

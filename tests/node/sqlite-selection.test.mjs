@@ -20,7 +20,7 @@ const values = async (S, db, table) => {
   return rows(await S({ v: true }).get(), 'v').map((row) => row.v);
 };
 
-test('T-SQL-1: a .table() that fails because its database cannot be opened: nothing runs on the previous table', async () => {
+test('a .table() that fails because its database cannot be opened: nothing runs on the previous table', async () => {
   const { S, locked } = await loadPage();
   await fill(S, 'sales.db', 'clients', ['client 1']);
   await fill(S, 'archive.db', 'clients', ['client 1', 'client 2']);
@@ -46,7 +46,7 @@ test('T-SQL-1: a .table() that fails because its database cannot be opened: noth
   assert.deepEqual(rows(response, 'v').map((row) => row.v), ['client 1', 'client 2']);
 });
 
-test('T-SQL-5: an .open() that fails: nothing runs on the previous database', async () => {
+test('an .open() that fails: nothing runs on the previous database', async () => {
   const { S, bytes, opfs } = await loadPage();
   const good = bytes('CREATE TABLE clients(v TEXT)');
   await fill(S, 'production.db', 'clients', ['ann', 'bob']);
@@ -83,7 +83,7 @@ test('T-SQL-5: an .open() that fails: nothing runs on the previous database', as
   }
 });
 
-test('T-SQL-5: after an .open() that fails, .db() with that name fails too, and with another name selects it', async () => {
+test('after an .open() that fails, .db() with that name fails too, and with another name selects it', async () => {
   const { S, bytes } = await loadPage();
   await fill(S, 'data.db', 'clients', ['old']);
   await fill(S, 'other.db', 'clients', ['other']);
@@ -109,7 +109,7 @@ test('T-SQL-5: after an .open() that fails, .db() with that name fails too, and 
   assert.deepEqual(await values(S, 'data.db', 'clients'), ['loaded', 'added']);
 });
 
-test('T-SQL-11, T-SQL-12: .save() exports the open database with that name, although the active one is locked', async () => {
+test('.save() exports the open database with that name, although the active one is locked', async () => {
   const { S, locked, sqlite3 } = await loadPage();
   await fill(S, 'b.db', 'clients', ['b']);
   await fill(S, 'a.db', 'clients', ['a']);
@@ -134,7 +134,7 @@ test('T-SQL-11, T-SQL-12: .save() exports the open database with that name, alth
   finally { capi.sqlite3_js_db_export = original; }
 });
 
-test('T-SQL-18: a locked database is not tried again by what was already sent, also if another one is opened in between', async () => {
+test('a locked database is not tried again by what was already sent, also if another one is opened in between', async () => {
   const { S, locked, attempts } = await loadPage();
   locked.add('a.db');
   attempts.length = 0;
@@ -147,7 +147,7 @@ test('T-SQL-18: a locked database is not tried again by what was already sent, a
   assert.equal(await outcome(S('a.db').db()), '');
 });
 
-test('T-SQL-7: a time limit that ends before SQLite is ready does not lose the selection that the next requests need', async () => {
+test('a time limit that ends before SQLite is ready does not lose the selection that the next requests need', async () => {
   const { S, start } = await loadPage(true);
   const late = [];
   S.unhandledResponse = (response) => { late.push(response.db.name + ' ' + (response.table ? response.table.name : '')); };
@@ -163,7 +163,7 @@ test('T-SQL-7: a time limit that ends before SQLite is ready does not lose the s
   assert.deepEqual(Object.keys(rows(await S({ '*': true }).get())[0]), ['_auto_id', 'v']);
 });
 
-test('T-SQL-4: before SQLite is ready, each request keeps the data that it had when it was made', async () => {
+test('before SQLite is ready, each request keeps the data that it had when it was made', async () => {
   const { S, start, bytes } = await loadPage(true);
   const data = bytes("CREATE TABLE clients(v TEXT); INSERT INTO clients VALUES ('loaded')");
   const pending = [S({ name: 'data.db', data }).open(), S('clients').table()];
@@ -175,7 +175,7 @@ test('T-SQL-4: before SQLite is ready, each request keeps the data that it had w
   assert.deepEqual(await values(S, 'data.db', 'clients'), ['loaded', 'one', 'two', 'three']);
 });
 
-test('T-SQL-14: a table deleted from another tab is created again by the next .table()', async () => {
+test('a table deleted from another tab is created again by the next .table()', async () => {
   const { S, otherTab } = await loadPage();
   await fill(S, 'shared.db', 'items', ['a']);
   otherTab('shared.db', 'DROP TABLE items');
@@ -193,7 +193,7 @@ test('T-SQL-14: a table deleted from another tab is created again by the next .t
   assert.deepEqual(rows(await S({ '*': true }).get()), []);
 });
 
-test('T-SQL-2: SQL that opens a transaction and fails before closing it does not leave it open', async () => {
+test('SQL that opens a transaction and fails before closing it does not leave it open', async () => {
   const { S, otherTab } = await loadPage();
   await fill(S, 'script.db', 'items', ['before']);
   const stored = () => otherTab('script.db', 'SELECT v FROM items').map((row) => row.v);
@@ -213,7 +213,7 @@ test('T-SQL-2: SQL that opens a transaction and fails before closing it does not
   assert.deepEqual(stored(), ['before', 'after', 'inside', 'whole']);
 });
 
-test('U-SQL-3: the ROLLBACK of the page after an SQL that failed does not hide its error', async () => {
+test('the ROLLBACK of the page after an SQL that failed does not hide its error', async () => {
   const { S, otherTab } = await loadPage();
   await fill(S, 'undo.db', 'items', ['before']);
   const stored = () => otherTab('undo.db', 'SELECT v FROM items').map((row) => row.v);
@@ -278,7 +278,7 @@ test('U-SQL-3: the ROLLBACK of the page after an SQL that failed does not hide i
   assert.deepEqual(stored(), ['before', 'rollback; release', 'again']);
 });
 
-test('V-SQL-1: the ROLLBACK of the page is not an error either if SQLite had already undone the transaction', async () => {
+test('the ROLLBACK of the page is not an error either if SQLite had already undone the transaction', async () => {
   const { S, sqlite3, otherTab } = await loadPage();
   const OpfsDb = sqlite3.oo1.OpfsDb;
   let db;
@@ -304,7 +304,7 @@ test('V-SQL-1: the ROLLBACK of the page is not an error either if SQLite had alr
   assert.deepEqual(otherTab('full.db', 'SELECT v FROM items').map((row) => row.v), ['before', 'stored']);
 });
 
-test('W-SQL-1: the ROLLBACK of the page is an error if the SQL failed after its COMMIT, whatever stopped that statement', async () => {
+test('the ROLLBACK of the page is an error if the SQL failed after its COMMIT, whatever stopped that statement', async () => {
   const { S, otherTab } = await loadPage();
   await fill(S, 'stored.db', 'items', ['before']);
   const stored = ['before'];
@@ -331,7 +331,7 @@ test('W-SQL-1: the ROLLBACK of the page is an error if the SQL failed after its 
   assert.deepEqual(otherTab('stored.db', 'SELECT v FROM items').map((row) => row.v), stored);
 });
 
-test('V-SQL-1: the comments before a statement that fails do not take more time than the ones before any other', async () => {
+test('the comments before a statement that fails do not take more time than the ones before any other', async () => {
   const { S } = await loadPage();
   await S('dump.db').db();
   await S('CREATE TABLE items(v)').sql();
@@ -344,7 +344,7 @@ test('V-SQL-1: the comments before a statement that fails do not take more time 
   assert.deepEqual((await S('SELECT * FROM items').sql()).sql.result, []);
 });
 
-test('U-SQL-4: a transaction that the failed SQL opens after closing the previous one is undone too', async () => {
+test('a transaction that the failed SQL opens after closing the previous one is undone too', async () => {
   const { S, otherTab } = await loadPage();
   await fill(S, 'chain.db', 'items', ['before']);
   const stored = () => otherTab('chain.db', 'SELECT v FROM items').map((row) => row.v);

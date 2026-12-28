@@ -31,7 +31,7 @@ function page(options, attrs) {
 
 const empty = (node) => { while (node.childNodes.length) { node.removeChild(node.childNodes[0]); } };
 
-test('U-HND-1, V-HND-1: .end() ends the unmounted elements that were started from its start node, and no others', () => {
+test('.end() ends the unmounted elements that were started from its start node, and no others', () => {
   for (const options of [{}, LEGACY]) {
     for (const first of ['document', 'selector', 'node']) {
       for (const second of ['document', 'selector', 'node']) {
@@ -72,7 +72,7 @@ test('U-HND-1, V-HND-1: .end() ends the unmounted elements that were started fro
   }
 });
 
-test('V-HND-1: a panel that is hidden, and shown again for another record, runs the handlers of its last .start()', () => {
+test('a panel that is hidden, and shown again for another record, runs the handlers of its last .start()', () => {
   const { dom, ran, handlers, zone, save } = page();
   const next = {};
   for (const name of Object.keys(handlers)) { next[name] = () => { ran.push(name + ' of the next record'); }; }
@@ -95,7 +95,7 @@ test('V-HND-1: a panel that is hidden, and shown again for another record, runs 
   assert.deepEqual([handlers.panel, handlers.save, next.panel, next.save].map((fn) => Object.keys(fn).length), [0, 0, 0, 0]);
 });
 
-test('V-HND-5: the same with data-e-handler-ignore, and .start(element) starts the one that was mounted', () => {
+test('the same with data-e-handler-ignore, and .start(element) starts the one that was mounted', () => {
   // Ended with its start node: there is no context, but the one that somebody kept still mounts it
   for (const how of ['the element', 'its start node, after .end()']) {
     const { dom, ran, handlers, zone, panel, save, started } = page({}, { 'data-e-handler-ignore': '' });
@@ -134,7 +134,7 @@ test('V-HND-5: the same with data-e-handler-ignore, and .start(element) starts t
   assert.deepEqual(dom.errors, []);
 });
 
-test('U-HND-1: .end() without arguments ends an unmounted element once its comment has left the page', () => {
+test('.end() without arguments ends an unmounted element once its comment has left the page', () => {
   for (const options of [{}, LEGACY]) {
     const { dom, handlers, zone, started } = page(options);
     const elsewhere = dom.el('div', { id: 'elsewhere' });
@@ -155,7 +155,7 @@ test('U-HND-1: .end() without arguments ends an unmounted element once its comme
   }
 });
 
-test('U-HND-1: a new element with the same ID takes the place of an unmounted one that was ended or lost its comment', () => {
+test('a new element with the same ID takes the place of an unmounted one that was ended or lost its comment', () => {
   for (const way of ['ended', 'without its comment', 'neither']) {
     const { dom, ran, handlers, add, zone, panel } = page();
     dom._handlers(handlers).start(zone);
@@ -173,7 +173,7 @@ test('U-HND-1: a new element with the same ID takes the place of an unmounted on
   }
 });
 
-test('W-HND-3: .end() frees the IDs of the elements that it finds, also the one that an unmounted element has', () => {
+test('.end() frees the IDs of the elements that it finds, also the one that an unmounted element has', () => {
   for (const options of [{}, LEGACY]) {
     for (const first of ['document', 'selector', 'node', 'element']) {
       for (const second of ['document', 'selector', 'node']) {
@@ -204,7 +204,7 @@ test('W-HND-3: .end() frees the IDs of the elements that it finds, also the one 
   }
 });
 
-test('W-HND-3, control: an unmounted element keeps its ID if .end() has not found another one with it, and so does one in the page', () => {
+test('Control: an unmounted element keeps its ID if .end() has not found another one with it, and so does one in the page', () => {
   const { dom, ran, handlers, add, zone, panel } = page();
   const box = dom.el('div', { id: 'box' });
   dom._handlers(handlers).start(zone);
@@ -230,7 +230,7 @@ test('W-HND-3, control: an unmounted element keeps its ID if .end() has not foun
   assert.deepEqual(dom.errors, []);
 });
 
-test('U-HND-1: .end() of the unmounted element itself, or of what it contains, ends it', () => {
+test('.end() of the unmounted element itself, or of what it contains, ends it', () => {
   for (const [what, argument, left] of [['the element', ({ panel }) => panel, ''], ['its selector', () => '#panel', ''], ['a button inside', ({ save }) => save, 'panel']]) {
     const parts = page();
     const { dom, handlers, panel, started } = parts;
@@ -259,7 +259,7 @@ test('U-HND-1: .end() of the unmounted element itself, or of what it contains, e
   assert.deepEqual(dom.errors, []);
 });
 
-test('U-HND-1: an unmounted element inside another unmounted one', () => {
+test('an unmounted element inside another unmounted one', () => {
   const { dom, ran, handlers, zone, save, started } = page();
   dom._handlers(handlers).start();
   handlers.save.save.unmount();
@@ -281,7 +281,7 @@ test('U-HND-1: an unmounted element inside another unmounted one', () => {
   assert.equal(started(), '', 'they were started from that node, that is not in the page');
 });
 
-test('U-HND-1: an unmounted element that the page puts back without mount() is started', () => {
+test('an unmounted element that the page puts back without mount() is started', () => {
   for (const attrs of [{}, { 'data-e-handler-ignore': '' }]) {
     const { dom, ran, handlers, zone, panel, save, started } = page({}, attrs);
     dom._handlers(handlers).start(zone);
@@ -304,7 +304,7 @@ test('U-HND-1: an unmounted element that the page puts back without mount() is s
   }
 });
 
-test('V-HND-4: an element moved with the fragment that unmount() returns is as any other one', () => {
+test('an element moved with the fragment that unmount() returns is as any other one', () => {
   for (const first of ['document', 'selector']) {
     const dom = setup();
     const ran = [];
@@ -351,7 +351,7 @@ test('Control: an element takes the place of another one with its ID that left t
   }
 });
 
-test('W-HND-1: an element moved with the fragment of unmount() is where the page has put it, not where its comment is', () => {
+test('an element moved with the fragment of unmount() is where the page has put it, not where its comment is', () => {
   for (const options of [{}, LEGACY]) {
     const dom = setup(options);
     const ran = [];
@@ -388,7 +388,7 @@ test('W-HND-1: an element moved with the fragment of unmount() is where the page
   }
 });
 
-test('Z-HND-8: a handler of "blur" that unmounts the element while unmount() takes it out of the page', () => {
+test('a handler of "blur" that unmounts the element while unmount() takes it out of the page', () => {
   for (const names of ['edit', 'edit leave']) {
     const dom = setup(), steps = [];
     const box = dom.el('div', { id: 'box' });
@@ -419,7 +419,7 @@ test('Z-HND-8: a handler of "blur" that unmounts the element while unmount() tak
   }
 });
 
-test('V-HND-3: what was closed with unmount() and ended gets nothing more, and is not kept in memory', async () => {
+test('what was closed with unmount() and ended gets nothing more, and is not kept in memory', async () => {
   const dom = setup();
   const ran = [];
   const handlers = {
@@ -449,7 +449,7 @@ test('V-HND-3: what was closed with unmount() and ended gets nothing more, and i
   assert.deepEqual(dom.errors, []);
 });
 
-test('U-HND-1: the unmounted elements of the views that were replaced are not kept in memory', async () => {
+test('the unmounted elements of the views that were replaced are not kept in memory', async () => {
   const dom = setup();
   const handlers = { panel() {} };
   const refs = [];
@@ -474,7 +474,7 @@ test('U-HND-1: the unmounted elements of the views that were replaced are not ke
   assert.deepEqual(dom.errors, []);
 });
 
-test('U-HND-1: the page can move the place of an unmounted element into that same element: it is nowhere', () => {
+test('the page can move the place of an unmounted element into that same element: it is nowhere', () => {
   for (const options of [{}, LEGACY]) {
     const { dom, ran, handlers, add, zone, panel, save, started } = page(options);
     dom._handlers(handlers).start();
@@ -499,7 +499,7 @@ test('U-HND-1: the page can move the place of an unmounted element into that sam
   }
 });
 
-test('U-HND-5, V-HND-6: .end(node) and mount() do the same work whatever the number of elements unmounted elsewhere', () => {
+test('.end(node) and mount() do the same work whatever the number of elements unmounted elsewhere', () => {
   const done = [5, 300].map((unmounted) => {
     const dom = setup();
     // The work is what the library asks the page: reads of parentNode and calls to contains()

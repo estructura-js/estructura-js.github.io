@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWorker } from './_sqlite-worker.mjs';
 
-test('REP-3: if SQLite cannot start, the page and each of its requests receive the message of that error', async () => {
+test('if SQLite cannot start, the page and each of its requests receive the message of that error', async () => {
   for (const [reason, text] of [["new Error('no WebAssembly')", 'no WebAssembly'], ["'aborted'", 'aborted'], ['undefined', 'undefined']]) {
     const worker = await loadWorker('() => Promise.reject(' + reason + ')');
     assert.deepEqual(await worker.started, { error: text });

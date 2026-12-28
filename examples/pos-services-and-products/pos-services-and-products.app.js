@@ -1,94 +1,34 @@
 (function () {
   'use strict';
 
-  var appHandlers = {
+  function each(selector, fn) { Array.prototype.forEach.call(document.querySelectorAll(selector), fn); }
+
+  _handlers('commons', {
+    // The view of a section is its "data-pvsp-view": the settings have their own, and the others share the workspace
     selectSection: function (event) {
       var
-        selected = this.liveElement.getAttribute('data-pvsp-section'),
-        links = document.querySelectorAll('[data-pvsp-section-link]'),
-        views = document.querySelectorAll('[data-pvsp-view]'),
-        title = document.getElementById('app-content-title'),
-        content = document.querySelector('.app-content'),
-        search = document.getElementById('app-search'),
-        selectedLabel = this.liveElement.textContent.replace(/^\s+|\s+$/g, ''),
-        selectedView = selected === 'settings' ? 'settings' : 'workspace',
-        workspaceRegions = document.querySelectorAll('[data-pvsp-workspace-region]'),
-        workspaceToolbar = document.querySelectorAll('[data-pvsp-workspace-toolbar]'),
-        i,
-        link,
-        isSelected;
+        section = this.liveElement,
+        name = section.textContent.trim(),
+        view = section.getAttribute('data-pvsp-section') === 'settings' ? 'settings' : 'workspace';
 
-      if (event && typeof event.preventDefault === 'function') {
-        event.preventDefault();
-      }
+      event.preventDefault();
 
-      if (!selected) {
-        return;
-      }
+      each('[data-pvsp-section]', function (link) {
+        if (link === section) { link.setAttribute('aria-current', 'page'); }
+        else { link.removeAttribute('aria-current'); }
+      });
+      each('[data-pvsp-view]', function (element) {
+        element.setAttribute('data-hidden', element.getAttribute('data-pvsp-view') === view ? 'no' : '');
+      });
 
-      for (i = 0; i < links.length; i++) {
-        link = links[i];
-        isSelected = link.getAttribute('data-pvsp-section') === selected;
-
-        if (isSelected) {
-          link.setAttribute('aria-current', 'page');
-        }
-        else {
-          link.removeAttribute('aria-current');
-        }
-      }
-
-      if (content) {
-        content.setAttribute('data-pvsp-active-section', selected);
-      }
-
-      if (title) {
-        title.textContent = selectedLabel;
-      }
-
-      if (search) {
-        search.setAttribute('placeholder', (/^es\b/i.test(document.documentElement.lang) ? 'Buscar en ' : 'Search ') + selectedLabel.toLowerCase());
-      }
-
-      for (i = 0; i < views.length; i++) {
-        if (views[i].getAttribute('data-pvsp-view') === selectedView) {
-          views[i].setAttribute('data-hidden', 'no');
-        }
-        else {
-          views[i].setAttribute('data-hidden', '');
-        }
-      }
-
-      for (i = 0; i < workspaceRegions.length; i++) {
-        workspaceRegions[i].setAttribute('data-hidden', selectedView === 'workspace' ? 'no' : '');
-      }
-
-      for (i = 0; i < workspaceToolbar.length; i++) {
-        if (selectedView === 'workspace') {
-          workspaceToolbar[i].removeAttribute('data-hidden');
-        }
-        else {
-          workspaceToolbar[i].setAttribute('data-hidden', '');
-        }
-      }
+      document.getElementById('app-content-title').textContent = name;
+      document.getElementById('app-search').placeholder = (/^es\b/i.test(document.documentElement.lang) ? 'Buscar en ' : 'Search ') + name.toLowerCase();
     }
-  };
+  }).start();
 
-  _handlers('commons', appHandlers).start();
-
-  (function setAccordionDefaults() {
-    var
-      isMobile = window.innerWidth <= 760,
-      contents = document.querySelectorAll('[data-pvsp-accordion-content]'),
-      toggles = document.querySelectorAll('[data-pvsp-accordion-toggle]'),
-      i;
-
-    for (i = 0; i < contents.length; i++) {
-      contents[i].setAttribute('data-hidden', isMobile ? '' : 'no');
-    }
-
-    for (i = 0; i < toggles.length; i++) {
-      toggles[i].setAttribute('aria-expanded', isMobile ? 'false' : 'true');
-    }
-  }());
+  // In a narrow window, the panels start closed
+  if (window.innerWidth <= 760) {
+    each('.app-accordion-content', function (panel) { panel.setAttribute('data-hidden', ''); });
+    each('.app-accordion-toggle', function (button) { button.setAttribute('aria-expanded', 'false'); });
+  }
 }());

@@ -1,6 +1,5 @@
-/* shared/docs.search.js — the search of the documentation. docs.js loads it the first time it is opened.
-   There is no index to maintain: it is built in the browser from the pages of the language that is being read. Each
-   section and each row of the reference (an option, a method, a message) is a result with its own address. */
+/* shared/docs.search.js — the search of the documentation, which docs.js loads the first time that it is opened.
+   Its index is built from the pages of the current language: each section and each API row is a result */
 (function (global) {
   'use strict';
 
@@ -25,7 +24,7 @@
     }
   }[LANG];
 
-  /* Without uppercase or accents, and with the same length, so a position is the same in both texts */
+  /* Without uppercase or accents, and with the same length: a position is the same in both texts */
   function fold(text) {
     return text.replace(/[\u00C0-\u024F]/g, function (c) { return c.normalize('NFD').charAt(0); }).toLowerCase();
   }
@@ -69,8 +68,7 @@
     return list;
   }
 
-  /* The entries of every page. Those of a page that could not be loaded are missing: it is tried again the next time that
-     the search is opened */
+  /* The entries of every page. One that could not be loaded is tried again the next time that the search is opened */
   var pages = {};
   function load() {
     return Promise.all(PAGES.map(function (path) {
@@ -98,14 +96,13 @@
     return found;
   }
 
-  /* A console message has names of the program, which are in no page: they are all the same one, as in the titles of the
-     messages. The browser writes the type of its own errors before them */
+  /* A console message as the title of its row: without the type of the error, and with the same name for all of them */
   function plain(message) {
     return message.replace(/^(uncaught )?(\w*error: )?/, '').replace(/"[^"]*"/g, '"x"').replace(/^[\w$.]+\(.*?\)\.[\w$]+(?= is not a function)/, '_e(…).x');
   }
 
-  /* Characters that a console message and the title of its row have in common from the start (a row may have several
-     messages, with " / " between them) */
+  /* Characters that a console message and the title of a row (or one of its messages, between " / ") have in common from
+     the start */
   function sameStart(it, message) {
     return Math.max.apply(null, it.foldTitle.split(' / ').map(function (title) {
       var i = 0;
@@ -127,7 +124,7 @@
       if (found.length) words = [];
     }
     found = found.map(function (s) { return s.it; });
-    /* Few results: also those with other endings of the same words ("instalar" finds "Instalación") */
+    /* Few results: also other endings of the same words ("instalar" finds "Instalación") */
     if (found.length < 3 && words.some(function (word) { return word.length > 5; })) {
       words = words.map(function (word) { return word.length > 5 ? word.slice(0, -2) : word; });
       rank(entries, words.join(' '), words).forEach(function (s) { if (found.indexOf(s.it) === -1) found.push(s.it); });
@@ -152,7 +149,7 @@
   }
 
   /* ---------- Results ---------- */
-  /* Text with the words of the query marked */
+  /* The text with the words of the query marked */
   function marked(el, text, folded, words) {
     var ranges = [];
     words.forEach(function (word) {
@@ -215,7 +212,7 @@
 
       close.addEventListener('click', function () { dialog.close(); });
       this.input.addEventListener('input', function () { self.update(); });
-      /* Outside the box (the backdrop belongs to the dialog), but not at the end of a selection that began in the field */
+      /* A click on the backdrop, but not the end of a selection that began in the field */
       var outside = false;
       dialog.addEventListener('mousedown', function (ev) { outside = ev.target === dialog; });
       dialog.addEventListener('click', function (ev) {
@@ -255,7 +252,7 @@
     update: function () {
       if (!this.entries) return;
       var self = this, query = clean(this.input.value);
-      /* Before writing anything, the pages: it is also the quickest way to go from one to another */
+      /* Before writing anything, the pages */
       var found = query ? find(this.entries, query) : { words: [], list: this.entries.filter(function (it) { return it.isPage; }), total: 0 };
       this.list.textContent = '';
       this.links = found.list.map(function (it, i) {

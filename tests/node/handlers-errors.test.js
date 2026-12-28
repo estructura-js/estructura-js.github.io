@@ -7,7 +7,7 @@ const { setup } = require('./_fake-dom.js');
 
 const click = (dom, node) => dom.dispatch(node, 'click', { bubbles: true });
 
-test('H-07.1a: a circular shortcut with errors(false) skips that handler and processes the rest', () => {
+test('a circular shortcut with errors(false) skips that handler and processes the rest', () => {
   const dom = setup();
   dom._handlers.errors(false);
   dom.el('button', { 'data-e-handler': 'a', 'data-e-handler-id': 'x', 'data-e-handler-event': 'click' });
@@ -19,7 +19,7 @@ test('H-07.1a: a circular shortcut with errors(false) skips that handler and pro
   assert.deepEqual(dom.errors, []);
 });
 
-test('H-07.1b: an unknown handler in middleware mode with errors(false) is skipped', () => {
+test('an unknown handler in middleware mode with errors(false) is skipped', () => {
   const dom = setup();
   dom._handlers.errors(false);
   const button = dom.el('button', { 'data-e-handler': 'known nope', 'data-e-handler-id': 'x', 'data-e-handler-event': 'click', 'data-e-handler-middleware': '' });
@@ -40,7 +40,7 @@ test('H-07.1b: an unknown handler in middleware mode with errors(false) is skipp
   assert.deepEqual(ran, ['known', 'last']);
 });
 
-test('H-07.1c: with errors(false) an unknown group is skipped and .public() never replaces a group', () => {
+test('with errors(false) an unknown group is skipped and .public() never replaces a group', () => {
   const dom = setup();
   dom._handlers.errors(false);
   const ran = [];
@@ -66,7 +66,7 @@ test('H-07.1c: with errors(false) an unknown group is skipped and .public() neve
   assert.deepEqual(ran, ['first'], 'a name of 129 characters was not registered');
 });
 
-test('H-07.1d, N-05: a selector without matches with errors(false) is not cached', () => {
+test('a selector without matches with errors(false) is not cached', () => {
   const dom = setup();
   dom._handlers.errors(false);
   let runs = 0;
@@ -86,7 +86,7 @@ test('H-07.1d, N-05: a selector without matches with errors(false) is not cached
   assert.deepEqual(dom.errors, []);
 });
 
-test('H-07.1e: with errors(false) an element without ID or handlers is skipped', () => {
+test('with errors(false) an element without ID or handlers is skipped', () => {
   const dom = setup();
   dom._handlers.errors(false);
   const handlers = { a() {} };
@@ -99,7 +99,7 @@ test('H-07.1e: with errors(false) an element without ID or handlers is skipped',
   assert.equal(dom.html.listenerCount(), 0, 'no listener for the skipped elements nor for an empty event list');
 });
 
-test('H-07.4a: .start(null) and .end(null) fail instead of acting on the whole document', () => {
+test('.start(null) and .end(null) fail instead of acting on the whole document', () => {
   const dom = setup();
   let clicks = 0, starts = 0;
   const handlers = { a() { clicks++; }, s() { starts++; } };
@@ -121,7 +121,7 @@ test('H-07.4a: .start(null) and .end(null) fail instead of acting on the whole d
   assert.equal(clicks, 1);
 });
 
-test('N-06: .start() followed by .start(null) does not run the non-bubbling handlers twice', () => {
+test('.start() followed by .start(null) does not run the non-bubbling handlers twice', () => {
   const dom = setup();
   dom._handlers.errors(false);
   let focus = 0;
@@ -145,7 +145,7 @@ test('Control: with errors(true), an unknown handler or a circular shortcut stop
   assert.equal(other.html.listenerCount(), 0, 'no listener is registered after the error');
 });
 
-test('Z-HND-6: a value of a group that is neither a function nor a shortcut is skipped with a warning that names it', () => {
+test('a value of a group that is neither a function nor a shortcut is skipped with a warning that names it', () => {
   const setupGroup = (value) => {
     const dom = setup(), ran = [];
     dom.el('b', { 'data-e-handler': 'save', 'data-e-handler-id': 's' });

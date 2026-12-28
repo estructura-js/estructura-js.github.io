@@ -18,7 +18,7 @@ function live(elements, className) {
   });
 }
 
-test('DOM-1: every element of a live collection is reached, and the ones added meanwhile are not', () => {
+test('every element of a live collection is reached, and the ones added meanwhile are not', () => {
   const elements = [1, 2, 3, 4].map(() => element('I', { className: 'x' }));
   _dom(live(elements, 'x')).set('className', 'y');
   assert.deepEqual(elements.map((el) => el.className), ['y', 'y', 'y', 'y']);
@@ -30,7 +30,7 @@ test('DOM-1: every element of a live collection is reached, and the ones added m
   assert.equal(visited, 4);
 });
 
-test('REP-3: each() and get() over a query, one element and a list of elements', () => {
+test('each() and get() over a query, one element and a list of elements', () => {
   const elements = [1, 2, 3].map((n) => element('I', { id: 'e' + n }));
   const list = { 0: elements[0], 1: elements[1], 2: elements[2], length: 3, [Symbol.toStringTag]: 'NodeList' };
   const queries = [];
@@ -69,7 +69,7 @@ test('Control: the error of an incorrect selector talks about the DOMQuery, and 
   }
 });
 
-test('DOM-2: a property name that is not a String is an error, also when writing', () => {
+test('a property name that is not a String is an error, also when writing', () => {
   const el = element('B', { style: {}, dataset: {} });
   _dom.config({ errors: 'throw' });
   try {
@@ -83,7 +83,7 @@ test('DOM-2: a property name that is not a String is an error, also when writing
   assert.deepEqual(el, element('B', { style: {}, dataset: {} }));
 });
 
-test('DOM-3: names of Object.prototype are ordinary properties', () => {
+test('names of Object.prototype are ordinary properties', () => {
   const el = element('B', {});
   quiet(() => {
     for (const name of ['constructor', 'toString', 'valueOf', 'hasOwnProperty']) {
@@ -96,7 +96,7 @@ test('DOM-3: names of Object.prototype are ordinary properties', () => {
   assert.equal(el.constructor, 'javascript:x');
 });
 
-test('DOM-4: the error of a callback goes out as it is; the one of a property keeps its cause', () => {
+test('the error of a callback goes out as it is; the one of a property keeps its cause', () => {
   const own = new RangeError('mine');
   const caught = (fn) => { try { fn(); } catch (e) { return { value: e }; } };
   const el = Object.defineProperty(element('B', {}), 'broken', { get() { throw own; }, set() { throw own; } });
@@ -114,7 +114,7 @@ test('DOM-4: the error of a callback goes out as it is; the one of a property ke
   finally { _dom.config({ errors: 'console' }); }
 });
 
-test('DOM-5: writing does not read the property, and reading does it once', () => {
+test('writing does not read the property, and reading does it once', () => {
   let reads = 0;
   const el = Object.defineProperty(element('B', {}), 'value', { get() { reads++; return 1; }, set() {} });
   _dom(el).set('value', 2);
@@ -123,7 +123,7 @@ test('DOM-5: writing does not read the property, and reading does it once', () =
   assert.equal(reads, 1);
 });
 
-test('R-NUC-9: each part of a path is read once', () => {
+test('each part of a path is read once', () => {
   let reads = 0;
   const inner = { value: 1 };
   const el = Object.defineProperty(element('B', {}), 'part', { get() { reads++; return inner; } });
@@ -139,7 +139,7 @@ test('R-NUC-9: each part of a path is read once', () => {
   assert.deepEqual(_dom(once).get('part.value'), [2]);
 });
 
-test('R-NUC-5: a path that is written does not go through "__proto__", "constructor" or "prototype"', () => {
+test('a path that is written does not go through "__proto__", "constructor" or "prototype"', () => {
   const el = element('B', { style: {}, dataset: {}, nested: { inner: {} } });
   const paths = [
     '__proto__', '__proto__.polluted', 'nested.__proto__.polluted', 'nested.inner.__proto__', ' __proto__ . polluted ',
@@ -183,7 +183,7 @@ test('R-NUC-5: a path that is written does not go through "__proto__", "construc
   finally { delete Object.prototype.polluted; }
 });
 
-test('R-NUC-10: a value that fails when it is read is reported too, as a thrown value and as a property name', () => {
+test('a value that fails when it is read is reported too, as a thrown value and as a property name', () => {
   const caught = (fn) => { try { fn(); } catch (e) { return e; } };
   const revoked = Proxy.revocable({}, {});
   revoked.revoke();

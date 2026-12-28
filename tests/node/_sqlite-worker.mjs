@@ -1,5 +1,5 @@
-// Runs the real SQLite Frontend Worker module inside the test process, with the Node build of the
-// official SQLite package and an in-memory database (no OPFS). EXT_ROOT works as in tests/node/_load.js.
+// Runs the real SQLite Frontend Worker module inside the test process, with its databases in memory (no OPFS). EXT_ROOT
+// works as in tests/node/_load.js.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,7 +16,7 @@ export async function loadWorker(init) {
   if (!source.includes(IMPORT_LINE)) {
     throw new Error('The Worker no longer imports SQLite with: ' + IMPORT_LINE + ' (update tests/node/_sqlite-worker.mjs)');
   }
-  const nodeBuild = pathToFileURL(path.join(ROOT, 'extensions/sqlite.frontend/_dependencies/_sqlite/node.mjs')).href;
+  const nodeBuild = new URL('./_sqlite.mjs', import.meta.url).href;
   const code = source.replace(IMPORT_LINE, [
     init ? 'const sqlite3InitModule = ' + init + ';' : "import sqlite3InitModule from '" + nodeBuild + "';",
     'const self = {};',

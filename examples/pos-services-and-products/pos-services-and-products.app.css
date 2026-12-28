@@ -1,14 +1,9 @@
-/* examples/pos-services-and-products/pos-services-and-products.app.css — layout and components of the app.
-   Colors, radii, and motion are the tokens of the docs design system, and the controls and the page frame come from
-   the base shared by the example apps (shared/examples.base.css): the page links both before. */
+/* examples/pos-services-and-products/pos-services-and-products.app.css — layout and components of the app. The page links
+   before it the tokens of the documentation and the base of the example apps (examples/shared/examples.base.css) */
 .app-shell {
-    display: flex;
     flex-flow: row;
-    align-items: stretch;
     justify-content: flex-start;
-    gap: 0;
     height: 100%;
-    min-height: 0;
     padding: var(--space);
 }
 
@@ -34,13 +29,8 @@
     text-transform: uppercase;
 }
 
-.app-navigation {
-    list-style: none;
-}
-
-.app-navigation li + li {
-    margin-top: 0.125rem;
-}
+.app-navigation { list-style: none; }
+.app-navigation li + li { margin-top: 0.125rem; }
 
 .app-navigation a {
     position: relative;
@@ -52,22 +42,17 @@
     line-height: 1.4;
     text-decoration: none;
 }
-
 .app-navigation a:hover {
     background: var(--docs-chip);
     color: var(--docs-ink);
 }
-
 .app-navigation a[aria-current="page"] {
     background: var(--docs-accent-soft);
     color: var(--docs-accent-ink);
     font-weight: 700;
 }
 
-/* Focus ring inside the item: the list scrolls, and an outer ring would be clipped at its edges */
-.app-navigation a:focus-visible { outline-offset: -0.125rem; }
-
-/* Marker of the current section: the same rounded bar as in the documentation */
+/* Marker of the current section */
 .app-navigation a::before {
     content: '';
     position: absolute;
@@ -81,20 +66,22 @@
     transform: scaleY(0.4);
     transition: opacity var(--docs-transition), transform var(--docs-transition);
 }
-
 .app-navigation a[aria-current="page"]::before {
     opacity: 1;
     transform: none;
 }
 
+/* Inside the box: these scroll or are cut at its edges, and an outer ring would not be seen whole */
+.app-navigation a:focus-visible, .app-table-scroll:focus-visible, .app-accordion-toggle:focus-visible { outline-offset: -0.125rem; }
+
 /* ---------- Workspace: one card with header, table, and lower panels ---------- */
 .app-content {
     display: flex;
     flex-flow: column;
-    min-width: 0;
     flex: 1 1 auto;
-    height: 100%;
+    min-width: 0;
     min-height: 0;
+    height: 100%;
     margin: 0 0 0 var(--space);
     background: var(--docs-card);
     border: 1px solid var(--docs-line);
@@ -103,17 +90,14 @@
 }
 
 .app-content-header {
-    display: flex;
-    flex-flow: row;
     align-items: center;
     gap: var(--half-space);
-    height: auto;
     padding: var(--space);
     border-bottom: 1px solid var(--docs-line);
 }
 
 .app-content-title {
-    flex: 0 0 auto;
+    flex: none;
     margin-right: var(--half-space);
     font-size: 1.15rem;
     font-weight: 700;
@@ -125,7 +109,10 @@
     flex: 1 1 auto;
     min-width: 10rem;
 }
-
+.app-toolbar-search input {
+    width: 100%;
+    min-width: 0;
+}
 .app-toolbar-search label,
 .visually-hidden {
     position: absolute;
@@ -136,43 +123,39 @@
     white-space: nowrap;
 }
 
-.app-toolbar-search input {
-    width: 100%;
-    min-width: 0;
-}
-
 .app-toolbar-actions {
     display: flex;
-    flex: 0 0 auto;
+    flex: none;
     flex-wrap: wrap;
     gap: var(--half-space);
 }
 
-.app-toolbar-search[data-hidden],
-.app-toolbar-actions[data-hidden] {
-    display: none;
-}
-
-.app-toolbar-actions button {
-    margin: 0;
-}
-
-.app-table-wrapper {
-    min-height: 0;
+.app-content-body {
     display: flex;
-    flex: 1 1 auto;
     flex-flow: column;
-    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: hidden;
+}
+.app-content-body > .demo-note {
+    flex: none;
+    max-width: none;
+    margin: var(--space);
+}
+
+.app-view, .app-config-view {
+    display: flex;
+    flex-flow: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
 }
 
 .app-table-scroll {
     flex: 1 1 auto;
     min-height: 0;
-    overflow-y: auto;
-    overflow-x: auto;
+    overflow: auto;
 }
-.app-table-scroll:focus-visible { outline-offset: -0.125rem; }
 
 .app-data-table {
     width: 100%;
@@ -180,27 +163,19 @@
     border-collapse: collapse;
     table-layout: fixed;
 }
-
 .app-data-table th,
 .app-data-table td {
-    min-width: 6rem;
-    padding: var(--half-space);
+    padding: var(--half-space) var(--half-space) var(--half-space) var(--space);
     border-bottom: 1px solid var(--docs-line);
     overflow: hidden;
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-
-.app-data-table td {
-    padding-left: var(--space);
-}
-
-/* Column headings: the small uppercase label of the documentation. They stay in view while the rows scroll */
+/* They stay in view while the rows scroll */
 .app-data-table th {
     position: sticky;
     top: 0;
-    padding-left: var(--space);
     background: var(--docs-chip);
     color: var(--docs-muted);
     font-size: var(--docs-font-xs);
@@ -208,32 +183,16 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
-
-.app-data-table tbody tr {
-    transition: background-color var(--docs-transition);
-}
-
-.app-data-table tbody tr:hover,
-.app-data-table tbody tr:focus-within {
-    background: var(--docs-chip);
-}
+.app-data-table tbody tr { transition: background-color var(--docs-transition); }
+.app-data-table tbody tr:hover { background: var(--docs-chip); }
 
 .app-lower-panel {
     display: flex;
-    flex-flow: row;
-    flex: 0 0 auto;
+    flex: none;
     gap: var(--space);
     margin: 0;
     padding: var(--space);
     border-top: 1px solid var(--docs-line);
-}
-
-.app-lower-panel[data-hidden] {
-    display: none;
-}
-
-.app-lower-panel[data-hidden="no"] {
-    display: flex;
 }
 
 .app-selection-detail,
@@ -244,16 +203,9 @@
     background: var(--docs-paper);
     overflow: hidden;
 }
+.app-selection-detail { flex: 1 1 auto; }
+.app-summary { flex: 0 0 18rem; }
 
-.app-selection-detail {
-    flex: 1 1 auto;
-}
-
-.app-summary {
-    flex: 0 0 18rem;
-}
-
-/* Panel header: a quiet row with a chevron that points up while its content is open */
 .app-accordion-toggle {
     position: relative;
     display: block;
@@ -266,44 +218,15 @@
     box-shadow: none;
     text-align: left;
 }
-
 .app-accordion-toggle:hover,
 .app-accordion-toggle:focus-visible {
     background: var(--docs-chip);
     transform: none;
 }
-
-.app-accordion-toggle:focus-visible { outline-offset: -0.125rem; }
-
-.app-accordion-toggle::after {
-    content: '';
-    position: absolute;
-    right: var(--space);
-    top: 50%;
-    width: 0.45rem;
-    height: 0.45rem;
-    margin-top: -0.2rem;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: translateY(-0.1rem) rotate(45deg);
-    transition: transform var(--docs-transition);
-}
-
-.app-accordion-toggle[aria-expanded="true"]::after {
-    transform: translateY(0.1rem) rotate(-135deg);
-}
-
 .app-accordion-content {
+    display: block;
     padding: var(--space);
     border-top: 1px solid var(--docs-line);
-}
-
-.app-accordion-content[data-hidden] {
-    display: none;
-}
-
-.app-accordion-content[data-hidden="no"] {
-    display: block;
 }
 
 .app-summary-list {
@@ -311,108 +234,21 @@
     flex-flow: column;
     gap: var(--half-space);
 }
-
 .app-summary-list > div {
     display: flex;
     justify-content: space-between;
     gap: var(--space);
 }
+.app-summary-list dt { color: var(--docs-muted); }
+.app-summary-list dd { font-weight: bold; }
 
-.app-summary-list dt {
-    color: var(--docs-muted);
-}
-
-.app-summary-list dd {
-    font-weight: bold;
-    text-align: right;
-}
-
-@media screen and (max-width: 960px) {
-    .app-content-header {
-        flex-wrap: wrap;
-    }
-
-    .app-content-title {
-        width: 100%;
-    }
-
-    .app-toolbar-search {
-        order: 2;
-    }
-
-    .app-toolbar-actions {
-        order: 3;
-    }
-}
-
-@media screen and (max-width: 640px) {
-    .app-lower-panel {
-        flex-flow: column;
-    }
-
-    .app-summary {
-        flex-basis: auto;
-    }
-}
-
-@media screen and (max-width: 420px) {
-    .app-toolbar-search,
-    .app-toolbar-actions {
-        width: 100%;
-    }
-
-    .app-toolbar-actions button {
-        flex: 1 1 auto;
-    }
-}
-
-.app-content-body {
-    display: flex;
-    flex-flow: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
-}
-
-.app-view[data-hidden="no"] {
-    display: flex;
-    flex-flow: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    margin: 0;
-}
-
-.app-view[data-hidden]:not([data-hidden="no"]) {
-    display: none;
-}
-
-.app-config-view[data-hidden="no"] {
-    display: flex;
-    flex-flow: column;
-    flex: 1 1 auto;
-    min-height: 0;
+.app-config-view {
     overflow-y: auto;
     padding: var(--space);
-    margin: 0;
 }
-
-.app-config-view[data-hidden]:not([data-hidden="no"]) {
-    display: none;
-}
-
-.app-config-view > p {
-    color: var(--docs-muted);
-}
-
-/* The notice of the example, above the table */
-.app-content-body > .demo-note {
-    flex: none;
-    max-width: none;
-    margin: var(--space);
-}
+.app-config-view > p { color: var(--docs-muted); }
 
 .app-divider {
-    width: 100%;
     height: 1px;
     margin: var(--space) 0;
     background: var(--docs-line);
@@ -424,15 +260,16 @@
     gap: var(--space);
     max-width: 42rem;
 }
-
 .app-config-fields label {
     display: flex;
     flex-flow: column;
     gap: var(--half-space);
 }
+.app-config-fields input { width: 100%; }
 
-.app-config-fields input {
-    width: 100%;
+@media screen and (max-width: 960px) {
+    .app-content-header { flex-wrap: wrap; }
+    .app-content-title { width: 100%; }
 }
 
 @media screen and (max-width: 760px) {
@@ -447,39 +284,34 @@
         width: 100%;
     }
 
-    /* Sections in one scrollable row: the items keep their shape, without the side marker */
+    /* The sections in one row that scrolls */
     .app-navigation {
         display: flex;
         gap: var(--docs-space-1);
         overflow-x: auto;
         scrollbar-width: none;
-        width: 100%;
     }
-
     .app-navigation::-webkit-scrollbar { display: none; }
-
-    .app-navigation li + li {
-        margin-top: 0;
-    }
-
-    .app-navigation a {
-        white-space: nowrap;
-    }
-
-    .app-navigation a::before {
-        content: none;
-    }
+    .app-navigation li + li { margin-top: 0; }
+    .app-navigation a { white-space: nowrap; }
+    .app-navigation a::before { content: none; }
 
     .app-content {
-        flex: 1 1 auto;
         height: auto;
-        min-height: 0;
         margin: var(--half-space) 0 0;
         width: 100%;
     }
-
     .app-content-header,
-    .app-lower-panel {
-        padding: var(--half-space);
-    }
+    .app-lower-panel { padding: var(--half-space); }
+}
+
+@media screen and (max-width: 640px) {
+    .app-lower-panel { flex-flow: column; }
+    .app-summary { flex-basis: auto; }
+}
+
+@media screen and (max-width: 420px) {
+    .app-toolbar-search,
+    .app-toolbar-actions { width: 100%; }
+    .app-toolbar-actions button { flex: 1 1 auto; }
 }

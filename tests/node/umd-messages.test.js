@@ -24,7 +24,7 @@ function setup(set_timeout) {
   return { _e: sandbox._e, messages, timers, clock };
 }
 
-test('NUC-2: a thrown object that cannot be converted to text is reported, and the flow continues', () => {
+test('a thrown object that cannot be converted to text is reported, and the flow continues', () => {
   const { _e, messages } = setup();
   _e.fn({ Number: { f: () => { throw Object.create(null); }, g: () => { throw null; } } });
   assert.equal(typeof _e(1).f(), 'object');
@@ -35,7 +35,7 @@ test('NUC-2: a thrown object that cannot be converted to text is reported, and t
   ]);
 });
 
-test('R-NUC-10: a thrown value that fails on any use is reported too', () => {
+test('a thrown value that fails on any use is reported too', () => {
   const { _e, messages } = setup();
   const revoked = Proxy.revocable({}, {});
   revoked.revoke();
@@ -49,7 +49,7 @@ test('R-NUC-10: a thrown value that fails on any use is reported too', () => {
   ]);
 });
 
-test('NUC-3: fn(), subtype() and instance() report a value that is not valid', () => {
+test('fn(), subtype() and instance() report a value that is not valid', () => {
   const { _e, messages } = setup();
   assert.equal(_e.fn(undefined), _e);
   _e.fn(5);
@@ -77,7 +77,7 @@ test('Control: fn() and subtype() return the instance, also when they report the
   assert.equal(app.subtype({ String: () => 'Word' }).fn({ Word: { size: (args) => args[0].length } })('four').size(), 4);
 });
 
-test('R-NUC-7: the messages of instance() are not repeated within a second either', () => {
+test('the messages of instance() are not repeated within a second either', () => {
   const { _e, messages, clock } = setup();
   for (let i = 0; i < 3; i++) {
     assert.equal(_e.instance(5), undefined);
@@ -93,7 +93,7 @@ test('R-NUC-7: the messages of instance() are not repeated within a second eithe
   assert.equal(messages.length, 4);
 });
 
-test('NUC-4: there is a timer only while there are messages to forget', () => {
+test('there is a timer only while there are messages to forget', () => {
   const { _e, messages, timers, clock } = setup();
   assert.equal(timers.length, 0);
   _e.config(5);
@@ -109,7 +109,7 @@ test('NUC-4: there is a timer only while there are messages to forget', () => {
   assert.equal(timers.length, 2);
 });
 
-test('R-NUC-2: a message is written at most once per second, whenever the timer fires', () => {
+test('a message is written at most once per second, whenever the timer fires', () => {
   const { _e, messages, timers, clock } = setup();
   const one = () => _e.config(5), two = () => _e.fn(5);
   one();
@@ -133,7 +133,7 @@ test('R-NUC-2: a message is written at most once per second, whenever the timer 
   assert.equal(messages.length, 4, 'written a second ago');
 });
 
-test('R-NUC-2: a timer that never fires silences nothing, and it is replaced', () => {
+test('a timer that never fires silences nothing, and it is replaced', () => {
   const { _e, messages, timers, clock } = setup();
   _e.config(5);
   assert.equal(timers.length, 1);
@@ -158,7 +158,7 @@ test('R-NUC-2: a timer that never fires silences nothing, and it is replaced', (
   assert.equal(messages.length, 4);
 });
 
-test('T-NUC-1: a simulated timer that runs before its second does not set timers without end', () => {
+test('a simulated timer that runs before its second does not set timers without end', () => {
   // setTimeout that calls the function at once, as jest.spyOn(global, 'setTimeout').mockImplementation((fn) => fn())
   const immediate = setup((fn) => { fn(); });
   for (let i = 0; i < 3; i++) { immediate._e.config(5); }
@@ -186,7 +186,7 @@ test('T-NUC-1: a simulated timer that runs before its second does not set timers
   assert.equal(messages.length, 3);
 });
 
-test('R-NUC-2: with the timers of a test runner, discarded when the test ends, a repeated message is written again', async () => {
+test('with the timers of a test runner, discarded when the test ends, a repeated message is written again', async () => {
   const _e = require(path.join(ROOT, 'estructura.umd.js'));
   const written = [], saved = console.warn;
   console.warn = (text) => { written.push(text); };

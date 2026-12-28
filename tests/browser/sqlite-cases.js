@@ -64,7 +64,7 @@
   }
 
   async function secondPage() {
-    // T-SQL-1: .table() fails because its database is locked. What was written for that table must not run on "products".
+    // .table() fails because its database is locked. What was written for that table must not run on "products".
     await sqlite('shop.db').db();
     await sqlite('products').table();
     var other = await lock('copy.db');
@@ -74,11 +74,11 @@
     ].map(failure));
     await other.release();
     var res = await sqlite({ price: true }).get();
-    T.check('T-SQL-1: what was sent before a .table() of a locked database was known does not run on the previous table',
+    T.check('what was sent before a .table() of a locked database was known does not run on the previous table',
       other.state === 'locked' && results[3] === null && results.every(function (message, i) { return i === 3 || !!message; }) &&
       res.db.name === 'shop.db' && res.table.name === 'products' && res.get.price.result.length === 2, { results: results, rows: res });
 
-    // T-SQL-8: a new database that has the same numbers as the one that another page keeps in memory
+    // A new database that has the same numbers as the one that another page keeps in memory
     await sqlite('items').table();
     var january = await backup('january'), december = await backup('december');
     await sqlite({ name: 'month.db', data: january }).open();
@@ -89,14 +89,14 @@
     var message = await failure(sqlite({ name: 'month.db', data: december }).open());
     var after = await contents(second.sqlite);
     T.check('Control: SQLite would not see any difference between both files', changeNumbers(january) === changeNumbers(december), [changeNumbers(january), changeNumbers(december)]);
-    T.check('T-SQL-8: a page that already had the database open reads the one that another page loads in its place',
+    T.check('a page that already had the database open reads the one that another page loads in its place',
       before === 'january 3000,ok' && message === null && after === 'december 3000,ok', { before: before, message: message, after: after });
     await second.sqlite({ v: 'added 1' }).row();
     second.close();
     after = await contents(sqlite);
-    T.check('T-SQL-8: and what it writes does not damage it', after === 'added 1,december 3000,ok', after);
+    T.check('and what it writes does not damage it', after === 'added 1,december 3000,ok', after);
 
-    // T-SQL-3: a page closed in the middle of a transaction that already wrote to the file leaves its journal there
+    // A page closed in the middle of a transaction that already wrote to the file leaves its journal there
     var third = await tab();
     await third.sqlite('broken.db').db();
     await third.sqlite('items').table();
@@ -109,26 +109,26 @@
     var journal = await (await (await root.getFileHandle('broken.db-journal')).getFile()).arrayBuffer();
     message = await failure(sqlite({ name: 'broken.db', data: december }).open());
     after = message || await contents(sqlite).catch(String);
-    T.check('T-SQL-3: .open() replaces a database whose last transaction was interrupted, and the new one is whole',
+    T.check('.open() replaces a database whose last transaction was interrupted, and the new one is whole',
       new Uint8Array(journal)[0] === 0xd9 && after === 'december 3000,ok', { journal: journal.byteLength, after: after });
     await sqlite({ name: 'broken.db', data: december }).open();
 
-    // T-SQL-5: what was sent before a failed .open() was known does not run on the previous database
+    // What was sent before a failed .open() was known does not run on the previous database
     results = await Promise.all([
       sqlite({ name: 'wrong.db', data: new Uint8Array(4096) }).open(), sqlite({ v: true }).del(), sqlite('DELETE FROM items').sql()
     ].map(failure));
     after = await contents(sqlite);
-    T.check('T-SQL-5: what was sent before a failed .open() was known does not run on the previous database',
+    T.check('what was sent before a failed .open() was known does not run on the previous database',
       results.every(Boolean) && after === 'december 3000,ok', { results: results, after: after });
 
-    // T-SQL-6, T-SQL-13: numbers that SQLite would receive as a different one
+    // Numbers that SQLite would receive as a different one
     await sqlite('numbers').table();
     await sqlite({ name: 'n', type: 'REAL' }).column();
     await sqlite({ n: 5 }).row();
     await sqlite({ n: 1e19 }).row();
     message = await failure(sqlite({ n: NaN }).row());
     res = await sqlite({ n: { where: { n: { '>': 1e18 } } } }).get();
-    T.check('T-SQL-6, T-SQL-13: a number from 2^63 on is stored as it is, and NaN is an error',
+    T.check('a number from 2^63 on is stored as it is, and NaN is an error',
       /Unsupported value \(NaN\)/.test(message) && JSON.stringify(res.get.n.result) === '[{"n":10000000000000000000}]', { message: message, rows: res });
     await sqlite('products').table();
     await sqlite('shop.db').db();
@@ -141,45 +141,45 @@
     var early = sqlite('shop.db').db();
     var table = sqlite('products').table();
     var res = await early;
-    T.check('REP-3: .db() opens the database in OPFS', res.opfs === true && res.db.name === 'shop.db', res);
+    T.check('.db() opens the database in OPFS', res.opfs === true && res.db.name === 'shop.db', res);
     await table;
 
     res = await sqlite({ name: 'price', type: 'INTEGER' }).column();
     var name = await sqlite({ name: 'name', type: 'TEXT' }).column();
-    T.check('REP-3: .column() adds the columns', res.column.name === 'price' && res.column.type === 'INTEGER' && name.column.name === 'name', [res, name]);
+    T.check('.column() adds the columns', res.column.name === 'price' && res.column.type === 'INTEGER' && name.column.name === 'name', [res, name]);
 
     var ids = [];
     for (var i = 1; i <= 3; i++) { ids.push((await sqlite({ price: i * 10, name: 'p' + i }).row()).row.id); }
-    T.check('REP-3: .row() adds rows and returns their IDs', ids.join() === '1,2,3', ids);
+    T.check('.row() adds rows and returns their IDs', ids.join() === '1,2,3', ids);
 
     res = await sqlite({ price: { set: 25, query: 2 } }).set();
-    T.check('REP-3: .set() changes one row', res.set.price.result === 1, res);
+    T.check('.set() changes one row', res.set.price.result === 1, res);
     res = await sqlite({ price: 3 }).del();
-    T.check('REP-3: .del() removes one row', res.del.price.result === 1, res);
+    T.check('.del() removes one row', res.del.price.result === 1, res);
     res = await new Promise(function (resolve) { sqlite({ 'name, price': { where: { price: { '>': 5 } } } }).get(resolve); });
-    T.check('REP-3: .get() returns the rows, also to a callback', JSON.stringify(res.get['name, price'].result) === '[{"name":"p1","price":10},{"name":"p2","price":25}]', res);
+    T.check('.get() returns the rows, also to a callback', JSON.stringify(res.get['name, price'].result) === '[{"name":"p1","price":10},{"name":"p2","price":25}]', res);
 
     var message = await failure(sqlite('SELECT * FROM missing').sql());
-    T.check('REP-3: the promise of a request that fails is rejected', /no such table: missing/.test(message), message);
+    T.check('the promise of a request that fails is rejected', /no such table: missing/.test(message), message);
 
     // The time limit, and the response that arrives after it
     var late = new Promise(function (resolve) { sqlite.unhandledResponse = resolve; });
     message = await failure(sqlite('WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400000) SELECT count(*) AS total FROM n').sql(null, 1));
     res = await late;
     sqlite.unhandledResponse = undefined;
-    T.check('REP-3: a request that takes more than its time limit is rejected, and its response goes to unhandledResponse',
+    T.check('a request that takes more than its time limit is rejected, and its response goes to unhandledResponse',
       message === 'SQLite request timeout.' && res.sql.result[0].total === 400000, { message: message, late: res });
 
     message = await failure(sqlite({ price: function () {} }).row());
     res = await sqlite({ '*': { count: true } }).get();
-    T.check('SQL-3: a request that cannot be sent to the Worker fails on its own', /could not be sent/.test(message) && res.get['*'].result === 2, { message: message, next: res });
+    T.check('a request that cannot be sent to the Worker fails on its own', /could not be sent/.test(message) && res.get['*'].result === 2, { message: message, next: res });
 
-    // R-SQL-1: written one after another without waiting, as in the demo of the documentation. The table cannot be
+    // Written one after another without waiting, as in the demo of the documentation. The table cannot be
     // selected (a reserved name), so the three that follow must not run on "products", the previous one.
     var settled = function (promise) { return promise.then(function () { return 'resolved'; }, function (error) { return 'rejected: ' + error.message; }); };
     var blind = await Promise.all([sqlite('sqlite_logs').table(), sqlite({ name: 'msg' }).column(), sqlite({ msg: 'x' }).row(), sqlite({ price: true }).del()].map(settled));
     res = await sqlite({ '*': true }).get();
-    T.check('R-SQL-1: what was sent before a failed .table() was known does not run on the previous table',
+    T.check('what was sent before a failed .table() was known does not run on the previous table',
       blind.every(function (state) { return /^rejected/.test(state); }) && /sent before that error was received/.test(blind[3]) &&
       res.table.name === 'products' && res.get['*'].result.length === 2 && !('msg' in res.get['*'].result[0]), { blind: blind, rows: res });
 
@@ -188,23 +188,23 @@
     var copy = await sqlite({ name: 'copy.db', data: await saved.data.arrayBuffer() }).open();
     await sqlite('products').table();
     res = await sqlite({ price: true }).get();
-    T.check('REP-3: .save() exports the database and .open() loads it with another name',
+    T.check('.save() exports the database and .open() loads it with another name',
       saved.name === 'shop.db' && copy.open.name === 'copy.db' && copy.opfs === true && JSON.stringify(res.get.price.result) === '[{"price":10},{"price":25}]', { copy: copy, rows: res });
     message = await failure(sqlite({ name: 'copy.db', data: new Uint8Array(4096) }).open());
-    T.check('REP-3: .open() rejects data that is not a database', !!message, message);
+    T.check('.open() rejects data that is not a database', !!message, message);
     res = await sqlite('copy.db').close();
-    T.check('REP-3: .close() closes it', res.close.name === 'copy.db', res);
+    T.check('.close() closes it', res.close.name === 'copy.db', res);
 
-    // SQL-4: the file of a database that is not open is locked, as when another tab writes to it
+    // The file of a database that is not open is locked, as when another tab writes to it
     var other = await lock('copy.db');
     message = await failure(sqlite('copy.db').db());
     var released = await other.release();
     var reopened = await sqlite('copy.db').db();
     await sqlite('products').table();
     res = await sqlite({ price: true }).get();
-    T.check('SQL-4: a database locked by another tab is an error, not an empty database in memory',
+    T.check('a database locked by another tab is an error, not an empty database in memory',
       other.state === 'locked' && /could not be opened in OPFS/.test(message), { lock: other.state, message: message });
-    T.check('SQL-4: when the lock is released, the same call opens it with its data',
+    T.check('when the lock is released, the same call opens it with its data',
       released === 'released' && reopened.opfs === true && res.get.price.result.length === 2, { released: released, reopened: reopened, rows: res });
     await sqlite('copy.db').close();
     await sqlite('shop.db').db();
@@ -214,7 +214,7 @@
     var res = await sqlite('shop.db').db();
     await sqlite('products').table();
     var rows = await sqlite({ '*': true }).get();
-    T.check('REP-3: after the page is loaded again, the data are still there',
+    T.check('after the page is loaded again, the data are still there',
       res.opfs === true && JSON.stringify(rows.get['*'].result.map(function (row) { return row.name + ' ' + row.price; })) === '["p1 10","p2 25"]', { db: res, rows: rows });
   }
 
@@ -231,7 +231,7 @@
     T.check('Control: the demo of ' + url + ' runs its ten requests without errors, under the policy of the page',
       win.crossOriginIsolated && results.length === 11 && results.every(function (result) { return result[0] === 'download' || !result[1]; }), results);
 
-    // T-SQL-5: a file that is not a database. The operations ran on the active one, and it was downloaded.
+    // A file that is not a database. The operations ran on the active one, and it was downloaded.
     var alerts = [], chosen = new win.DataTransfer(), input = frame.contentDocument.getElementById('test');
     results.length = 0;
     win.console.info = function () {};
@@ -241,7 +241,7 @@
     input.dispatchEvent(new win.Event('change'));
     for (i = 0; i < 400 && !alerts.length && !results.length; i++) { await T.wait(50); }
     await T.wait(200);
-    T.check('T-SQL-5: the demo of ' + url + ' stops when the chosen file is not a database, and says why',
+    T.check('the demo of ' + url + ' stops when the chosen file is not a database, and says why',
       alerts.length === 1 && /Invalid SQLite database/.test(alerts[0]) && !results.length, { alerts: alerts, results: results });
     frame.remove();
   }

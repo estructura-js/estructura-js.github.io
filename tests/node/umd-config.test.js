@@ -1,5 +1,5 @@
 'use strict';
-// Options of the instances that the extensions use (H-01.3). _e.instance(name) gives any script the instance of an
+// Options of the instances that the extensions use. _e.instance(name) gives any script the instance of an
 // extension, so its options could be changed by mistake: with args: 'spread', for example, the methods receive
 // other arguments and most extensions stop working without an error. Each extension sets again args, handlers and
 // collision when it loads (an instance created earlier is corrected), and its .config() ignores them afterwards with
@@ -54,7 +54,7 @@ function setup(name, before) {
   const dom = createDom();
   const sandbox = {
     console: { log() {}, info() {}, warn: (...args) => { warnings.push(args.join(' ')); }, error: (...args) => { errors.push(args.join(' ')); } },
-    XMLHttpRequest: FakeXHR, Worker: FakeWorker, URL, document: dom.document
+    XMLHttpRequest: FakeXHR, Worker: FakeWorker, URL, document: dom.document, clearTimeout
   };
   vm.createContext(sandbox);
   vm.runInContext(CORE_SOURCE, sandbox);
@@ -118,7 +118,7 @@ const WORKS = {
   }
 };
 
-test('H-01.3: .config() cannot change args, handlers or collision; the extension keeps working', async (t) => {
+test('.config() cannot change args, handlers or collision; the extension keeps working', async (t) => {
   for (const name of NAMES) {
     await t.test(name, async () => {
       const context = setup(name);
@@ -131,7 +131,7 @@ test('H-01.3: .config() cannot change args, handlers or collision; the extension
   }
 });
 
-test('H-01.3: an instance created earlier with other options is corrected when the extension loads', async (t) => {
+test('an instance created earlier with other options is corrected when the extension loads', async (t) => {
   for (const name of NAMES) {
     await t.test(name, async () => {
       const context = setup(name, (_e) => { _e.instance(instanceName(name), Object.assign({ errors: 'throw' }, OTHER)); });
@@ -145,7 +145,7 @@ test('H-01.3: an instance created earlier with other options is corrected when t
   }
 });
 
-test('H-01.3: HTTP keeps errors: "console", which Components relies on: an invalid call is reported, not thrown', () => {
+test('HTTP keeps errors: "console", which Components relies on: an invalid call is reported, not thrown', () => {
   const context = setup('http');
   context.api.config({ errors: 'throw' });
   assert.equal(context.api.config().errors, 'console');
@@ -177,7 +177,7 @@ test('Control: the other extensions still accept errors: "throw", and their meth
   assert.throws(() => context.api({ nodeType: 1, tagName: 'DIV' }).set(' ', 'x'), /resulting an empty string/);
 });
 
-test('Control: without arguments .config() returns a copy; other values are reported by the core as before', async (t) => {
+test('Control: without arguments .config() returns a copy; other values are reported by the core', async (t) => {
   for (const name of NAMES) {
     await t.test(name, () => {
       const context = setup(name);

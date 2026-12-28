@@ -65,7 +65,7 @@
   }
 
   try {
-    await block('X-CMP-1: a view rendered again', async function () {
+    await block('a view rendered again', async function () {
       var view = make('<main></main>');
       function render(html) {
         view.innerHTML = html;
@@ -80,7 +80,7 @@
         render(home);
         await waitFor(function () { return /v1home:(ready|failed)/.test(seen('v1home')); });
       });
-      T.check('X-CMP-1: rendered again while it was loading, with the same IDs', messages.length === 0 && status('v1panel') === 'ready' &&
+      T.check('rendered again while it was loading, with the same IDs', messages.length === 0 && status('v1panel') === 'ready' &&
         seen('v1') === 'v1home:loading v1menu:loading v1menu:ready v1panel:loading v1panel:ready v1home:ready', { states: states.slice(), messages: messages });
 
       // Another view, with the ID of one of the components of the previous one, which was ready
@@ -94,7 +94,7 @@
       var received = 0, bar = _components.get('v1bar');
       if (bar) { bar.on('ping', function () { received++; }); }
       _components.emit('v1bar', 'ping');
-      T.check('X-CMP-1: another view that uses one of its IDs, also as a dependency of the same step', messages.length === 0 && received === 1 && status('v1list') === 'ready' &&
+      T.check('another view that uses one of its IDs, also as a dependency of the same step', messages.length === 0 && received === 1 && status('v1list') === 'ready' &&
         states.indexOf('v1bar:ready') !== -1 && states.indexOf('v1bar:ready') < states.indexOf('v1list:ready') && bar.element === view.querySelector('nav'), { states: states.slice(), messages: messages, received: received });
 
       // Taken out and put back in the same task (moved, sorted), while another one starts
@@ -107,7 +107,7 @@
       T.check('Control: one that is moved in the same task keeps its instance', _components.get('v1moved') === inst && inst.status() === 'ready', status('v1moved'));
     });
 
-    await block('X-CMP-2: the browser cancels the requests', async function () {
+    await block('the browser cancels the requests', async function () {
       var failed = [], again, messages = await captured(async function () {
         var inst = _components(make('<div data-e-component="slow300cancel" data-e-component-order="js">before</div>')).ref();
         inst.on('error', function (err) { failed.push(err.message); });
@@ -118,12 +118,12 @@
         again = _components(make('<div data-e-component="slow300cancel" data-e-component-id="cancel_again" data-e-component-order="js"></div>')).ref();
         await waitFor(function () { return again.status() === 'ready'; });
       });
-      T.check('X-CMP-2: a request that the browser cancels is a load that fails: its error, its fallback, and it can be tried again',
+      T.check('a request that the browser cancels is a load that fails: its error, its fallback, and it can be tried again',
         /The browser canceled the request of \/c\/slow300cancel\/\.js/.test(failed.join()) && status('slow300cancel') === 'failed' && ran('fbk2') === 1 && again.status() === 'ready' && ran('slow300cancel') === 1,
         { failed: failed, messages: messages, again: again && again.status() });
     });
 
-    await block('X-CMP-4: children that the page changes while the previous step loads', async function () {
+    await block('children that the page changes while the previous step loads', async function () {
       var el = make('<div data-e-components="v4" data-e-components-order="slow200v4a, v4news, throws, v4last"><i data-e-component="slow200v4a"></i>' +
         '<div data-e-component="v4news">old</div><div data-e-component="throws" data-e-component-id="v4gone" data-e-component-required="true"></div><i data-e-component="v4last"></i></div>');
       var old = el.querySelector('[data-e-component=v4news]');
@@ -133,12 +133,12 @@
         el.removeChild(el.querySelector('[data-e-component=throws]'));
         await waitFor(function () { return /v4:(ready|failed)/.test(seen('v4:')); });
       });
-      T.check('X-CMP-4: one that is rendered again is loaded in its new element', el.querySelector('[data-e-component=v4news]').innerHTML === '<b>v4news</b>' && old.innerHTML === 'old' && ran('v4news') === 1, el.innerHTML);
-      T.check('X-CMP-4: one that is removed is not loaded, and its coordinator goes on', /v4:ready/.test(seen('v4:')) && status('v4gone') === 'none' && status('v4last') === 'ready' &&
+      T.check('one that is rendered again is loaded in its new element', el.querySelector('[data-e-component=v4news]').innerHTML === '<b>v4news</b>' && old.innerHTML === 'old' && ran('v4news') === 1, el.innerHTML);
+      T.check('one that is removed is not loaded, and its coordinator goes on', /v4:ready/.test(seen('v4:')) && status('v4gone') === 'none' && status('v4last') === 'ready' &&
         messages.length === 1 && /"throws" is in the order of the coordinator "v4", but none/.test(messages[0]), { states: seen('v4'), messages: messages });
     });
 
-    await block('X-CMP-5: trying again', async function () {
+    await block('trying again', async function () {
       var el = make('<div data-e-component="once_a" data-e-component-order="js"></div>'), attempts = 0, last;
       function attempt() {
         attempts++;
@@ -149,7 +149,7 @@
         attempt();
         await waitFor(function () { return last.status() === 'ready'; });
       });
-      T.check('X-CMP-5: from the "error" listener, it makes a new request', attempts === 2 && ran('once_a') === 1 && requests('/c/once_a/.js') === 2, { attempts: attempts, requests: requests('/c/once_a/.js') });
+      T.check('from the "error" listener, it makes a new request', attempts === 2 && ran('once_a') === 1 && requests('/c/once_a/.js') === 2, { attempts: attempts, requests: requests('/c/once_a/.js') });
 
       var dash = make('<div data-e-components="v5" data-e-components-order="v5ok, once_b, v5last"><i data-e-component="v5ok" data-e-component-order="js"></i>' +
         '<i data-e-component="once_b" data-e-component-id="v5kpis" data-e-component-order="js" data-e-component-required="true"></i><i data-e-component="v5last" data-e-component-required="v5kpis"></i></div>');
@@ -163,18 +163,18 @@
         _components(dash);
         await waitFor(function () { return /v5:(ready|failed)/.test(seen('v5:')); });
       });
-      T.check('X-CMP-5: a coordinator started again keeps its ID, and tries the children that failed, with theirs', messages.length === 0 && seen('v5') === 'v5:loading v5kpis:loading v5kpis:ready v5last:loading v5last:ready v5:ready' && ran('once_b') === 1, { states: states.slice(), messages: messages });
+      T.check('a coordinator started again keeps its ID, and tries the children that failed, with theirs', messages.length === 0 && seen('v5') === 'v5:loading v5kpis:loading v5kpis:ready v5last:loading v5last:ready v5:ready' && ran('once_b') === 1, { states: states.slice(), messages: messages });
       T.check('Control: the ones that were ready are kept', _components.get('v5ok') === first && first.status() === 'ready' && ran('v5ok') === 1, ran('v5ok'));
     });
 
-    await block('X-CMP-6: the address of a file', async function () {
+    await block('the address of a file', async function () {
       var styles = document.head.querySelectorAll('style').length;
       for (var src of ['/c/v6same/', location.origin + '/c/v6same/', '../c/v6same/', '/c/x/../v6same']) {
         _components(make('<div data-e-component="v6same" data-e-component-src="' + src + '" data-e-component-id="v6_' + requested.length + '"></div>'));
         await waitFor(function () { return stage.lastElementChild.innerHTML === '<b>v6same</b>'; });
       }
       await T.wait(50);
-      T.check('X-CMP-6: the same file written in several ways is applied once', ran('v6same') === 1 && document.head.querySelectorAll('style').length === styles + 1 && requested.filter(function (url) { return /v6same.*\.js$/.test(url); }).length === 1,
+      T.check('the same file written in several ways is applied once', ran('v6same') === 1 && document.head.querySelectorAll('style').length === styles + 1 && requested.filter(function (url) { return /v6same.*\.js$/.test(url); }).length === 1,
         requested.filter(function (url) { return /v6same/.test(url); }));
 
       // The same relative address in two pages: "/c/PGk-SGk8L2k-/.html" and "/h/c/PGk-SGk8L2k-/.html" (see run.js)
@@ -187,10 +187,10 @@
         contents.push(el.innerHTML);
       }
       history.pushState(null, '', address);
-      T.check('X-CMP-6: the same relative address in another page is another file', contents.join() === '<b>PGk-SGk8L2k-</b>,<i>Hi</i>', contents);
+      T.check('the same relative address in another page is another file', contents.join() === '<b>PGk-SGk8L2k-</b>,<i>Hi</i>', contents);
     });
 
-    await block('X-CMP-7: what has already happened when something starts', async function () {
+    await block('what has already happened when something starts', async function () {
       var splash = make('<div data-e-component="v7splash"></div>');
       _components(splash);
       await waitFor(function () { return status('v7splash') === 'ready'; });
@@ -199,7 +199,7 @@
         splash.parentNode.removeChild(splash);
         await waitFor(function () { return /v7shop:(ready|failed)/.test(seen('v7shop')); });
       });
-      T.check('X-CMP-7: a fallback starts although a dependency, which was ready, has left the page', status('v7shop') === 'ready' && ran('v7lite') === 1, seen('v7'));
+      T.check('a fallback starts although a dependency, which was ready, has left the page', status('v7shop') === 'ready' && ran('v7lite') === 1, seen('v7'));
 
       // The JS of the component starts, with scan(), the coordinator that its own coordinator starts next
       window.__scan = function () { _components.scan(document.querySelector('[data-e-component=scans]')); };
@@ -208,11 +208,11 @@
         _components(make('<div data-e-components="v7app" data-e-components-order="scans, v7end"><div data-e-component="scans" data-e-component-src="/h/scans/' + html + '/"></div><i data-e-component="v7end"></i></div>'));
         await waitFor(function () { return /v7app:(ready|failed)/.test(seen('v7app')); });
       });
-      T.check('X-CMP-7: a nested coordinator that the JS of its component has started is waited for, not started again', messages.length === 0 &&
+      T.check('a nested coordinator that the JS of its component has started is waited for, not started again', messages.length === 0 &&
         states.filter(function (entry) { return /^(v7inner|v7app|v7end)/.test(entry); }).join(' ') === 'v7app:loading v7inner:loading v7inner:ready v7end:loading v7end:ready v7app:ready', { states: seen('v7'), messages: messages });
     });
 
-    await block('X-CMP-8: coordinators inside others', async function () {
+    await block('coordinators inside others', async function () {
       function levels(id, depth, named) {
         var html = '';
         for (var level = depth; level > 0; level--) {
@@ -235,8 +235,8 @@
         await waitFor(function () { return ['v8a', 'v8b', 'v8c', 'v8d', 'v8e'].every(function (id) { return ready(id, 4) === '1111'; }) && /v8app:ready/.test(seen('v8app')); });
       });
       ['v8a', 'v8b', 'v8c', 'v8d', 'v8e'].forEach(function (id) { results[id] = ready(id, 4); });
-      T.check('X-CMP-8: each one starts the ones that it has, at any depth, with or without a name', messages.length === 0 && Object.keys(results).every(function (id) { return results[id] === '1111'; }), { results: results, messages: messages });
-      T.check('X-CMP-8: the coordinator above waits for all of them', states.indexOf('v8e4:ready') !== -1 && states.indexOf('v8e4:ready') < states.indexOf('v8last:loading'), seen('v8'));
+      T.check('each one starts the ones that it has, at any depth, with or without a name', messages.length === 0 && Object.keys(results).every(function (id) { return results[id] === '1111'; }), { results: results, messages: messages });
+      T.check('the coordinator above waits for all of them', states.indexOf('v8e4:ready') !== -1 && states.indexOf('v8e4:ready') < states.indexOf('v8last:loading'), seen('v8'));
 
       // A failure at the last level is also of the ones above that wait for it
       var broken = btoa('<div data-e-components="v8x" data-e-components-order=""><div data-e-components="v8y" data-e-components-order=""><div data-e-components="v8z" data-e-components-order="throws"><i data-e-component="throws" data-e-component-id="v8bad" data-e-component-required="true"></i></div></div></div>').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
@@ -244,7 +244,7 @@
         _components(make('<div data-e-components="v8fails" data-e-components-order="v8shell2, v8never"><div data-e-component="v8shell2" data-e-component-src="/h/v8shell2/' + broken + '/"></div><i data-e-component="v8never"></i></div>'));
         await waitFor(function () { return /v8fails:(ready|failed)/.test(seen('v8fails')); });
       });
-      T.check('X-CMP-8: and a failure in the last one reaches it', /v8fails:failed/.test(seen('v8fails')) && status('v8never') === 'none', seen('v8'));
+      T.check('and a failure in the last one reaches it', /v8fails:failed/.test(seen('v8fails')) && status('v8never') === 'none', seen('v8'));
 
       // A coordinator without a name inside another one that has finished: nobody starts it
       var holder = make('<section>' + levels('v8g', 2, false) + '</section>');
@@ -257,7 +257,7 @@
       T.check('Control: scan() says that it has not started one that is added to one without a name that has finished', messages.length === 1 && /nothing was started/.test(messages[0]), messages);
     });
 
-    await block('X-CMP-9: the order of the events', async function () {
+    await block('the order of the events', async function () {
       var received = [], base = _components(make('<div data-e-component="slow100v9" data-e-component-id="v9base"></div>')).ref();
       ['early', 'late'].forEach(function (name) { base.on(name, function (data) { received.push(data); }); });
       _components(make('<div data-e-component="v9user" data-e-component-required="v9base" data-e-component-order="js"></div>'));
@@ -275,10 +275,10 @@
       for (var i = 1; i <= 50; i++) { _components.emit('v9base', 'early', i); }
       await waitFor(function () { return received.length >= 51; });
       _components.emit('v9base', 'late', 'after');
-      T.check('X-CMP-9: what is sent when it becomes ready goes after what was waiting, also with a full queue', received.length === 52 && received.slice(0, 3).join() === '1,2,3' && received.slice(-2).join() === 'when ready,after', received.slice(-4));
+      T.check('what is sent when it becomes ready goes after what was waiting, also with a full queue', received.length === 52 && received.slice(0, 3).join() === '1,2,3' && received.slice(-2).join() === 'when ready,after', received.slice(-4));
     });
 
-    await block('X-CMP-10: the limit of the cache', async function () {
+    await block('the limit of the cache', async function () {
       var i, total = 130;
       function load(n) { return _components(make('<div data-e-component="v10_' + n + '" data-e-component-id="v10_' + n + '_' + requested.length + '" data-e-component-order="html"></div>')).ref(); }
       var loads = [];
@@ -287,10 +287,10 @@
       load('more');
       await captured(function () { load(20); load(total - 1); });
       await T.wait(100);
-      T.check('X-CMP-10: after many loads at the same time, only the last 100 files are kept', requests('/c/v10_20/.html') === 2 && requests('/c/v10_' + (total - 1) + '/.html') === 1, [requests('/c/v10_20/.html'), requests('/c/v10_' + (total - 1) + '/.html')]);
+      T.check('after many loads at the same time, only the last 100 files are kept', requests('/c/v10_20/.html') === 2 && requests('/c/v10_' + (total - 1) + '/.html') === 1, [requests('/c/v10_20/.html'), requests('/c/v10_' + (total - 1) + '/.html')]);
     });
 
-    await block('X-CMP-12: an element that is not in the page', async function () {
+    await block('an element that is not in the page', async function () {
       var el = document.createElement('div'), inst, messages;
       messages = await captured(async function () {
         inst = _components(el, { component: 'v12a' }).ref();
@@ -304,10 +304,10 @@
         make('<p></p>');
         await T.wait(20);
       });
-      T.check('X-CMP-12: if the page changes before, the console says why its instance is destroyed', status('slow200v12b') === 'none' && messages.length === 1 && /"slow200v12b" was destroyed because its element is not in the page/.test(messages[0]), messages);
+      T.check('if the page changes before, the console says why its instance is destroyed', status('slow200v12b') === 'none' && messages.length === 1 && /"slow200v12b" was destroyed because its element is not in the page/.test(messages[0]), messages);
     });
 
-    await block('X-CMP-13: the "origin" option of a coordinator', async function () {
+    await block('the "origin" option of a coordinator', async function () {
       _components({ origin: '/none/' });
       try {
         await captured(async function () {
@@ -317,16 +317,16 @@
         });
       }
       finally { _components({ origin: '/c/' }); }
-      T.check('X-CMP-13: its children inherit it, like the attribute', status('v13kid') === 'ready' && status('v13own') === 'ready' && status('inner_dualv13') === 'ready', [status('v13kid'), status('v13own'), status('inner_dualv13')]);
+      T.check('its children inherit it, like the attribute', status('v13kid') === 'ready' && status('v13own') === 'ready' && status('inner_dualv13') === 'ready', [status('v13kid'), status('v13own'), status('inner_dualv13')]);
     });
 
-    await block('X-CMP-14: JS that throws an object that is not an Error', async function () {
+    await block('JS that throws an object that is not an Error', async function () {
       var received;
       await captured(async function () {
         _components(make('<div data-e-component="throwsObject" data-e-component-id="v14" data-e-component-order="js"></div>')).ref().on('error', function (err) { received = err; });
         await waitFor(function () { return received; });
       });
-      T.check('X-CMP-14: "error" receives an Error, with the object in "cause"', received instanceof Error && received.name === 'v14' && received.cause && received.cause.code === 42, String(received));
+      T.check('"error" receives an Error, with the object in "cause"', received instanceof Error && received.name === 'v14' && received.cause && received.cause.code === 42, String(received));
     });
 
     // The part of the address of a component of run.js that gives it this HTML
@@ -334,7 +334,7 @@
       return btoa(html).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
     }
 
-    await block('X-CMP-15: elements that leave the page and are in it again when the task ends', async function () {
+    await block('elements that leave the page and are in it again when the task ends', async function () {
       function row(text) {
         var el = document.createElement('li');
         el.setAttribute('data-e-component', 'v15row');
@@ -360,7 +360,7 @@
         inst.on('ping', function () { received.push(inst.element.textContent); });
         _components.emit(inst.id, 'ping');
       });
-      T.check('X-CMP-15: a list that is sorted while a row is added keeps the instances of the others, and their IDs', rows.map(function (inst) { return inst.id; }).join() === 'v15row,v15row_1,v15row_2' && received.join() === 'b,c,a' &&
+      T.check('a list that is sorted while a row is added keeps the instances of the others, and their IDs', rows.map(function (inst) { return inst.id; }).join() === 'v15row,v15row_1,v15row_2' && received.join() === 'b,c,a' &&
         messages.length === 1 && /Duplicate ID detected for "v15row"\. Automatically registered as "v15row_2"/.test(messages[0]), { ids: rows.map(function (inst) { return inst.id; }), received: received, messages: messages });
 
       // The same with two that are loading, their events and one that waits for the first of them
@@ -378,7 +378,7 @@
         [one, two].forEach(function (inst, i) { inst.on('hello', function (text) { data.push(i + text); }); });
         await waitFor(function () { return one.status() === 'ready' && two.status() === 'ready' && status('v15waits') === 'ready'; });
       });
-      T.check('X-CMP-15: also when they are loading, with the events sent to each one', _components.get('slow200v15') === one && _components.get('slow200v15_1') === two && two.id === 'slow200v15_1' && status('v15waits') === 'ready' &&
+      T.check('also when they are loading, with the events sent to each one', _components.get('slow200v15') === one && _components.get('slow200v15_1') === two && two.id === 'slow200v15_1' && status('v15waits') === 'ready' &&
         data.sort().join() === '0first,1second' && messages.length === 1, { ids: [one.id, two.id], data: data, messages: messages });
 
       // A widget that goes from one view to the next one
@@ -394,10 +394,10 @@
         view.appendChild(next);
         await waitFor(function () { var menu = _components.get('v15menu'); return menu && menu.element === next.querySelector('nav') && menu.status() === 'ready'; });
       });
-      T.check('X-CMP-15: one that goes to the next view, which has the IDs of the previous one', _components.get('v15player') === player && player.status() === 'ready' && _components.get('v15menu').element === next.querySelector('nav') && messages.length === 0, messages);
+      T.check('one that goes to the next view, which has the IDs of the previous one', _components.get('v15player') === player && player.status() === 'ready' && _components.get('v15menu').element === next.querySelector('nav') && messages.length === 0, messages);
     });
 
-    await block('X-CMP-16: children that the page changes before their step, and that another one of it requires', async function () {
+    await block('children that the page changes before their step, and that another one of it requires', async function () {
       var results = {}, changes = {
         removed: function (base) { base.parentNode.removeChild(base); },
         renamed: function (base) {
@@ -419,11 +419,11 @@
           }
         }
       });
-      T.check('X-CMP-16: with one that is removed, or has another ID, the one that requires it fails instead of waiting forever', results.removed === 'none,failed,failed none,failed,failed ' && results.renamed === 'none,failed,failed none,failed,failed ', results);
-      T.check('X-CMP-16: one that has been moved to another place of the page is loaded there', results.moved === 'ready,ready,ready ready,ready,ready ', results);
+      T.check('with one that is removed, or has another ID, the one that requires it fails instead of waiting forever', results.removed === 'none,failed,failed none,failed,failed ' && results.renamed === 'none,failed,failed none,failed,failed ', results);
+      T.check('one that has been moved to another place of the page is loaded there', results.moved === 'ready,ready,ready ready,ready,ready ', results);
     });
 
-    await block('X-CMP-17: a coordinator started again, with others inside it', async function () {
+    await block('a coordinator started again, with others inside it', async function () {
       function shell(name, html) { return '<div data-e-component="' + name + '" data-e-component-src="/h/' + name + '/' + encoded(html) + '/"></div>'; }
       // Starts it, waits for its failure and starts it again: the states of the second time
       async function twice(el, id) {
@@ -440,11 +440,11 @@
       }
       var result = await twice(make('<div data-e-components="v17a" data-e-components-order="v17shell, once_c">' + shell('v17shell', '<div data-e-components="v17menu" data-e-components-order="v17item"><i data-e-component="v17item"></i></div>') +
         '<i data-e-component="once_c" data-e-component-id="v17report" data-e-component-order="js" data-e-component-required="v17menu"></i></div>'), 'v17a');
-      T.check('X-CMP-17: the ones that were ready are kept, with their IDs', result === 'v17a:loading v17report:loading v17report:ready v17a:ready' && status('v17menu') === 'coordinator' && status('v17item') === 'ready', result);
+      T.check('the ones that were ready are kept, with their IDs', result === 'v17a:loading v17report:loading v17report:ready v17a:ready' && status('v17menu') === 'coordinator' && status('v17item') === 'ready', result);
 
       result = await twice(make('<div data-e-components="v17b" data-e-components-order="v17deep">' + shell('v17deep', '<div data-e-components="v17main" data-e-components-order="v17list"><i data-e-component="v17list"></i><div data-e-components="v17side" data-e-components-order="once_d">' +
         '<i data-e-component="once_d" data-e-component-id="v17news" data-e-component-order="js" data-e-component-required="true"></i></div></div>') + '</div>'), 'v17b');
-      T.check('X-CMP-17: the one that failed is tried again, at any depth', result === 'v17b:loading v17side:loading v17news:loading v17news:ready v17side:ready v17b:ready', result);
+      T.check('the one that failed is tried again, at any depth', result === 'v17b:loading v17side:loading v17news:loading v17news:ready v17side:ready v17b:ready', result);
 
       // Its first child had been renamed, because another coordinator has one with the same ID
       var other = make('<div data-e-components="v17c" data-e-components-order="v17chart"><i data-e-component="v17chart"></i></div>'), el = make('<div data-e-components="v17d" data-e-components-order="v17chart, once_e"><i data-e-component="v17chart"></i><i data-e-component="once_e" data-e-component-id="v17data" data-e-component-order="js" data-e-component-required="true"></i></div>');
@@ -452,17 +452,17 @@
       await waitFor(function () { return status('v17chart') === 'ready'; });
       result = await twice(el, 'v17d');
       var chart = _components.get('v17chart_1');
-      T.check('X-CMP-17: a child that had been renamed is kept', result === 'v17d:loading v17data:loading v17data:ready v17d:ready' && !!chart && chart.element === el.firstChild && ran('v17chart') === 1, result);
+      T.check('a child that had been renamed is kept', result === 'v17d:loading v17data:loading v17data:ready v17d:ready' && !!chart && chart.element === el.firstChild && ran('v17chart') === 1, result);
       stage.removeChild(other);
       await waitFor(function () { return status('v17c') === 'none'; });
       var messages = await captured(function () { _components(el); });
-      T.check('X-CMP-17: and it has its ID when it is free', _components.get('v17chart') === chart && chart.id === 'v17chart' && status('v17chart_1') === 'none' && chart.status() === 'ready' && messages.length === 0, { id: chart && chart.id, messages: messages });
+      T.check('and it has its ID when it is free', _components.get('v17chart') === chart && chart.id === 'v17chart' && status('v17chart_1') === 'none' && chart.status() === 'ready' && messages.length === 0, { id: chart && chart.id, messages: messages });
 
       messages = await captured(function () { _components(el.firstChild); });
-      T.check('X-CMP-17: an element that is initialized again keeps its ID', messages.length === 0 && _components.get('v17chart') !== chart && _components.get('v17chart').element === el.firstChild, messages);
+      T.check('an element that is initialized again keeps its ID', messages.length === 0 && _components.get('v17chart') !== chart && _components.get('v17chart').element === el.firstChild, messages);
     });
 
-    await block('X-CMP-18: views that are started before they are added', async function () {
+    await block('views that are started before they are added', async function () {
       var view = make('<main></main>'), html = '<div data-e-components="v18" data-e-components-order="v18menu, v18panel"><i data-e-component="v18menu"></i><i data-e-component="v18panel" data-e-component-required="v18menu"></i></div>';
       var messages = await captured(async function () {
         for (var i = 0; i < 2; i++) {
@@ -474,7 +474,7 @@
         }
         await waitFor(function () { return /v18:(ready|failed)/.test(seen('v18:')); });
       });
-      T.check('X-CMP-18: rendered twice in the same task, with the same IDs', messages.length === 0 && seen('v18:') === 'v18:loading v18:loading v18:ready' && status('v18panel') === 'ready', { states: seen('v18'), messages: messages });
+      T.check('rendered twice in the same task, with the same IDs', messages.length === 0 && seen('v18:') === 'v18:loading v18:loading v18:ready' && status('v18panel') === 'ready', { states: seen('v18'), messages: messages });
 
       // A component changes the view when it is ready: what is inside it had not started
       view.innerHTML = '<div data-e-components="v18start" data-e-components-order="v18frame"><div data-e-component="v18frame" data-e-component-src="/h/v18frame/' + encoded('<div data-e-components="v18nested" data-e-components-order="v18inner"><i data-e-component="v18inner"></i></div>') + '/"></div></div>';
@@ -486,7 +486,7 @@
         });
         await waitFor(function () { return status('v18next') === 'ready' && status('v18nested') === 'none'; });
       });
-      T.check('X-CMP-18: a component that changes the view when it is ready leaves no warnings', status('v18next') === 'ready' && status('v18frame') === 'none' && status('v18nested') === 'none' && messages.length === 0, messages);
+      T.check('a component that changes the view when it is ready leaves no warnings', status('v18next') === 'ready' && status('v18frame') === 'none' && status('v18nested') === 'none' && messages.length === 0, messages);
     });
 
     // Starts the coordinators of "next" before it takes the place of what there is in "view"
@@ -496,7 +496,7 @@
       view.appendChild(next);
     }
 
-    await block('X-CMP-19: a widget that goes to the next view, and that is in its order', async function () {
+    await block('a widget that goes to the next view, and that is in its order', async function () {
       function render(order, children) {
         var next = document.createElement('section');
         next.innerHTML = '<div data-e-components="v19' + order.length + '" data-e-components-order="' + order + '">' + children + '</div>';
@@ -516,17 +516,17 @@
         same = same && received.length === 1;
         await waitFor(function () { return status('slow100v19') === 'ready'; });
       });
-      T.check('X-CMP-19: it keeps its ID, and it receives the events, before its step starts', same && _components.get('v19player') === player && messages.length === 0, { received: received, messages: messages });
+      T.check('it keeps its ID, and it receives the events, before its step starts', same && _components.get('v19player') === player && messages.length === 0, { received: received, messages: messages });
 
       states.length = 0;
       messages = await captured(async function () {
         render('v19controls+v19player, v19end', '<i data-e-component="v19controls" data-e-component-required="v19player"></i><i data-e-component="v19end"></i>');
         await waitFor(function () { return status('v19end') === 'ready'; });
       });
-      T.check('X-CMP-19: another one of its step that requires it finds it ready', status('v19controls') === 'ready' && status('v19end') === 'ready' && _components.get('v19player') === player && messages.length === 0, { states: states.join(' '), messages: messages });
+      T.check('another one of its step that requires it finds it ready', status('v19controls') === 'ready' && status('v19end') === 'ready' && _components.get('v19player') === player && messages.length === 0, { states: states.join(' '), messages: messages });
     });
 
-    await block('X-CMP-20: a view that is back before the task ends', async function () {
+    await block('a view that is back before the task ends', async function () {
       function section(id, order) {
         var el = document.createElement('section');
         el.innerHTML = '<div data-e-components="' + id + '" data-e-components-order="' + order.join(', ') + '">' + order.map(function (name) {
@@ -559,7 +559,7 @@
         _components(make('<p data-e-component="v20footer" data-e-component-required="v20foot"></p>'));
         await waitFor(function () { return status('v20header') === 'ready' && status('v20footer') === 'ready'; });
       });
-      T.check('X-CMP-20: its components have their IDs at once: get(), emit() and "required"', now === 'true,true,v20foot,v20menu,loading' && received.join() === 'v20foot2,v20menu1,v20menu3' && status('v20header') === 'ready' && status('v20footer') === 'ready' &&
+      T.check('its components have their IDs at once: get(), emit() and "required"', now === 'true,true,v20foot,v20menu,loading' && received.join() === 'v20foot2,v20menu1,v20menu3' && status('v20header') === 'ready' && status('v20footer') === 'ready' &&
         _components.get('v20menu') === menu && status('v20b') === 'none' && messages.length === 0, { now: now, received: received, states: seen('v20'), messages: messages });
 
       // The one of the other view stays: it is the duplicate, and whoever waits for the ID waits for the first one
@@ -572,11 +572,11 @@
         now = [_components.get('v20foot') === foot, foot.id, status('v20foot_1') !== 'none'].join();
         await waitFor(function () { return /v20b_?1?:ready/.test(seen('v20b')); });
       });
-      T.check('X-CMP-20: if both of them stay, the first one has the ID', now === 'true,v20foot,true' && _components.get('v20foot_1').element === b.querySelector('i') && _components.get('v20menu') === menu &&
+      T.check('if both of them stay, the first one has the ID', now === 'true,v20foot,true' && _components.get('v20foot_1').element === b.querySelector('i') && _components.get('v20menu') === menu &&
         messages.length === 2 && messages.every(function (text) { return /Duplicate ID detected/.test(text); }), { now: now, states: states.join(' '), messages: messages });
     });
 
-    await block('X-CMP-21: a container that is filled out of the page', async function () {
+    await block('a container that is filled out of the page', async function () {
       var list = make('<ul></ul>'), rows, ids, after;
       _components(make('<p data-e-component="v21other"></p>'));
       await waitFor(function () { return status('v21other') === 'ready'; });
@@ -589,10 +589,10 @@
         await waitFor(function () { return rows.every(function (inst) { return inst.status() === 'ready'; }); });
         after = rows.map(function (inst) { return inst.id; }).join();
       });
-      T.check('X-CMP-21: each row keeps the ID that it had when it was started', ids === 'v21,v21_1,v21_2' && after === ids && _components.get('v21') === rows[0], [ids, after]);
+      T.check('each row keeps the ID that it had when it was started', ids === 'v21,v21_1,v21_2' && after === ids && _components.get('v21') === rows[0], [ids, after]);
     });
 
-    await block('X-CMP-22: what the page sees of a component that leaves it while another one has its ID', async function () {
+    await block('what the page sees of a component that leaves it while another one has its ID', async function () {
       var view = make('<main></main>'), html = '<div data-e-components="v22" data-e-components-order="v22menu"><i data-e-component="v22menu" data-e-component-required="slow100v22"></i></div>', old, ids = [], failures = [], first = true, messages;
       function rerender(id, state) {
         if (id !== 'slow100v22' || state !== 'ready' || !first) { return; }
@@ -614,11 +614,11 @@
         await T.wait(20);
       });
       _components._unregisterStateObserver(rerender);
-      T.check('X-CMP-22: its ID, and not the one that the registry gives it for a moment', ids.join() === 'v22menu' && states.concat(messages, failures).every(function (text) { return text.indexOf('removed') === -1; }) && _components.get('v22menu').element === view.querySelector('i'),
+      T.check('its ID, and not the one that the registry gives it for a moment', ids.join() === 'v22menu' && states.concat(messages, failures).every(function (text) { return text.indexOf('removed') === -1; }) && _components.get('v22menu').element === view.querySelector('i'),
         { ids: ids, states: states.join(' '), messages: messages, failures: failures });
     });
 
-    await block('X-CMP-23: a step whose components are tried again', async function () {
+    await block('a step whose components are tried again', async function () {
       var el = make('<div data-e-components="v23" data-e-components-order="v23user+once_f"><i data-e-component="v23user" data-e-component-required="v23base"></i><i data-e-component="once_f" data-e-component-id="v23base" data-e-component-order="js"></i></div>');
       await captured(async function () {
         _components(el);
@@ -630,10 +630,10 @@
         _components(el);
         await waitFor(function () { return /v23:(ready|failed)/.test(seen('v23:')); });
       });
-      T.check('X-CMP-23: the one that requires another one of them waits for its new instance', before === 'failed,failed' && status('v23base') === 'ready' && status('v23user') === 'ready' && /v23:ready/.test(seen('v23:')) && messages.length === 0, { before: before, states: states.join(' '), messages: messages });
+      T.check('the one that requires another one of them waits for its new instance', before === 'failed,failed' && status('v23base') === 'ready' && status('v23user') === 'ready' && /v23:ready/.test(seen('v23:')) && messages.length === 0, { before: before, states: states.join(' '), messages: messages });
     });
 
-    await block('X-CMP-24: a component in a shadow tree', async function () {
+    await block('a component in a shadow tree', async function () {
       var host = make('<div></div>'), root = host.attachShadow({ mode: 'open' }), el = document.createElement('div'), inst;
       await T.wait(20);
       var messages = await captured(async function () {
@@ -644,10 +644,10 @@
         make('<p></p>');
         await waitFor(function () { return status('v24') === 'none'; }, 500);
       });
-      T.check('X-CMP-24: started before it is added, it is destroyed without warnings when it leaves', status('v24') === 'none' && messages.length === 0, { status: status('v24'), messages: messages });
+      T.check('started before it is added, it is destroyed without warnings when it leaves', status('v24') === 'none' && messages.length === 0, { status: status('v24'), messages: messages });
     });
 
-    await block('X-CMP-25: state observers that start an element again', async function () {
+    await block('state observers that start an element again', async function () {
       var el = make('<div data-e-component="throws" data-e-component-id="v25"><b>Original</b></div>'), contents = [], times = 0, errors = 0;
       function again(id, state) {
         if (id !== 'v25' || state !== 'failed' || times++) { return; }
@@ -661,7 +661,7 @@
         await waitFor(function () { return status('v25') === 'ready'; });
       });
       _components._unregisterStateObserver(again);
-      T.check('X-CMP-25: when it fails, the element is as it was, and nothing touches the new instance', contents.join() === '<b>Original</b>' && errors === 1 && status('v25') === 'ready' && el.innerHTML === '<b>v25good</b>', { contents: contents, errors: errors, now: el.innerHTML });
+      T.check('when it fails, the element is as it was, and nothing touches the new instance', contents.join() === '<b>Original</b>' && errors === 1 && status('v25') === 'ready' && el.innerHTML === '<b>v25good</b>', { contents: contents, errors: errors, now: el.innerHTML });
 
       // Its fallback is not loaded if another instance has taken its place
       el = make('<div data-e-component="throws" data-e-component-id="v25b" data-e-component-fallback="v25never"></div>');
@@ -676,10 +676,10 @@
         await waitFor(function () { return status('v25b') === 'ready'; });
         await T.wait(50);
       });
-      T.check('X-CMP-25: also when its fallback was going to be loaded', status('v25b') === 'ready' && ran('v25other') === 1 && ran('v25never') === 0, [status('v25b'), ran('v25other'), ran('v25never')]);
+      T.check('also when its fallback was going to be loaded', status('v25b') === 'ready' && ran('v25other') === 1 && ran('v25never') === 0, [status('v25b'), ran('v25other'), ran('v25never')]);
     });
 
-    await block('X-CMP-26: a browser without MutationObserver', async function () {
+    await block('a browser without MutationObserver', async function () {
       var frame = document.body.appendChild(document.createElement('iframe')), win = frame.contentWindow, doc = win.document, seen_inside = [];
       win.MutationObserver = undefined;
       for (var src of ['/estructura.umd.js', '/extensions/http/estructura.http.js', '/extensions/components/estructura.components.js']) {
@@ -703,18 +703,18 @@
       await scan();
       win._components.resetCache();
       await scan();
-      T.check('X-CMP-26: after resetCache(), the coordinators without a name are started again too', seen_inside.join() === 'ready ready,ready ready', seen_inside);
+      T.check('after resetCache(), the coordinators without a name are started again too', seen_inside.join() === 'ready ready,ready ready', seen_inside);
       document.body.removeChild(frame);
     });
 
-    await block('X-CMP-27: a component that leaves the page in its own "ready", and that the following ones require', async function () {
+    await block('a component that leaves the page in its own "ready", and that the following ones require', async function () {
       var el = make('<div data-e-components="v27" data-e-components-order="v27splash, v27shop, v27foot"><i data-e-component="v27splash"></i><i data-e-component="v27shop" data-e-component-required="v27splash"></i><i data-e-component="v27foot"></i></div>');
       var messages = await captured(async function () {
         _components(el);
         _components.get('v27splash').on('ready', function () { el.removeChild(el.firstChild); });
         await waitFor(function () { return /:(ready|failed)/.test(seen('v27:')); });
       });
-      T.check('X-CMP-27: the next step finds it ready', [status('v27shop'), status('v27foot'), seen('v27:')].join() === 'ready,ready,v27:loading v27:ready' && messages.length === 0, { states: states.slice(), messages: messages });
+      T.check('the next step finds it ready', [status('v27shop'), status('v27foot'), seen('v27:')].join() === 'ready,ready,v27:loading v27:ready' && messages.length === 0, { states: states.slice(), messages: messages });
 
       // In the same step, with the files of the first one in the cache
       function leaves(id, state) {
@@ -727,10 +727,10 @@
         await waitFor(function () { return /:(ready|failed)/.test(seen('v27b:')); });
       });
       _components._unregisterStateObserver(leaves);
-      T.check('X-CMP-27: and also the ones of its step', [status('v27main'), seen('v27b:')].join() === 'ready,v27b:loading v27b:ready' && el.children.length === 1 && messages.length === 0, { states: states.slice(), messages: messages });
+      T.check('and also the ones of its step', [status('v27main'), seen('v27b:')].join() === 'ready,v27b:loading v27b:ready' && el.children.length === 1 && messages.length === 0, { states: states.slice(), messages: messages });
     });
 
-    await block('X-CMP-28: the coordinator of an element that is a component too', async function () {
+    await block('the coordinator of an element that is a component too', async function () {
       // A component whose HTML has another one, which is in the order of the coordinator of its element
       function both(name, id, attributes) {
         return '<div data-e-component="' + name + '" data-e-component-id="' + id + '" data-e-component-src="/h/' + name + '/' + encoded('<i data-e-component="' + id + 'kid"></i>') + '/" data-e-components="' + id + 'in" data-e-components-order="' + id + 'kid" ' + (attributes || '') + '></div>';
@@ -743,13 +743,13 @@
         await waitFor(finished('v28'));
         await T.wait(50);
       });
-      T.check('X-CMP-28: it does not start if the component fails', all('v28a') === 'failed,none,none' && status('v28foot') === 'ready' && messages.length === 1 && /"v28a" failed/.test(messages[0]), { states: all('v28a'), messages: messages });
+      T.check('it does not start if the component fails', all('v28a') === 'failed,none,none' && status('v28foot') === 'ready' && messages.length === 1 && /"v28a" failed/.test(messages[0]), { states: all('v28a'), messages: messages });
       states.length = 0;
       messages = await captured(async function () {
         _components(view.firstChild);
         await waitFor(finished('v28'));
       });
-      T.check('X-CMP-28: when the view is tried again, what the component has is loaded', all('v28a') === 'ready,coordinator,ready' && states.join(' ') === 'v28:loading v28a:loading v28a:ready v28ain:loading v28akid:loading v28akid:ready v28ain:ready v28:ready' && messages.length === 0, { states: states.slice(), messages: messages });
+      T.check('when the view is tried again, what the component has is loaded', all('v28a') === 'ready,coordinator,ready' && states.join(' ') === 'v28:loading v28a:loading v28a:ready v28ain:loading v28akid:loading v28akid:ready v28ain:ready v28:ready' && messages.length === 0, { states: states.slice(), messages: messages });
 
       // Its step was not going to start
       messages = await captured(async function () {
@@ -759,13 +759,13 @@
         await T.wait(50);
       });
       var halted = all('v28c');
-      T.check('X-CMP-28: nor if the orchestration halts before its step', halted === 'none,none,none' && messages.length === 2, { states: halted, messages: messages });
+      T.check('nor if the orchestration halts before its step', halted === 'none,none,none' && messages.length === 2, { states: halted, messages: messages });
       states.length = 0;
       messages = await captured(async function () {
         _components(view.firstChild);
         await waitFor(finished('v28b'));
       });
-      T.check('X-CMP-28: which is loaded when the view is tried again', all('v28c') === 'ready,coordinator,ready' && messages.length === 0, { states: states.slice(), messages: messages });
+      T.check('which is loaded when the view is tried again', all('v28c') === 'ready,coordinator,ready' && messages.length === 0, { states: states.slice(), messages: messages });
 
       // Started by the page, and still loading when the coordinator above it finishes
       states.length = 0;
@@ -776,7 +776,7 @@
         await waitFor(finished('v28fin'));
         await T.wait(50);
       });
-      T.check('X-CMP-28: it starts once, after the component', states.join(' ') === 'v28d:loading v28e:loading v28f:loading v28e:ready v28d:ready v28f:ready v28fin:loading v28fkid:loading v28fkid:ready v28fin:ready' && messages.length === 0, { states: states.slice(), messages: messages });
+      T.check('it starts once, after the component', states.join(' ') === 'v28d:loading v28e:loading v28f:loading v28e:ready v28d:ready v28f:ready v28fin:loading v28fkid:loading v28fkid:ready v28fin:ready' && messages.length === 0, { states: states.slice(), messages: messages });
 
       // Its element is started again by the page while it loads
       messages = await captured(async function () {
@@ -786,7 +786,7 @@
         await waitFor(finished('v28hin'));
         await T.wait(50);
       });
-      T.check('X-CMP-28: also when the page starts the component again while it loads', seen('v28hin:') === 'v28hin:loading v28hin:ready' && all('v28h') === 'ready,coordinator,ready' && messages.length === 1 && /initialized again/.test(messages[0]), { states: states.slice(), messages: messages });
+      T.check('also when the page starts the component again while it loads', seen('v28hin:') === 'v28hin:loading v28hin:ready' && all('v28h') === 'ready,coordinator,ready' && messages.length === 1 && /initialized again/.test(messages[0]), { states: states.slice(), messages: messages });
 
       // It leaves the page when it is ready
       view.innerHTML = both('v28last', 'v28i');
@@ -795,10 +795,10 @@
         await waitFor(function () { return /:(ready|failed)/.test(seen('v28i:')) && status('v28iin') === 'none'; });
         await T.wait(50);
       });
-      T.check('X-CMP-28: if the element leaves the page in the "ready" of the component, there are no warnings', all('v28i') === 'none,none,none' && messages.length === 0, { states: states.slice(), messages: messages });
+      T.check('if the element leaves the page in the "ready" of the component, there are no warnings', all('v28i') === 'none,none,none' && messages.length === 0, { states: states.slice(), messages: messages });
     });
 
-    await block('X-CMP-29: a component that waits for another one goes to the next view, where that other one waits for it', async function () {
+    await block('a component that waits for another one goes to the next view, where that other one waits for it', async function () {
       var view = make('<main><i data-e-component="slow100v29"></i><i data-e-component="v29player" data-e-component-required="slow100v29"></i></main>'), next = document.createElement('section');
       var messages = await captured(async function () {
         [].slice.call(view.children).forEach(function (el) { _components(el); });
@@ -809,10 +809,10 @@
         view.appendChild(next);
         await waitFor(function () { return status('v29player') === 'failed' && status('slow100v29') === 'failed'; });
       });
-      T.check('X-CMP-29: both of them fail, instead of waiting forever', status('v29player') === 'failed' && status('slow100v29') === 'failed' && /Circular dependency: v29player -> slow100v29 -> v29player/.test(messages.join()), { states: [status('v29player'), status('slow100v29')], messages: messages });
+      T.check('both of them fail, instead of waiting forever', status('v29player') === 'failed' && status('slow100v29') === 'failed' && /Circular dependency: v29player -> slow100v29 -> v29player/.test(messages.join()), { states: [status('v29player'), status('slow100v29')], messages: messages });
     });
 
-    await block('X-CMP-30: many components with the same ID', async function () {
+    await block('many components with the same ID', async function () {
       var count = 5000, view = make('<ul></ul>'), rows, wrong = [];
       function add() {
         var row = document.createElement('li');
@@ -835,12 +835,12 @@
         });
         if (!await waitFor(function () { return status('v30_' + (2 * count - 1)) === 'ready'; })) { wrong.push('the last one: ' + status('v30_' + (2 * count - 1))); }
       });
-      T.check('X-CMP-30: a list that is taken out and put back after as many new ones keeps its IDs', wrong.length === 0, wrong);
+      T.check('a list that is taken out and put back after as many new ones keeps its IDs', wrong.length === 0, wrong);
       view.innerHTML = '';
       await waitFor(function () { return status('v30') === 'none'; });
     });
 
-    await block('X-CMP-31: a failure that puts back an element of the page that starts the component again', async function () {
+    await block('a failure that puts back an element of the page that starts the component again', async function () {
       var el, times = 0, again = null, received = [];
       window.customElements.define('v31-retry', class extends HTMLElement {
         connectedCallback() {
@@ -858,10 +858,10 @@
         _components(el);
         await waitFor(function () { return again && again.status() !== 'loading'; });
       });
-      T.check('X-CMP-31: the new instance is loaded, with its events, and the console has the reason of the failure', status('once_i') === 'ready' && _components.get('once_i') === again && received.join() === 'sent' && messages.length === 1 && /status 503/.test(messages[0]), { state: status('once_i'), received: received, messages: messages });
+      T.check('the new instance is loaded, with its events, and the console has the reason of the failure', status('once_i') === 'ready' && _components.get('once_i') === again && received.join() === 'sent' && messages.length === 1 && /status 503/.test(messages[0]), { state: status('once_i'), received: received, messages: messages });
     });
 
-    await block('X-CMP-32: a state observer that renders the view again during scan()', async function () {
+    await block('a state observer that renders the view again during scan()', async function () {
       var view = make('<main></main>'), times = 0;
       function render() {
         view.innerHTML = '<div data-e-components="v32a" data-e-components-order="v32b"><i data-e-component="v32b"></i></div><div data-e-components="v32c" data-e-components-order="v32d"><i data-e-component="v32d"></i></div>';
@@ -877,10 +877,10 @@
         await T.wait(50);
       });
       _components._unregisterStateObserver(again);
-      T.check('X-CMP-32: the elements that are not in the page any more are not started', _components.get('v32a').element === view.firstChild && _components.get('v32c').element === view.lastChild && seen('v32c') === 'v32c:loading v32c:ready' && !/not in the page/.test(messages.join()), { states: seen('v32'), messages: messages });
+      T.check('the elements that are not in the page any more are not started', _components.get('v32a').element === view.firstChild && _components.get('v32c').element === view.lastChild && seen('v32c') === 'v32c:loading v32c:ready' && !/not in the page/.test(messages.join()), { states: seen('v32'), messages: messages });
     });
 
-    await block('X-CMP-33: status() of a component that its fallback has replaced', async function () {
+    await block('status() of a component that its fallback has replaced', async function () {
       var view = make('<main><i data-e-component="throws" data-e-component-id="v33" data-e-component-fallback="v33other"></i></main>'), inst, now;
       await captured(async function () {
         inst = _components(view.firstChild).ref();
@@ -889,12 +889,12 @@
         view.innerHTML = '<i data-e-component="slow100v33" data-e-component-id="v33"></i>';
         _components(view.firstChild);
       });
-      T.check('X-CMP-33: it is not the one of the next component with its ID', now === 'ready' && status('v33') === 'loading' && inst.status() === 'pending', [now, status('v33'), inst.status()]);
+      T.check('it is not the one of the next component with its ID', now === 'ready' && status('v33') === 'loading' && inst.status() === 'pending', [now, status('v33'), inst.status()]);
       await waitFor(function () { return status('v33') === 'ready'; });
     });
 
     // The last one: it replaces the <body>, as some navigation libraries do
-    await block('X-CMP-11: another <body>', async function () {
+    await block('another <body>', async function () {
       _components(make('<nav data-e-component="v11nav"></nav>'));
       await waitFor(function () { return status('v11nav') === 'ready'; });
       var body = document.createElement('body');
@@ -905,10 +905,10 @@
         _components(make('<nav data-e-component="v11nav"></nav>'));
         await waitFor(function () { return status('v11nav') === 'ready'; });
       });
-      T.check('X-CMP-11: the components of the previous <body> are destroyed', after === 'none' && messages.length === 0, { after: after, messages: messages });
+      T.check('the components of the previous <body> are destroyed', after === 'none' && messages.length === 0, { after: after, messages: messages });
       stage.innerHTML = '';
       await waitFor(function () { return status('v11nav') === 'none'; }, 500);
-      T.check('X-CMP-11: and the ones of the new one, when they leave it', status('v11nav') === 'none', status('v11nav'));
+      T.check('and the ones of the new one, when they leave it', status('v11nav') === 'none', status('v11nav'));
     });
 
     T.done();

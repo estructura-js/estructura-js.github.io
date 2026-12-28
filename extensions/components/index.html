@@ -55,7 +55,7 @@
 	<header class="site-bar">
 		<div class="site-bar-inner">
 			<a class="site-brand" href="../../" aria-label="Estructura: home"><img class="site-brand-logo" src="../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
-			<span class="site-version" title="Core version">v1.24.2</span>
+			<span class="site-version" title="Core version">v1.24.3</span>
 			<nav class="site-links" aria-label="Site">
 				<a href="../../guide/">Guide</a>
 				<a href="../../#extensions" aria-current="true">Extensions</a>
@@ -106,8 +106,8 @@
 
 	<main class="docs-main">
 		<header id="description">
-			<div class="docs-title"><h1 class="title">Components</h1><span class="docs-badge" title="Release candidate">RC6</span></div>
-			<p class="docs-lead">Loads interface components made of HTML, CSS, and JS files, asynchronously and in a coordinated way. The library manages each component’s lifecycle, the load order and dependencies declared in the DOM, ID collisions, and fallback components for load or network failures.</p>
+			<div class="docs-title"><h1 class="title">Components</h1><span class="docs-badge" title="Release candidate">RC7</span></div>
+			<p class="docs-lead">Asynchronous, coordinated loading of components made of HTML, CSS, and JS files: lifecycle, load order and dependencies declared in the DOM, ID collisions, and fallback components.</p>
 			<ul class="docs-facts">
 				<li><b>Global:</b> <code>_components</code></li>
 				<li><b>Compatibility:</b> <a target="_blank" rel="noopener noreferrer" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-asynchronous-orchestration">ES5/ES6+</a></li>
@@ -117,7 +117,7 @@
 		</header>
 		<section>
 			<h2 id="install">Import</h2>
-			<p>Components depends on the <a href="../http/">HTTP</a> extension (<code>_http</code>). The loading order is mandatory: if a script is missing, Components throws an error that says so when it loads.</p>
+			<p>Components depends on the <a href="../http/">HTTP</a> extension (<code>_http</code>). If a script is missing or out of order, it throws an error that says so.</p>
 			<pre><code class="language-html">&lt;!-- Core --&gt;
 &lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
 &lt;!-- HTTP: dependency of Components --&gt;
@@ -129,7 +129,7 @@
 
 		<section>
 			<h2 id="quick_start">Quick start</h2>
-			<p>Create one folder per component with the <code>.css</code>, <code>.html</code>, and <code>.js</code> files, set the base folder with <code>origin</code>, and initialize the element:</p>
+			<p>Create one folder per component with its <code>.css</code>, <code>.html</code>, and <code>.js</code> files, set the base folder with <code>origin</code>, and initialize the element:</p>
 			<pre><code class="language-html">&lt;!-- Loads ./components/greeting/.css, ./components/greeting/.html, and ./components/greeting/.js --&gt;
 &lt;div id="greeting" data-e-component="greeting"&gt;Loading…&lt;/div&gt;
 
@@ -141,60 +141,50 @@ _components(document.getElementById('greeting'));
 
 		<section>
 			<h2 id="demo">Live demo</h2>
-			<p>The box below is loaded as a component from <code>./components-origin/test/</code>: the library downloads <code>.css</code>, <code>.html</code>, and <code>.js</code> from that folder, replaces the “Loading…” text with the component’s HTML, and runs its script, which writes a message to the console. Reload the page to load it again.</p>
+			<p>This box is loaded from <code>./components-origin/test/</code>: its HTML replaces the “Loading…” text, and its script writes a message to the console. Reload the page to load it again.</p>
 			<p class="docs-demo"><span id="test" data-e-component="test">Loading…</span></p>
 		</section>
 
 		<section id="docs">
 			<h2 id="initialization">1. Initialization and configuration</h2>
-			<p>The library exposes the <code>_components</code> function. Its return value depends on the argument:</p>
+			<p>The return value of <code>_components</code> depends on its argument:</p>
 			<ul>
-				<li><strong>Global configuration:</strong> With a plain object, it updates the global options and returns an object with the <code>.config()</code> method, which returns a copy of the active options. An unknown option is ignored with a warning, and so is a <code>timeout</code> that is not a valid number (the previous one is kept).</li>
-				<li><strong>Element initialization:</strong> With a DOM node, it starts the component or coordinator declared on it and returns an object with the <code>.ref()</code> method, which returns its instance (see section 4). It does not accept lists of nodes: call the function with each element. With any other value nothing is started, and the error is shown in the console.</li>
+				<li><strong>Global configuration:</strong> With a plain object, it updates the global options and returns an object whose <code>.config()</code> method returns a copy of the active ones. An unknown option or an invalid <code>timeout</code> is ignored with a warning.</li>
+				<li><strong>Element initialization:</strong> With a DOM node, it starts the component or coordinator declared on it and returns an object whose <code>.ref()</code> method returns the instance (see section 4). It does not accept lists of nodes. Any other value only shows an error in the console.</li>
 			</ul>
 			<h3 id="global_configuration">Global configuration</h3>
 			<pre><code class="language-javascript">var activeConfig = _components({
-    // Base folder where components are looked up
-    origin: './src/components/',
+	// Base folder where components are looked up
+	origin: './src/components/',
 
-    // Maximum time for each request, in milliseconds (10 s); 0 = no limit
-    timeout: 10000,
+	// Maximum time for each request, in milliseconds (10 s); 0 = no limit
+	timeout: 10000,
 
-    // If true, runs _components.autoScan() (false by default)
-    autoScan: false,
+	// If true, runs _components.autoScan() (false by default)
+	autoScan: false,
 
-    // File name of each resource inside the component’s folder
-    files: {
-        css: '.css',
-        html: '.html',
-        js: '.js'
-    },
+	// File name of each resource inside the component’s folder
+	files: {
+		css: '.css',
+		html: '.html',
+		js: '.js'
+	},
 
-    // Optional allowlist of external origins (null = no restriction)
-    allowedOrigins: ['https://cdn.example.com']
+	// Optional allowlist of external origins (null = no restriction)
+	allowedOrigins: ['https://cdn.example.com']
 }).config();</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p><strong><code>origin</code> property (<code>String</code>):</strong> Base folder of the components. A relative one is resolved against the address that the page has each time a component is loaded: an application that changes it with <code>history.pushState()</code> needs one that starts with <code>/</code> (e.g., <code>/components/</code>).</p>
-			<p><strong><code>files</code> property (<code>Object</code>):</strong> Defines the file name of each resource type (<code>css</code>, <code>html</code>, <code>js</code>). The value is appended as is to the path of the component’s folder, so by default the files requested are literally named <code>.css</code>, <code>.html</code>, and <code>.js</code>.</p>
-			<p>For example, with <code>origin: './components-origin/'</code> and <code>data-e-component="test"</code>, the library requests <code>./components-origin/test/.css</code>, <code>./components-origin/test/.html</code>, and <code>./components-origin/test/.js</code>.</p>
-			<p>With <code>files: { css: 'styles.css', html: 'view.html', js: 'script.js' }</code>, it would request <code>./components-origin/test/styles.css</code>, etc. If a type is missing from <code>files</code>, <code>'.' + type</code> is used.</p>
-			<p>It can also be set per instance in the second argument of <code>_components(element, options)</code>; that instance’s fallback component uses the same <code>files</code> (and also the <code>timeout</code> and <code>origin</code> passed as options).</p>
-			<p><strong><code>allowedOrigins</code> property (<code>Array|null</code>):</strong> Optional allowlist of origins from which resources may be downloaded (e.g., <code>'https://cdn.example.com'</code>). It is <code>null</code> by default, and no restriction is applied.</p>
-			<p>Each URL is resolved to an absolute URL against <code>document.baseURI</code> before the request, and the page’s own origin (<code>location.origin</code>) is always allowed.</p>
-			<p>In browsers without the <code>URL</code> constructor (such as IE11), an <code>&lt;a&gt;</code> element resolves it instead: a URL without a scheme that does not start with <code>//</code> is taken as the page’s own origin if the browser still leaves its host empty, but a URL with a scheme and no host, such as <code>data:</code> or <code>file:</code>, never is.</p>
-			<p>Listed origins are normalized the same way as the target URL, also in those browsers (lowercase, without a path, and no default port: <code>'https://cdn.example.com:443/'</code> is equivalent to <code>'https://cdn.example.com'</code>); the <code>'*'</code> wildcard allows any origin, and an empty array (<code>[]</code>) limits loads to the same origin.</p>
-			<p>A rejected request is not cached and is treated as a load failure of that resource (see section 2): a rejected CSS or HTML file only produces a warning, and a rejected JS file makes the component fail and triggers its <code>fallback</code>, if it has one.</p>
-			<p>The final URL after redirects is checked as well: if the browser followed a redirect to an origin that is not allowed, the response is discarded and treated as a rejected request.</p>
-			<p>The browser has already made that request by then, and browsers without <code>responseURL</code> (such as IE11) do not report redirects, so there only the requested URL is checked.</p>
+			<p><strong><code>origin</code> property (<code>String</code>):</strong> Base folder of the components. A relative one is resolved against the address that the page has at each load: if the application changes it with <code>history.pushState()</code>, use one that starts with <code>/</code> (e.g., <code>/components/</code>).</p>
+			<p><strong><code>files</code> property (<code>Object</code>):</strong> File name of each resource type, which is appended as is to the path of the component’s folder. By default, with <code>origin: './components-origin/'</code> and <code>data-e-component="test"</code>, the files requested are <code>./components-origin/test/.css</code>, <code>.html</code>, and <code>.js</code>; with <code>files: { css: 'styles.css' }</code>, the first one is <code>./components-origin/test/styles.css</code>.</p>
+			<p><strong><code>allowedOrigins</code> property (<code>Array|null</code>):</strong> Allowlist of origins from which resources may be downloaded. The page’s own origin is always allowed; <code>[]</code> allows no other, and <code>'*'</code> allows any. By default, <code>null</code>: no restriction.</p>
+			<p>A rejected request is a load failure of that resource (see section 2). The final URL after redirects is checked too, and its response is discarded if the origin is not allowed; browsers without <code>responseURL</code> (IE11) do not report it.</p>
 			<div class="docs-callout docs-callout-warn">
-				<p><strong>Security note:</strong> The origin attributes (<code>data-e-components-origin</code>, <code>data-e-component-src</code>, and their fallback variants) determine where JavaScript is downloaded and <strong>executed</strong> from.</p>
-				<p>If the DOM can contain user-provided HTML (comments, profiles, editable content), an attacker could insert these attributes and make the page load and run third-party scripts. In production, setting <code>allowedOrigins</code> to the trusted origins is recommended (or <code>[]</code> if all components are served from the same origin).</p>
+				<p><strong>Security note:</strong> <code>data-e-components-origin</code>, <code>data-e-component-src</code>, and their fallback variants determine where JavaScript is downloaded and <strong>executed</strong> from. If the DOM can contain user-provided HTML, an attacker could use them to run third-party scripts: in production, set <code>allowedOrigins</code> to the trusted origins.</p>
 			</div>
 			<pre><code class="language-javascript">// Only the same origin and your own CDN are allowed
 _components({ allowedOrigins: ['https://cdn.example.com'] });</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h3 id="manual_initialization_with_options">Manual initialization with options</h3>
-			<p>Options in the second argument take precedence over the element’s attributes. They are equivalent to the attributes in section 2: <code>component</code>, <code>id</code>, <code>origin</code> (base folder, like <code>data-e-components-origin</code>), <code>src</code>, <code>componentOrder</code>, <code>required</code>, <code>fallback</code>, <code>fallbackSrc</code>, <code>fallbackOrder</code>, <code>timeout</code>, and <code>files</code>; for a coordinator, <code>components</code>, <code>order</code>, and <code>origin</code>, which its children inherit as they do with the attribute.</p>
-			<p>Except for <code>timeout</code> and <code>files</code>, they are read as the text of the attribute: a number (<code>id: 7</code>), <code>required: true</code>, or an array (<code>required: ['a', 'b']</code> is <code>'a,b'</code>) is valid too; <code>null</code> and <code>false</code> mean that there is no value.</p>
-			<p>Unlike <code>_components.scan()</code>, each call creates a new instance even if the element already has one: the previous one leaves the registry and the new one keeps its ID.</p>
+			<p>The options of the second argument take precedence over the element’s attributes (section 2): <code>component</code>, <code>id</code>, <code>origin</code>, <code>src</code>, <code>componentOrder</code>, <code>required</code> (also an array or <code>true</code>), <code>fallback</code>, <code>fallbackSrc</code>, <code>fallbackOrder</code>, <code>timeout</code>, and <code>files</code>; for a coordinator, <code>components</code>, <code>order</code>, and <code>origin</code>. The fallback component uses the same <code>files</code>, <code>timeout</code>, and <code>origin</code>.</p>
+			<p>Unlike <code>_components.scan()</code>, each call creates a new instance even if the element already has one: the previous one leaves the registry, and the new one keeps its ID.</p>
 			<pre><code class="language-javascript">var container = document.querySelector('#user_card');
 
 // Mounts the component and gets its instance
@@ -203,97 +193,88 @@ var component = _components(container, {
 	id: 'active_card'
 }).ref();</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h2 id="dom_attributes">2. DOM attributes</h2>
-			<p>Components and their relationships are declared in the HTML with the following attributes.</p>
 			<h3 id="component_attributes">Component attributes (<code>data-e-component-*</code>)</h3>
 			<ul class="docs-api">
 				<li id="dom_attributes_data_e_component">
 					<p class="docs-term"><code>data-e-component</code> <span class="docs-type">String</span></p>
-					<p>The component name, which is also the name of its folder: the files are requested from <code>origin + name + '/'</code>. If <code>data-e-component-id</code> is not given, it is also its ID.</p>
+					<p>Component name and name of its folder: the files are requested from <code>origin + name + '/'</code>. It is also its ID if <code>data-e-component-id</code> is not set.</p>
 				</li>
 				<li id="dom_attributes_data_e_component_id">
 					<p class="docs-term"><code>data-e-component-id</code> <span class="docs-type">String</span></p>
-					<p>The instance ID in the registry. If the ID is already registered, the library renames it sequentially (e.g., <code>id_1</code>) and logs a warning to the console; this also happens between children of different coordinators.</p>
-					<p>An element that leaves the page frees its ID when the current task ends, or before if another component needs it: a view that is rendered again keeps the same IDs, provided that the previous one is removed before the new one is started.</p>
-					<p>An element that is put back in that same task, as when a list is sorted, keeps its instance and its ID, and an element that is initialized again keeps its ID too. A coordinator reuses an existing instance only if it belongs to the same element.</p>
-					<p class="docs-note"><b>Note:</b> Messages sent to the original ID do not reach renamed instances.</p>
+					<p>The instance ID in the registry. If it is already registered, also by a child of another coordinator, it is renamed (e.g., <code>id_1</code>) with a warning, and the messages sent to the original ID do not reach the renamed instance.</p>
+					<p>An element that leaves the page frees its ID when the current task ends, or before if another component needs it, so a view that is rendered again keeps the same IDs. An element that is moved, or initialized again, keeps its ID.</p>
 				</li>
 				<li id="dom_attributes_data_e_component_src">
 					<p class="docs-term"><code>data-e-component-src</code> <span class="docs-type">String</span></p>
-					<p>The full path of the component’s folder for this instance (e.g., <code>https://cdn.example.com/ui/button/</code>). It replaces <code>origin + name</code>: the component name is not appended. If it does not end in <code>/</code>, one is added.</p>
+					<p>Full path of the component’s folder (e.g., <code>https://cdn.example.com/ui/button/</code>). It replaces <code>origin + name</code>.</p>
 				</li>
 				<li id="dom_attributes_data_e_component_order">
 					<p class="docs-term"><code>data-e-component-order</code> <span class="docs-type">String</span></p>
-					<p>Which resources are loaded and in what order (default: <code>"css,html,js"</code>). Supports <code>+</code> for parallel loads (e.g., <code>"css+html,js"</code>) and aliases registered with <code>_components.order()</code>. A resource that is not listed is not loaded.</p>
+					<p>Which resources are loaded and in what order. By default, <code>"css,html,js"</code>. Supports <code>+</code> for parallel loads (e.g., <code>"css+html,js"</code>) and <a href="#order_aliases">aliases</a>. A resource that is not listed is not loaded.</p>
 				</li>
 				<li id="dom_attributes_data_e_component_required">
 					<p class="docs-term"><code>data-e-component-required</code> <span class="docs-type">String</span></p>
-					<p>IDs of the components that must be in the <code>"ready"</code> state before this one is loaded, separated by commas or spaces.</p>
-					<p>The dependencies must exist when this component starts loading (for example, in an earlier step of the order) or be created in its same step: if an ID does not match any registered instance or any child of the coordinator’s order, the component fails.</p>
-					<p>The coordinator’s order uses names (<code>data-e-component</code>) and this attribute uses IDs: the ID of each child is its <code>data-e-component-id</code>, or its name if it does not set one, so a name whose element is missing or sets a different ID makes the component fail.</p>
-					<p>The component also fails, with a configuration error, instead of waiting forever, if a dependency is declared in a later step of the order or if the dependencies form a cycle, which can also go through coordinators: a coordinator waits for its children and for the sub-coordinators it starts, so requiring the component itself, its own coordinator, or a coordinator above it, directly or through other components, is a cycle too.</p>
-					<p>If one of those dependencies fails, or is destroyed before it is ready (for example, because its element leaves the DOM), this component fails too, without trying its fallback. Inside a coordinator, a component with this attribute (with IDs or with <code>"true"</code>) is critical: if it fails, the coordinator stops the orchestration.</p>
-					<p>With <code>"false"</code> or without the attribute, its failure does not stop the following steps, although the failure of a coordinator inside it does.</p>
+					<p>IDs of the components that must be <code>"ready"</code> before this one is loaded, separated by commas or spaces. They must be registered already, or belong to the same step of the order.</p>
+					<p>If a dependency does not exist, fails, or is destroyed, this component fails too, without trying its fallback. It also fails, with a configuration error, if the dependency belongs to a later step or if the dependencies form a cycle. A coordinator waits for its children, so requiring the coordinator that contains the component is a cycle too.</p>
+					<p>Inside a coordinator, a component with this attribute (with IDs or with <code>"true"</code>) is critical: if it fails, the orchestration stops. With <code>"false"</code> or without the attribute, its failure does not stop the following steps.</p>
 				</li>
 				<li id="dom_attributes_data_e_component_fallback">
 					<p class="docs-term"><code>data-e-component-fallback</code> <span class="docs-type">String</span></p>
-					<p>Name of the fallback component that is loaded, with the same ID, if the main load fails. It is looked up like any other component (<code>origin + name + '/'</code>), unless a fallback path is given.</p>
+					<p>Name of the fallback component that is loaded, with the same ID, if the main load fails. It is attempted only once.</p>
 				</li>
 				<li id="dom_attributes_data_e_component_fallback_src">
 					<p class="docs-term"><code>data-e-component-fallback-src</code> <span class="docs-type">String</span></p>
-					<p>The full path of the fallback component’s folder, like <code>data-e-component-src</code>.</p>
+					<p>Full path of the fallback component’s folder.</p>
 				</li>
 				<li id="dom_attributes_data_e_component_fallback_order">
 					<p class="docs-term"><code>data-e-component-fallback-order</code> <span class="docs-type">String</span></p>
-					<p>Load order of the fallback component’s resources (default: <code>"css,html,js"</code>).</p>
+					<p>Load order of the fallback component’s resources. By default, <code>"css,html,js"</code>.</p>
 				</li>
 				<li id="dom_attributes_data_e_component_timeout">
 					<p class="docs-term"><code>data-e-component-timeout</code> <span class="docs-type">Number</span></p>
-					<p>Maximum time for each request of this instance, in milliseconds. With <code>0</code> there is no limit (a decimal is rounded up), and with a value that is not a valid number the global one is used, with a warning; the same applies to the <code>timeout</code> option of the instance. If several instances request the same file at the same time, the limit of the first one applies to all of them.</p>
+					<p>Maximum time for each request of this instance, in milliseconds; <code>0</code> means no limit. If several instances request the same file at the same time, the limit of the first one applies to all of them.</p>
 				</li>
 			</ul>
-			<p>If loading the CSS or the HTML fails, the library logs a warning to the console and continues. If the JS fails (network error, timeout, a request canceled by the browser, a syntax error, or an exception while running it), the component fails and its fallback is loaded, if it has one.</p>
-			<p>The CSS and JS of each URL are applied only once per page (until <code>_components.resetCache()</code>): if several instances use the same component, the HTML is inserted into each one, but the JS runs only for the first one.</p>
+			<p>If the CSS or the HTML fails to load, the library logs a warning and continues. If the JS fails (network, timeout, a canceled request, a syntax error, or an exception), the component fails and its fallback is loaded, if it has one.</p>
+			<p>The CSS and JS of each URL are applied only once per page (until <code>_components.resetCache()</code>): if several instances use the same component, each one gets the HTML, but the JS runs only for the first one.</p>
 			<h3 id="coordinator_attributes">Coordinator attributes (<code>data-e-components-*</code>)</h3>
 			<ul class="docs-api">
 				<li id="dom_attributes_data_e_components">
 					<p class="docs-term"><code>data-e-components</code> <span class="docs-type">String</span></p>
-					<p>Marks the node as the coordinator of the components it contains. Its value is the ID under which the coordinator is registered, which can be used with <code>_components.get()</code>, in <code>data-e-component-required</code>, or in the state observer.</p>
-					<p>A coordinator initialized with <code>_components(element)</code> or <code>_components.scan()</code> needs a non-empty value; coordinators nested inside a loaded component, and nodes that are also a component and the child of another coordinator, can omit it, and in that case they are not registered.</p>
+					<p>Marks the node as the coordinator of the components it contains. Its value is the ID of the coordinator in the registry, which can be used like that of a component.</p>
+					<p>It can be empty only in a coordinator nested inside a loaded component, or on a node that is also a component and the child of another coordinator: in that case it is not registered.</p>
 				</li>
 				<li id="dom_attributes_data_e_components_origin">
 					<p class="docs-term"><code>data-e-components-origin</code> <span class="docs-type">String</span></p>
-					<p>Base folder of the components: each one is requested from <code>origin + name + '/'</code>. It is inherited: each component uses the nearest <code>data-e-components-origin</code> (on the element itself or on an ancestor) and, if there is none, the global <code>origin</code> option. To set the exact folder of a single component, use <code>data-e-component-src</code>.</p>
+					<p>Base folder of the components, which replaces the global <code>origin</code> option. It is inherited: each component uses the nearest one, on the element itself or on an ancestor.</p>
 				</li>
 				<li id="dom_attributes_data_e_components_order">
 					<p class="docs-term"><code>data-e-components-order</code> <span class="docs-type">String</span></p>
-					<p>Load order of the child components, identified by their <code>data-e-component</code> value (see section 3). Supports aliases registered with <code>_components.order()</code>. Only the children listed in it are loaded (without this attribute, none are).</p>
-					<p>Each name loads the first child with that <code>data-e-component</code>: if several children share a name, the others are not loaded. A name that matches no child is skipped with a warning. If the page replaces a child while the previous steps are loading, the new element is the one that is loaded.</p>
-					<p>A child that has been moved to another place of the page (for example, a dialog to the end of <code>&lt;body&gt;</code>) is loaded there.</p>
+					<p>Load order of the child components, by their <code>data-e-component</code> value (see section 3). Supports <a href="#order_aliases">aliases</a>. A child that is not listed is not loaded.</p>
+					<p>Each name loads the first child with that <code>data-e-component</code>, also if it has been moved to another place of the page or replaced while the previous steps were loading. A name that matches no child is skipped with a warning.</p>
 				</li>
 				<li id="dom_attributes_data_e_components_fallback_origin">
 					<p class="docs-term"><code>data-e-components-fallback-origin</code> <span class="docs-type">String</span></p>
-					<p>Fallback path inherited by components that do not declare <code>data-e-component-fallback-src</code>; the nearest one is used (on the element itself or on an ancestor).</p>
-					<p>It works like <code>data-e-components-origin</code>: it is a base folder to which the fallback component’s name is appended (e.g., with <code>./backup/</code> and <code>data-e-component-fallback="notice"</code>, <code>./backup/notice/</code> is loaded). In contrast, <code>data-e-component-fallback-src</code> is the full folder of the fallback component.</p>
+					<p>Base folder of the fallback components, to which the name is appended: with <code>./backup/</code> and <code>data-e-component-fallback="notice"</code>, <code>./backup/notice/</code> is loaded.</p>
 				</li>
 				<li id="dom_attributes_data_e_components_fallback_order">
 					<p class="docs-term"><code>data-e-components-fallback-order</code> <span class="docs-type">String</span></p>
-					<p>Fallback load order inherited by components that do not declare <code>data-e-component-fallback-order</code>; the nearest one is used (on the element itself or on an ancestor).</p>
+					<p>Default value of <code>data-e-component-fallback-order</code> for the components it contains.</p>
 				</li>
 			</ul>
 			<h3 id="inheritance_of_fallback_attributes">Inheritance of fallback attributes</h3>
-			<p>When a component switches to its fallback, for each of <code>data-e-component-fallback-src</code> and <code>data-e-component-fallback-order</code> that it does not declare, the library searches up the DOM tree for the nearest <code>data-e-components-fallback-origin</code> or <code>data-e-components-fallback-order</code>, respectively. The fallback is attempted only once: if it also fails, the component moves to <code>"failed"</code>.</p>
+			<p>A component that does not declare <code>data-e-component-fallback-src</code> or <code>data-e-component-fallback-order</code> uses the nearest <code>data-e-components-fallback-origin</code> or <code>data-e-components-fallback-order</code>, on the element itself or on an ancestor.</p>
 			<h3 id="component_and_coordinator_on_the_same_node">Component and coordinator on the same node</h3>
-			<p>If a node has both <code>data-e-component</code> and <code>data-e-components</code>, the component is loaded first and, when it reaches the <code>"ready"</code> state, the coordinator starts on the loaded content, even when the node is a child of another coordinator.</p>
-			<p>If the component fails, its coordinator does not start: it does so when the component is started again and reaches <code>"ready"</code>. The two instances coexist: <code>_components.get()</code> finds the component by its ID and the coordinator by the value of <code>data-e-components</code>.</p>
-			<p>When the node is a child of another coordinator, <code>data-e-components</code> can have no value: its coordinator starts all the same, without being registered.</p>
+			<p>If a node has both <code>data-e-component</code> and <code>data-e-components</code>, the component is loaded first and, when it is <code>"ready"</code>, the coordinator starts on the loaded content. If the component fails, the coordinator does not start.</p>
+			<p>The two instances coexist: <code>_components.get()</code> finds the component by its ID and the coordinator by the value of <code>data-e-components</code>.</p>
 			<h2 id="orchestration">3. Orchestration</h2>
-			<p>A coordinator’s <code>data-e-components-order</code> attribute defines the load order of its child components with two operators:</p>
+			<p>The <code>data-e-components-order</code> attribute has two operators:</p>
 			<ul>
-				<li><strong>Comma (<code>,</code>):</strong> Successive steps: a step starts when all the components of the previous step have finished.</li>
-				<li><strong>Plus (<code>+</code>):</strong> Components in the same step, which are loaded in parallel.</li>
+				<li><strong>Comma (<code>,</code>):</strong> Successive steps: each one starts when all the components of the previous one have finished.</li>
+				<li><strong>Plus (<code>+</code>):</strong> Components of the same step, loaded in parallel.</li>
 			</ul>
 			<h3 id="orchestration_example">Orchestration example</h3>
-			<p>The names in the order refer to each child’s <code>data-e-component</code> value, not to its ID: <code>side-menu</code> is found by its name even though its ID is <code>left_menu</code>.</p>
+			<p>The order uses names (<code>data-e-component</code>), and <code>data-e-component-required</code> uses IDs: <code>side-menu</code> is in the order by its name, and <code>control-panel</code> requires it by its ID, <code>left_menu</code>.</p>
 			<pre><code class="language-html">&lt;!-- Loads 'base-layout' and 'side-menu' in parallel. When both finish, loads 'control-panel'.
      It is started with _components.scan() or with _components(element) on the div. --&gt;
 &lt;div data-e-components="my_dashboard" data-e-components-order="base-layout+side-menu, control-panel"&gt;
@@ -301,10 +282,8 @@ var component = _components(container, {
 	&lt;aside data-e-component="side-menu" data-e-component-id="left_menu"&gt;&lt;/aside&gt;
 	&lt;article data-e-component="control-panel" data-e-component-required="left_menu"&gt;&lt;/article&gt;
 &lt;/div&gt;</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p>A child can require, with <code>data-e-component-required</code>, a component from an earlier step or from its same step (in any position of that step), by its ID: in the example, <code>control-panel</code> requires <code>left_menu</code>, the ID of <code>side-menu</code>; requiring <code>side-menu</code>, which is its name, would make it fail.</p>
-			<p>A component from a later step cannot be required: its step only starts when the current one finishes, so it would never be ready in time; requiring it makes the component fail with a configuration error, and so does a circular dependency.</p>
 			<h3 id="order_aliases">Order aliases</h3>
-			<p><code>_components.order(name, value)</code> registers an order under a name, and <code>_components.order(name)</code> returns it. The alias is used as the complete value of any order attribute (<code>data-e-components-order</code>, <code>data-e-component-order</code>, and the fallback ones); it cannot be combined with other steps in the same value. Register the aliases before starting the components that use them:</p>
+			<p><code>_components.order(name, value)</code> registers an order under a name, and <code>_components.order(name)</code> returns it. The alias is the complete value of any order attribute: it cannot be combined with other steps. Register it before starting the components that use it:</p>
 			<pre><code class="language-javascript">_components.order('dashboard', 'base-layout+side-menu, control-panel');
 _components.order('html-only', 'html');
 
@@ -313,11 +292,11 @@ _components.order('html-only', 'html');
 
 _components.order('dashboard'); // 'base-layout+side-menu, control-panel'</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h2 id="lifecycle">4. Lifecycle and states</h2>
-			<p>The component instances returned by <code>.ref()</code> (or <code>_components.get(id)</code>) expose:</p>
+			<p>Properties and methods of the component instances, returned by <code>.ref()</code> and <code>_components.get(id)</code>:</p>
 			<ul class="docs-api">
 				<li id="lifecycle_id">
 					<p class="docs-term"><code>id</code> <span class="docs-type">String</span></p>
-					<p>The instance’s ID in the registry. It can change until the current task ends, if an element that had the same ID is put back in the page: read it when it is needed.</p>
+					<p>The instance’s ID in the registry.</p>
 				</li>
 				<li id="lifecycle_element">
 					<p class="docs-term"><code>element</code> <span class="docs-type">HTMLElement</span></p>
@@ -329,7 +308,7 @@ _components.order('dashboard'); // 'base-layout+side-menu, control-panel'</code>
 				</li>
 				<li id="lifecycle_on">
 					<p class="docs-term"><code>on(event, callback)</code>, <code>once(event, callback)</code>, <code>off(event, callback)</code>, and <code>emit(event, data)</code></p>
-					<p>Subscribing to and sending instance events (see section 5). <code>off(event)</code>, without a callback, removes all the listeners of that event, including those of <code>once()</code>.</p>
+					<p>Subscribing to and sending instance events (see section 5). <code>off(event)</code>, without a callback, removes all the listeners of that event.</p>
 				</li>
 				<li id="lifecycle_status">
 					<p class="docs-term"><code>status()</code></p>
@@ -337,7 +316,7 @@ _components.order('dashboard'); // 'base-layout+side-menu, control-panel'</code>
 					<ul class="docs-api">
 						<li id="lifecycle_status_pending">
 							<p class="docs-term"><code>"pending"</code></p>
-							<p>Registered and not started yet. It is a momentary state, because loading starts when the instance is created (a coordinator’s children are created when their step arrives). It is also what <code>status()</code> returns for a destroyed instance (for example, because its element left the DOM).</p>
+							<p>Registered and not started yet. It is also the state of a destroyed instance.</p>
 						</li>
 						<li id="lifecycle_status_loading">
 							<p class="docs-term"><code>"loading"</code></p>
@@ -345,23 +324,23 @@ _components.order('dashboard'); // 'base-layout+side-menu, control-panel'</code>
 						</li>
 						<li id="lifecycle_status_loading_fallback">
 							<p class="docs-term"><code>"loading-fallback"</code></p>
-							<p>The main load has failed, and the fallback component’s load is starting. It is a momentary state that is reported to the state observer (section 6): the fallback instance, which uses the same ID, immediately moves to <code>"loading"</code>, and that is the state <code>status()</code> returns while it loads.</p>
+							<p>The main load has failed, and the fallback component starts to load. Only the state observer (section 6) receives it: the fallback instance, which has the same ID, is already <code>"loading"</code>.</p>
 						</li>
 						<li id="lifecycle_status_ready">
 							<p class="docs-term"><code>"ready"</code></p>
-							<p>Load completed and JS run without errors (a CSS or HTML failure only produces a warning and does not prevent it).</p>
+							<p>Load completed and JS run without errors, even if its CSS or its HTML failed.</p>
 						</li>
 						<li id="lifecycle_status_failed">
 							<p class="docs-term"><code>"failed"</code></p>
-							<p>Final failure: its JS failed (and so did its fallback, if it had one), or one of its dependencies failed. The element gets its original attributes and content back; if the failure happens before it was modified (for example, that of a dependency), it is not touched. The cause is always shown in the console, with the component ID, whether or not there are <code>error</code> listeners.</p>
+							<p>Final failure of its JS (and of its fallback, if it has one) or of one of its dependencies. The element gets its original attributes and content back, and the cause is shown in the console.</p>
 						</li>
 					</ul>
 				</li>
 			</ul>
-			<p>Coordinators return a simpler object, with <code>id</code>, <code>element</code>, and <code>options</code>; their state is tracked with the state observer (section 6) or by declaring them in <code>data-e-component-required</code>.</p>
-			<p><b>Advanced API (internal):</b> <code>_destroy(isReset)</code> disconnects the instance from the DOM observer, runs its cleanup tasks, and removes it from the registry. The library calls it on its own when the element leaves the DOM or when <code>_components.resetCache()</code> is called; the <code>isReset</code> parameter prevents the warning that is logged if the element is still connected. As the <code>_</code> prefix indicates, it is not part of the stable API.</p>
+			<p>The instance of a coordinator only has <code>id</code>, <code>element</code>, and <code>options</code>: its state is tracked with the state observer (section 6).</p>
+			<p><b>Advanced API (internal):</b> <code>_destroy(isReset)</code> removes the instance from the registry and stops its load. The library calls it when the element leaves the DOM; <code>isReset</code> prevents the warning that is logged if the element is still connected. As the <code>_</code> prefix indicates, it is not part of the stable API.</p>
 			<h2 id="instance_events">5. Instance events</h2>
-			<p>Each component instance lets you add listeners with <code>on()</code>, <code>once()</code>, and <code>off()</code>:</p>
+			<p>Listeners are added to the component instance:</p>
 			<pre><code class="language-javascript">var inst = _components(document.getElementById('greeting')).ref();
 
 if (inst) {
@@ -381,15 +360,12 @@ if (inst) {
 		console.log('Data received:', data);
 	});
 }</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p>The <code>error</code> event always receives an <code>Error</code> object; if it comes from an exception in the component’s JS, its <code>name</code> is the component ID, and an object that is not an <code>Error</code> is in <code>cause</code>. If a listener throws an error, it is shown in the console, and the other listeners, the component, and its coordinator go on.</p>
-			<p>A listener that is not a function is not added, and the error is shown when it is registered. If the instance is already <code>"ready"</code> when the listener is added (for example, because all its resources were cached), <code>ready</code> is not emitted again: check <code>status()</code> first.</p>
-			<p>The same applies to <code>error</code> when the failure is found during the call: a dependency that is not registered, or an origin that is not allowed. A coordinator’s children exist only from the moment their step starts; before that, <code>_components.get(id)</code> returns <code>undefined</code>.</p>
+			<p><code>error</code> always receives an <code>Error</code>. If it comes from an exception in the component’s JS, its <code>name</code> is the component ID, and an object that is not an <code>Error</code> is in <code>cause</code>. An error thrown by a listener is shown in the console and does not stop the others.</p>
+			<p>If the instance is already <code>"ready"</code> or <code>"failed"</code> when the listener is added (cached resources, a dependency that is not registered), the event is not emitted again: check <code>status()</code> first. A coordinator’s children exist only from the moment their step starts.</p>
 			<h3 id="event_queue">Event queue</h3>
-			<p>Events sent with <code>_components.emit()</code> to a component that does not exist yet or is not in the <code>"ready"</code> state are stored in a queue, with a maximum of 50 per ID (further ones are discarded with a warning in the console) and of 1000 IDs of components that do not exist yet (the next ID discards, also with a warning, the events of the oldest one).</p>
-			<p>When the component reaches <code>"ready"</code>, the queue is flushed in order and synchronously, before <code>ready</code> is emitted; this way, the component’s JS can register its listeners with <code>_components.get(id).on()</code> and receive the events sent earlier.</p>
-			<p>If the component moves to <code>"failed"</code>, the queued events are discarded, and any events sent later are discarded with a warning.</p>
+			<p>Events sent with <code>_components.emit()</code> to a component that does not exist yet, or is not <code>"ready"</code>, are queued: up to 50 per ID, and up to 1000 IDs that do not exist yet. The excess is discarded with a warning.</p>
+			<p>When the component reaches <code>"ready"</code>, the queue is flushed in order, before <code>ready</code> is emitted, so the component’s JS can register its listeners with <code>_components.get(id).on()</code> and receive the events sent earlier. If it moves to <code>"failed"</code>, they are discarded.</p>
 			<h2 id="global_methods">6. Global methods</h2>
-			<p>The library exposes these functions on the <code>_components</code> object:</p>
 			<ul class="docs-api">
 				<li id="global_methods_components_get">
 					<p class="docs-term"><code>_components.get(id)</code></p>
@@ -397,30 +373,28 @@ if (inst) {
 				</li>
 				<li id="global_methods_components_emit">
 					<p class="docs-term"><code>_components.emit(targetId, event, data)</code></p>
-					<p>Sends an event to a component instance. If it is not ready yet, the event is stored in the queue (see section 5). If the ID belongs to a coordinator, it logs a warning to the console and discards the event.</p>
+					<p>Sends an event to a component instance, or queues it if it is not ready yet (see section 5). Coordinators do not receive events.</p>
 				</li>
 				<li id="global_methods_components_order">
 					<p class="docs-term"><code>_components.order(name, value?)</code></p>
-					<p>Registers or returns a load order alias (see section 3). Registering an alias again replaces its value for subsequent loads.</p>
+					<p>Registers or returns a load order alias (see section 3).</p>
 				</li>
 				<li id="global_methods_components_scan">
 					<p class="docs-term"><code>_components.scan(root?)</code></p>
-					<p>Initializes the coordinators (<code>[data-e-components]</code>) inside <code>root</code>, not including <code>root</code> itself, or inside <code>document.body</code> if no root is given.</p>
-					<p>It skips elements that already have a registered instance (calling it several times does not duplicate them) and coordinators that are inside a component, or on it, when that component belongs to another coordinator or is itself a coordinator: those start when the component loads.</p>
-					<p>When a coordinator finishes, it also starts its direct sub-coordinators that are not inside one of its components, and each of them does the same, at any depth.</p>
-					<p><code>_components.scan()</code> does not wait for that with the ones that have a name: it starts them at the same time as the outer coordinator, so their components cannot require one that the outer coordinator loads in a later step. Components that are not inside a coordinator are initialized with <code>_components(element)</code>.</p>
+					<p>Initializes the coordinators (<code>[data-e-components]</code>) inside <code>root</code>, not including <code>root</code> itself; by default, inside <code>document.body</code>. Those that already have an instance are skipped. Components outside a coordinator are initialized with <code>_components(element)</code>.</p>
+					<p>A coordinator inside a component starts when that component loads. A sub-coordinator that is not inside a component starts at the same time as the outer one if it has a name, so its components cannot require one that the outer one loads in a later step; without a name, it starts when the outer one finishes.</p>
 				</li>
 				<li id="global_methods_components_autoscan">
 					<p class="docs-term"><code>_components.autoScan()</code></p>
-					<p>Runs <code>_components.scan()</code> when the document is ready (immediately, if it already is). The global option <code>autoScan: true</code> runs it in the call that includes it; changing other options later does not repeat it.</p>
+					<p>Runs <code>_components.scan()</code> when the document is ready. The global option <code>autoScan: true</code> does the same in the call that includes it.</p>
 				</li>
 				<li id="global_methods_components_resetcache">
 					<p class="docs-term"><code>_components.resetCache()</code></p>
-					<p>Frees memory. It destroys all instances in the registry, stops the DOM observer, clears the resource caches (subsequent loads download and apply the CSS and JS again) and the event queue, and removes the registered state observers. It keeps the global configuration and the order aliases, and it does not remove styles that were already inserted.</p>
+					<p>Destroys all the instances and clears the resource caches, the event queue, and the state observers: subsequent loads download and apply the CSS and JS again. It keeps the global configuration, the order aliases, and the styles already inserted.</p>
 				</li>
 			</ul>
 			<h3 id="state_observer">State observer (advanced API)</h3>
-			<p><code>_components._registerStateObserver(fn)</code> and <code>_components._unregisterStateObserver(fn)</code> let you receive all state changes of components and coordinators, for example for telemetry or a global loading bar. The library uses them internally to resolve dependencies; as the <code>_</code> prefix indicates, they are not part of the stable API.</p>
+			<p><code>_components._registerStateObserver(fn)</code> and <code>_components._unregisterStateObserver(fn)</code> let you receive all state changes of components and coordinators, for example for telemetry or a global loading bar. As the <code>_</code> prefix indicates, they are not part of the stable API.</p>
 			<pre><code class="language-javascript">function stateMonitor(id, newState) {
 	console.log('[Lifecycle] Component "' + id + '" changed to state: ' + newState);
 }
@@ -431,26 +405,16 @@ _components._registerStateObserver(stateMonitor);
 // Unregister
 // _components._unregisterStateObserver(stateMonitor);</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h2 id="technical_details">7. Technical details</h2>
-			<p><strong>Shared requests and cache:</strong> Simultaneous requests for the same resource (same type and same absolute URL, however it is written) share a single download. Responses are stored in an in-memory cache of up to 100 entries; when the limit is exceeded, the oldest entry that is not in progress is removed (if all of them are, the limit is temporarily exceeded). Cached HTML is inserted again without a new request.</p>
-			<p><strong>Retry after failure:</strong> When downloading or applying a resource fails (network error, timeout, a request canceled by the browser, or an exception while running it), the entry is removed from the cache, and the error is reported to all instances that were waiting for that resource.</p>
-			<p>This way, a later attempt for the same resource, also from the <code>error</code> listener, makes a new request instead of reusing the error. A coordinator that is started again with <code>_components(element)</code> keeps its children that are ready and tries again the ones that failed: each of these gets a new instance, with the same ID.</p>
-			<p>The same applies to the coordinators inside it: only the ones that failed are started again.</p>
-			<p><strong>Errors in component JS:</strong> Each component’s JS code is wrapped in a <code>try/catch</code> block before it runs; that is why its top-level <code>let</code>, <code>const</code>, <code>class</code>, <code>async function</code>, and <code>function*</code> declarations are not global (<code>var</code> and <code>function</code> declarations are).</p>
-			<p>If it throws an exception, the library tags it with the component ID (in <code>e.name</code>, when the object allows it) and rethrows it, so it appears in the browser console; a value that is not an object (e.g., <code>throw 'text'</code>) is first converted into an <code>Error</code> with that message.</p>
-			<p>The wrapper also records when the code starts and when it finishes, so the load is considered failed whenever the code throws anything, even an exception that cannot be tagged (a frozen <code>Error</code>, a <code>DOMException</code>), or never starts (a syntax error, or a script blocked by the page’s <code>Content-Security-Policy</code>).</p>
-			<p>A <code>"use strict"</code> directive at the start of the file has no effect, because the code runs inside the block: for strict mode, wrap it in your own function, <code>(function(){ "use strict"; /* ... */ })();</code>.</p>
-			<p><strong>Global error listener:</strong> The library registers an <code>error</code> listener on <code>window</code> only to keep the syntax error of a component script that cannot be parsed, so that the component’s <code>error</code> event receives it. It does not stop or change any error and ignores the rest.</p>
-			<p><strong>Content Security Policy (CSP):</strong> The CSS and JS of the components are downloaded and inserted into the page, so a CSP must include at least <code>script-src 'self' blob:; style-src 'self' 'unsafe-inline'</code> and, in <code>connect-src</code> (or <code>default-src</code>), the origins of the components: <code>'self'</code> if they are on the same site.</p>
-			<p>If the CSS is blocked, the component loads without styles; if the JS is blocked, the component fails. With Trusted Types (<code>require-trusted-types-for 'script'</code>), the page also needs a <code>default</code> policy that accepts the HTML and the JS of the components.</p>
-			<p><strong>Addresses inside a component:</strong> The CSS is inserted in a <code>&lt;style&gt;</code> and the HTML in the page, so <code>url(...)</code>, <code>src</code>, and <code>href</code> are resolved from the address of the page (or from its <code>&lt;base&gt;</code>), not from the component’s folder: write them starting with <code>/</code>, or complete. In its JS, <code>import()</code> only accepts a complete address: <code>import(new URL('/components/chart/lib.js', document.baseURI).href)</code>.</p>
-			<p><strong>Fallback and event handover:</strong> If the JS of a component that has a <code>fallback</code> fails, the library removes the failed instance from the registry and creates the fallback instance with the same ID.</p>
-			<p>Queued events and the original instance’s listeners are transferred to the new one, except those for <code>ready</code> and <code>error</code>: those stay on the original instance, which emits them when the fallback finishes (<code>ready</code> receives <code>{ replacedBy: fallbackInstance }</code>).</p>
-			<p>From then on, <code>_components.get(id)</code> returns the new instance, and the previous reference no longer accepts <code>on()</code>, <code>once()</code>, <code>off()</code>, or <code>emit()</code> (it logs a warning).</p>
-			<p><strong>Cleanup when leaving the DOM:</strong> The library uses a single <code>MutationObserver</code> on the document, which checks after every change in the <code>body</code>, or when another one replaces it, whether each instance’s element is still in the DOM.</p>
-			<p>When it has been removed (for example, when switching views with a router), its <code>_destroy()</code> is called: the instance leaves the registry and stops waiting for its dependencies.</p>
-			<p>An element that has not been added yet when the page changes is treated the same way, with a warning in the console: add it before starting it, or in the same task.</p>
-			<p>If it was still loading, the load is discarded: the responses that arrive later are not applied (its JS does not run, and neither its element nor its state changes), and the callbacks waiting for that load (those passed to its internal <code>start()</code> method, for example by its coordinator) receive an error whose <code>type</code> is <code>'destroyed'</code>; its coordinator treats it as a non-critical failure and continues.</p>
-			<p>A CSS or JS file that another instance still in the DOM is waiting for is applied for that instance; if none is waiting, it leaves the cache, and a later load downloads it again. A coordinator that is removed does not start its following steps, and the components waiting for a removed instance that was not ready yet fail. <code>_components.resetCache()</code> discards the loads in progress the same way.</p>
+			<p><strong>Shared requests and cache:</strong> Simultaneous requests for the same resource share a single download. Responses are kept in an in-memory cache of up to 100 entries, from which the oldest one is removed.</p>
+			<p><strong>Retry after failure:</strong> A resource that fails is not cached: a later attempt, also from the <code>error</code> listener, makes a new request. A coordinator that is started again with <code>_components(element)</code> keeps its children that are ready and tries again the ones that failed, with the same ID.</p>
+			<p><strong>Errors in component JS:</strong> If the code throws an exception, the library tags it with the component ID (in <code>e.name</code>) and rethrows it, so it appears in the console. The load also fails if the code cannot start: a syntax error, or a script blocked by the page’s <code>Content-Security-Policy</code>.</p>
+			<p>The code runs inside a <code>try/catch</code> block, so its top-level <code>let</code>, <code>const</code>, <code>class</code>, <code>async function</code>, and <code>function*</code> declarations are not global (<code>var</code> and <code>function</code> are), and a <code>"use strict"</code> directive at the start has no effect: for strict mode, wrap it in a function, <code>(function(){ "use strict"; /* ... */ })();</code>.</p>
+			<p><strong>Global error listener:</strong> The library registers an <code>error</code> listener on <code>window</code> only to receive the syntax errors of the component scripts. It does not stop or change any error.</p>
+			<p><strong>Content Security Policy (CSP):</strong> It must include at least <code>script-src 'self' blob:; style-src 'self' 'unsafe-inline'</code> and, in <code>connect-src</code>, the origins of the components. If the CSS is blocked, the component loads without styles; if the JS is blocked, it fails. With Trusted Types (<code>require-trusted-types-for 'script'</code>), the page also needs a <code>default</code> policy that accepts the HTML and the JS of the components.</p>
+			<p><strong>Addresses inside a component:</strong> <code>url(...)</code>, <code>src</code>, and <code>href</code> are resolved from the address of the page, not from the component’s folder: write them starting with <code>/</code>, or complete. In its JS, <code>import()</code> only accepts a complete address: <code>import(new URL('/components/chart/lib.js', document.baseURI).href)</code>.</p>
+			<p><strong>Fallback and event handover:</strong> The fallback instance replaces the failed one in the registry, with the same ID, and receives its queued events and its listeners, except those of <code>ready</code> and <code>error</code>: the original instance emits them when the fallback finishes (<code>ready</code> receives <code>{ replacedBy: fallbackInstance }</code>), and it no longer accepts <code>on()</code>, <code>once()</code>, <code>off()</code>, or <code>emit()</code>.</p>
+			<p><strong>Cleanup when leaving the DOM:</strong> When the element of an instance is removed from the page (for example, when a router switches views), the instance is destroyed: it leaves the registry, its load in progress is discarded, and the components that were waiting for it fail. Its coordinator continues with the others.</p>
+			<p>Add an element to the page before starting it, or in the same task: otherwise, it is treated as removed.</p>
 		</section>
 	</main>
 </div>

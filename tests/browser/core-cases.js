@@ -21,7 +21,7 @@
       tags = _dom(document.all).get('tagName');
     }
     finally { console.error = saved; }
-    T.check('R-NUC-11: _dom(document.all) reaches its elements, although the list is falsy',
+    T.check('_dom(document.all) reaches its elements, although the list is falsy',
       visited > 3 && visited === document.all.length && Object.prototype.toString.call(tags) === '[object Array]' && tags[0] === 'HTML' && !errors.length,
       [visited, document.all.length, Object.prototype.toString.call(tags), errors]);
 
@@ -30,7 +30,7 @@
     document.body.appendChild(box);
     _events(box.getElementsByClassName('live')).on('click', function () { ran++; this.className = ''; });
     _events(box.getElementsByClassName('live')).on('click');
-    T.check('R-NUC-6: a manual trigger reaches every element of a live collection', ran === 4 && box.getElementsByClassName('live').length === 0, [ran, box.innerHTML]);
+    T.check('a manual trigger reaches every element of a live collection', ran === 4 && box.getElementsByClassName('live').length === 0, [ran, box.innerHTML]);
     document.body.removeChild(box);
 
     T.done();
@@ -45,12 +45,12 @@
     host.innerHTML = 'text<!-- comment -->';
     host.setAttribute('title', 'x');
 
-    T.check('H-02.4a: document.all is typed as a collection', types(document.all) === 'Object, HTMLAllCollection, Nodes', types(document.all));
+    T.check('document.all is typed as a collection', types(document.all) === 'Object, HTMLAllCollection, Nodes', types(document.all));
 
     var nodes = { text: host.firstChild, comment: host.lastChild, fragment: document.createDocumentFragment(), attribute: host.attributes[0] };
     for (var name in nodes) {
       var result = types(nodes[name]);
-      T.check('H-02.4b: ' + name + ' nodes are a "Node" without a "Node.<TAG>" subtype', /, Node$/.test(result) && result.indexOf('Node.') === -1, result);
+      T.check('' + name + ' nodes are a "Node" without a "Node.<TAG>" subtype', /, Node$/.test(result) && result.indexOf('Node.') === -1, result);
     }
 
     T.check('Control: elements keep their "Node.<TAG>" subtype', types(document.createElement('div')) === 'Object, HTMLDivElement, Node, Node.DIV', types(document.createElement('div')));
@@ -61,7 +61,7 @@
       'title tr track u ul var video wbr').split(' ').filter(function (tag) {
       return !new RegExp(', Node, Node\\.' + tag.toUpperCase() + '$').test(types(document.createElement(tag)));
     });
-    T.check('X-NUC-1: every element of the HTML standard is a "Node" with its "Node.<TAG>"', missing.length === 0, missing);
+    T.check('every element of the HTML standard is a "Node" with its "Node.<TAG>"', missing.length === 0, missing);
 
     // Circular references with several branches: reported and followed by the next call, it would practically never end
     var circle = { name: 'circle' }, calls = 0, thrown;
@@ -69,7 +69,7 @@
     instance.fn({ Object: { walk: function (args) { calls++; instance(args[0].left).walk(); instance(args[0].right).walk(); } } });
     try { instance(circle).walk(); }
     catch (e) { thrown = e; }
-    T.check('X-NUC-2: a stack overflow is thrown, also with errors: "console"', thrown instanceof Error && /call stack|recursion/i.test(thrown.message) && calls < 1e5, [String(thrown), calls]);
+    T.check('a stack overflow is thrown, also with errors: "console"', thrown instanceof Error && /call stack|recursion/i.test(thrown.message) && calls < 1e5, [String(thrown), calls]);
 
     T.check('Control: collections are "Nodes"', types(document.querySelectorAll('script')) === 'Object, NodeList, Nodes' && types(document.getElementsByTagName('script')) === 'Object, HTMLCollection, Nodes',
       [types(document.querySelectorAll('script')), types(document.getElementsByTagName('script'))]);
@@ -79,7 +79,7 @@
     form.innerHTML = '<input type="radio" name="r"><input type="radio" name="r"><select name="s"><option>1</select>';
     var lists = { HTMLFormControlsCollection: form.elements, HTMLOptionsCollection: form.elements.s.options, RadioNodeList: form.elements.r };
     for (var list in lists) {
-      T.check('NUC-1: ' + list + ' is "Nodes"', types(lists[list]) === 'Object, ' + list + ', Nodes', types(lists[list]));
+      T.check('' + list + ' is "Nodes"', types(lists[list]) === 'Object, ' + list + ', Nodes', types(lists[list]));
     }
 
     var xml = document.implementation.createDocument(null, 'root', null);
@@ -88,7 +88,7 @@
       CDATASection: [xml.createCDATASection('text'), 'Node'], ShadowRoot: [document.createElement('div').attachShadow({ mode: 'open' }), 'Node']
     };
     for (var other in others) {
-      T.check((other === 'HTMLDocument' ? 'Control: ' : 'R-NUC-8: ') + other + ' is "' + others[other][1] + '"', types(others[other][0]) === 'Object, ' + other + ', ' + others[other][1], types(others[other][0]));
+      T.check((other === 'HTMLDocument' ? 'Control: ' : '') + other + ' is "' + others[other][1] + '"', types(others[other][0]) === 'Object, ' + other + ', ' + others[other][1], types(others[other][0]));
     }
 
     load('dom', function () { load('events', with_extensions); });

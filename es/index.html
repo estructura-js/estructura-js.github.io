@@ -61,7 +61,7 @@
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Cross-platform",
       "description": "Un framework de JavaScript ligero y sin dependencias que permite asignar funciones que se vincularán automáticamente a tipos de datos personalizados o extendidos, basándose en uno o varios argumentos.",
-      "softwareVersion": "1.24.2",
+      "softwareVersion": "1.24.3",
       "author": {
         "@type": "Person",
         "name": "Elias Francisco Alvarado Soshina",
@@ -76,7 +76,7 @@
 	<header class="site-bar">
 		<div class="site-bar-inner">
 			<a class="site-brand" href="./" aria-label="Estructura: inicio"><img class="site-brand-logo" src="../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
-			<span class="site-version" title="Versión del núcleo">v1.24.2</span>
+			<span class="site-version" title="Versión del núcleo">v1.24.3</span>
 			<nav class="site-links" aria-label="Sitio">
 				<a href="guide/">Guía</a>
 				<a href="./#extensions">Extensiones</a>
@@ -125,7 +125,7 @@
 				<li>
 					<div>
 						<h3>Instalación</h3>
-						<p>Con npm, desde un CDN o como módulo ES. El paquete npm incluye las declaraciones de tipos para TypeScript.</p>
+						<p>Con npm, desde un CDN o como módulo ES.</p>
 					</div>
 					<ul class="docs-options" aria-label="Opciones de instalación">
 						<li>
@@ -182,7 +182,6 @@ _e('ab', 3).repeat();    //&gt; "ababab"</code><button type="button" aria-live="
 
 		<section>
 			<h2 id="docs">API del núcleo</h2>
-			<p>Seis funciones, cada una con su referencia en la guía.</p>
 			<ul class="home-api">
 				<li><a href="guide/#call"><code>_e(arg1, arg2, …)</code><span>Despachador: resuelve los tipos de sus argumentos, ejecuta los manejadores que coinciden y devuelve los métodos asignados a esa secuencia.</span></a></li>
 				<li><a href="guide/#fn"><code>_e.fn(assignments)</code><span>Registra métodos y manejadores para tipos, subtipos, alias o secuencias de tipos.</span></a></li>
@@ -195,23 +194,23 @@ _e('ab', 3).repeat();    //&gt; "ababab"</code><button type="button" aria-live="
 
 		<section>
 			<h2 id="extensions">Extensiones</h2>
-			<p>Un conjunto modular de librerías para el desarrollo frontend, construidas sobre el núcleo. Son scripts UMD, publicados como versiones candidatas (RC) bajo licencia AGPL v3, con licencia comercial disponible.</p>
+			<p>Librerías modulares para el desarrollo frontend, construidas sobre el núcleo. Son scripts UMD en fase de versión candidata (RC), con licencia AGPL v3 o comercial.</p>
 			<div class="ext-groups">
 				<div>
 				<h3>DOM y reactividad</h3>
 				<ul class="ext-list">
 					<li class="ext-item" id="ext_dom">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/dom/">DOM</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/dom/">DOM</a><span class="docs-badge">RC6</span></div>
 						<p>Lee y modifica propiedades del DOM con selectores, nodos o listas, con sanitización de URL.</p>
 						<p class="ext-item-meta">ES5+</p>
 					</li>
 					<li class="ext-item" id="ext_events">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/events/">Events</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/events/">Events</a><span class="docs-badge">RC6</span></div>
 						<p>Eventos con namespaces, modos (once, capture, passive, signal), pausa y disparo manual.</p>
 						<p class="ext-item-meta">ES5/ES6+</p>
 					</li>
 					<li class="ext-item" id="ext_reactive">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/reactive/">Reactive</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/reactive/">Reactive</a><span class="docs-badge">RC6</span></div>
 						<p>Plantillas {{ }} con enlace de datos bidireccional entre el estado y el DOM.</p>
 						<p class="ext-item-meta">ES6+</p>
 					</li>
@@ -221,17 +220,17 @@ _e('ab', 3).repeat();    //&gt; "ababab"</code><button type="button" aria-live="
 				<h3>Arquitectura</h3>
 				<ul class="ext-list">
 					<li class="ext-item" id="ext_components">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/components/">Components</a><span class="docs-badge">RC6</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/components/">Components</a><span class="docs-badge">RC7</span></div>
 						<p>Carga declarativa de componentes HTML, CSS y JS con orquestación, dependencias y contingencias.</p>
 						<p class="ext-item-meta">ES5/ES6+ · Dependencia: HTTP</p>
 					</li>
 					<li class="ext-item" id="ext_handlers">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/handlers/">Handlers</a><span class="docs-badge">RC6</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/handlers/">Handlers</a><span class="docs-badge">RC7</span></div>
 						<p>Lógica declarativa con atributos <code>data-e-handler</code>: middlewares, estados de éxito/error y ciclo de vida.</p>
 						<p class="ext-item-meta">ES5/ES6+ · Dependencia: Events</p>
 					</li>
 					<li class="ext-item" id="ext_routing">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/routing/">Routing</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/routing/">Routing</a><span class="docs-badge">RC6</span></div>
 						<p>Enrutamiento SPA con parámetros, middlewares encadenados y la API History.</p>
 						<p class="ext-item-meta">ES6+</p>
 					</li>
@@ -241,12 +240,12 @@ _e('ab', 3).repeat();    //&gt; "ababab"</code><button type="button" aria-live="
 				<h3>Red y almacenamiento</h3>
 				<ul class="ext-list">
 					<li class="ext-item" id="ext_http">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/http/">HTTP</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/http/">HTTP</a><span class="docs-badge">RC6</span></div>
 						<p>Peticiones HTTP sobre XMLHttpRequest, con callbacks o promesas, JSON y control de errores.</p>
 						<p class="ext-item-meta">ES3/ES5+</p>
 					</li>
 					<li class="ext-item" id="ext_sqlite_frontend">
-						<div class="ext-item-head"><a class="ext-item-title" href="extensions/sqlite.frontend/">SQLite Frontend</a><span class="docs-badge">RC5</span></div>
+						<div class="ext-item-head"><a class="ext-item-title" href="extensions/sqlite.frontend/">SQLite Frontend</a><span class="docs-badge">RC6</span></div>
 						<p>SQLite en WebAssembly dentro de un Web Worker, con persistencia en OPFS.</p>
 						<p class="ext-item-meta">ES6+ · Autoalojada</p>
 					</li>
@@ -277,7 +276,7 @@ _e('ab', 3).repeat();    //&gt; "ababab"</code><button type="button" aria-live="
 						<legend>Versión</legend>
 						<div class="home-options">
 							<label><input type="radio" name="version" value="latest" checked> Última</label>
-							<label><input type="radio" name="version" value="fixed"> Fijada: v1.24.2</label>
+							<label><input type="radio" name="version" value="fixed"> Fijada: v1.24.3</label>
 						</div>
 					</fieldset>
 				</form>
@@ -306,17 +305,17 @@ import './estructura.handlers.js';</code><button type="button" aria-live="polite
 					<ul>
 						<li>El orden de carga se mantiene: HTTP antes que Components, y Events antes que Handlers.</li>
 						<li>Las extensiones guardan su estado en instancias con nombre del núcleo (<code>http</code>, <code>dom</code>, <code>events</code>, <code>handlers</code>, <code>components</code>, <code>reactive</code>, <code>routing</code>, <code>sqlite_frontend</code>): no use esos nombres para sus propias instancias. Sobre ellas, <code>.config()</code> solo cambia <code>errors</code> (en HTTP, nada).</li>
-						<li>Cargar otra vez una extensión no tiene efecto: la segunda carga se ignora con un aviso.</li>
+						<li>Una segunda carga de la misma extensión se ignora con un aviso.</li>
 					</ul>
 				</details>
 				<details>
 					<summary>Fijación de versión</summary>
 					<p>Las direcciones de «Última» sirven siempre la versión más reciente. Para controlar cuándo actualizar, use las de la etiqueta de una versión, la misma para todos los archivos:</p>
 <pre><code class="language-html">&lt;!-- Núcleo --&gt;
-&lt;script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.2/estructura.umd.min.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.3/estructura.umd.min.js"&gt;&lt;/script&gt;
 &lt;!-- Extensión --&gt;
-&lt;script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.2/extensions/http/estructura.http.min.js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
-					<p><code>v1.24.2</code> es la etiqueta de esa versión en el repositorio, con el mismo núcleo que el paquete npm <code>estructura-js@1.24.2</code>. Con <code>.js</code> en lugar de <code>.min.js</code>, el archivo se sirve sin minificar.</p>
+&lt;script src="https://cdn.jsdelivr.net/gh/estructura-js/estructura-js.github.io@v1.24.3/extensions/http/estructura.http.min.js"&gt;&lt;/script&gt;</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
+					<p><code>v1.24.3</code> es la etiqueta de esa versión en el repositorio, con el mismo núcleo que el paquete npm <code>estructura-js@1.24.3</code>. Con <code>.js</code> en lugar de <code>.min.js</code>, el archivo se sirve sin minificar.</p>
 				</details>
 			</div>
 		</section>
@@ -339,8 +338,8 @@ import './estructura.handlers.js';</code><button type="button" aria-live="polite
 		</section>
 
 		<section>
-			<h2 id="news">Novedades de v1.24.2</h2>
-			<p>Correcciones de errores en el núcleo y en las extensiones. No cambian la API documentada, los valores por defecto ni el tiempo de despacho.</p>
+			<h2 id="news">Novedades de v1.24.3</h2>
+			<p>El mismo comportamiento con menos código: el núcleo ocupa un 46&nbsp;% menos (31&nbsp;KB, 9&nbsp;KB con gzip) y las extensiones, entre un 9&nbsp;% y un 24&nbsp;% menos. No cambian la API documentada ni los valores por defecto. La v1.24.2 trajo estas correcciones:</p>
 			<div class="home-pair">
 				<div>
 					<h3>Núcleo</h3>

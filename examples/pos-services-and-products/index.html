@@ -89,80 +89,78 @@
 			<nav aria-label="Application sections">
 				<h2 class="app-sidebar-title">Sections</h2>
 				<ul class="app-navigation">
-					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="products-services" data-e-handler="selectSection" data-e-handler-id="section-products-services" data-e-handler-event="click">Services and products</a></li>
-					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="invoicing" data-e-handler="selectSection" data-e-handler-id="section-invoicing" data-e-handler-event="click" aria-current="page">Invoicing</a></li>
-					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="income" data-e-handler="selectSection" data-e-handler-id="section-income" data-e-handler-event="click">Income</a></li>
-					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="expenses" data-e-handler="selectSection" data-e-handler-id="section-expenses" data-e-handler-event="click">Expenses</a></li>
-					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="partial-payments" data-e-handler="selectSection" data-e-handler-id="section-partial-payments" data-e-handler-event="click">Partial payments</a></li>
-					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="users" data-e-handler="selectSection" data-e-handler-id="section-users" data-e-handler-event="click">Users</a></li>
-					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="user-payments" data-e-handler="selectSection" data-e-handler-id="section-user-payments" data-e-handler-event="click">Payments to users</a></li>
-					<li><a href="#app-content" data-pvsp-section-link data-pvsp-section="settings" data-e-handler="selectSection" data-e-handler-id="section-settings" data-e-handler-event="click">Settings</a></li>
+					<li><a href="#app-content" data-pvsp-section="products-services" data-e-handler="selectSection" data-e-handler-id="section-products-services" data-e-handler-event="click">Services and products</a></li>
+					<li><a href="#app-content" data-pvsp-section="invoicing" data-e-handler="selectSection" data-e-handler-id="section-invoicing" data-e-handler-event="click" aria-current="page">Invoicing</a></li>
+					<li><a href="#app-content" data-pvsp-section="income" data-e-handler="selectSection" data-e-handler-id="section-income" data-e-handler-event="click">Income</a></li>
+					<li><a href="#app-content" data-pvsp-section="expenses" data-e-handler="selectSection" data-e-handler-id="section-expenses" data-e-handler-event="click">Expenses</a></li>
+					<li><a href="#app-content" data-pvsp-section="partial-payments" data-e-handler="selectSection" data-e-handler-id="section-partial-payments" data-e-handler-event="click">Partial payments</a></li>
+					<li><a href="#app-content" data-pvsp-section="users" data-e-handler="selectSection" data-e-handler-id="section-users" data-e-handler-event="click">Users</a></li>
+					<li><a href="#app-content" data-pvsp-section="user-payments" data-e-handler="selectSection" data-e-handler-id="section-user-payments" data-e-handler-event="click">Payments to users</a></li>
+					<li><a href="#app-content" data-pvsp-section="settings" data-e-handler="selectSection" data-e-handler-id="section-settings" data-e-handler-event="click">Settings</a></li>
 				</ul>
 			</nav>
 		</aside>
 
-		<section id="app-content" class="app-content" data-pvsp-active-section="invoicing" aria-labelledby="app-content-title">
+		<section id="app-content" class="app-content" aria-labelledby="app-content-title">
 			<header class="app-content-header">
 				<h2 id="app-content-title" class="app-content-title">Invoicing</h2>
-				<div class="app-toolbar-search" role="search" data-pvsp-workspace-toolbar>
+				<div class="app-toolbar-search" role="search" data-pvsp-view="workspace">
 					<label for="app-search">Search</label>
 					<input id="app-search" type="search" name="search" autocomplete="off" placeholder="Search invoicing">
 				</div>
-				<div class="app-toolbar-actions" role="group" aria-label="Section options" data-pvsp-workspace-toolbar>
-					<button type="button" data-primary data-pvsp-action="new">New</button>
-					<button type="button" data-pvsp-action="filter">Filter</button>
-					<button type="button" data-pvsp-action="export">Export</button>
-					<button type="button" data-pvsp-action="more" aria-label="More options">More</button>
+				<div class="app-toolbar-actions" role="group" aria-label="Section options" data-pvsp-view="workspace">
+					<button type="button" data-primary>New</button>
+					<button type="button">Filter</button>
+					<button type="button">Export</button>
+					<button type="button" aria-label="More options">More</button>
 				</div>
 			</header>
 			<div class="app-content-body">
 				<p class="demo-note">Layout demo: the sections and the panels work. The records, the search, the buttons next to it and the settings are placeholders.</p>
-				<section class="app-view" data-pvsp-view="workspace" data-pvsp-workspace-region data-hidden="no" aria-label="Section records">
-					<div class="app-table-wrapper">
-						<div class="app-table-scroll" role="group" aria-labelledby="app-table-caption" tabindex="0">
-						<table class="app-data-table" data-pvsp-table>
+				<section class="app-view" data-pvsp-view="workspace" data-hidden="no" aria-label="Section records">
+					<div class="app-table-scroll" role="group" aria-labelledby="app-table-caption" tabindex="0">
+						<table class="app-data-table">
 							<caption id="app-table-caption" class="visually-hidden">Records in the selected section</caption>
 							<thead>
 								<tr>
-									<th scope="col" data-pvsp-column="1">Column 1</th>
-									<th scope="col" data-pvsp-column="2">Column 2</th>
-									<th scope="col" data-pvsp-column="3">Column 3</th>
-									<th scope="col" data-pvsp-column="4">Column 4</th>
-									<th scope="col" data-pvsp-column="5">Column 5</th>
-									<th scope="col" data-pvsp-column="6">Column 6</th>
-									<th scope="col" data-pvsp-column="7">Column 7</th>
-									<th scope="col" data-pvsp-column="8">Column 8</th>
+									<th scope="col">Column 1</th>
+									<th scope="col">Column 2</th>
+									<th scope="col">Column 3</th>
+									<th scope="col">Column 4</th>
+									<th scope="col">Column 5</th>
+									<th scope="col">Column 6</th>
+									<th scope="col">Column 7</th>
+									<th scope="col">Column 8</th>
 								</tr>
 							</thead>
 							<tbody>
-								<tr data-pvsp-row="1"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="2"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="3"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="4"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="5"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="6"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="7"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="8"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="9"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="10"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="11"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="12"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="13"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="14"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="15"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="16"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="17"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="18"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="19"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
-								<tr data-pvsp-row="20"><td data-pvsp-cell="1">--</td><td data-pvsp-cell="2">--</td><td data-pvsp-cell="3">--</td><td data-pvsp-cell="4">--</td><td data-pvsp-cell="5">--</td><td data-pvsp-cell="6">--</td><td data-pvsp-cell="7">--</td><td data-pvsp-cell="8">--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+								<tr><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
 							</tbody>
 						</table>
-						</div>
 					</div>
 				</section>
 
-				<section class="app-lower-panel" data-pvsp-workspace-region data-hidden="no" aria-label="Details and summary">
-					<article class="app-selection-detail app-accordion">
+				<section class="app-lower-panel" data-pvsp-view="workspace" data-hidden="no" aria-label="Details and summary">
+					<article class="app-selection-detail">
 						<button
 							class="app-accordion-toggle"
 							data-e-handler="accordion"
@@ -170,14 +168,13 @@
 							data-e-handler-event="click"
 							data-e-handler-data="#selection-detail-content"
 							aria-controls="selection-detail-content"
-							data-pvsp-accordion-toggle
 							aria-expanded="true"
 							type="button">Selection details</button>
-						<div id="selection-detail-content" class="app-accordion-content" data-pvsp-accordion-content data-hidden="no">
+						<div id="selection-detail-content" class="app-accordion-content" data-hidden="no">
 							<p>Select a row to view its details.</p>
 						</div>
 					</article>
-					<aside class="app-summary app-accordion">
+					<aside class="app-summary">
 						<button
 							class="app-accordion-toggle"
 							data-e-handler="accordion"
@@ -185,10 +182,9 @@
 							data-e-handler-event="click"
 							data-e-handler-data="#summary-content"
 							aria-controls="summary-content"
-							data-pvsp-accordion-toggle
 							aria-expanded="true"
 							type="button">Summary</button>
-						<div id="summary-content" class="app-accordion-content" data-pvsp-accordion-content data-hidden="no">
+						<div id="summary-content" class="app-accordion-content" data-hidden="no">
 							<dl class="app-summary-list">
 								<div><dt>Records</dt><dd>0</dd></div>
 								<div><dt>Total</dt><dd>0.00</dd></div>
@@ -234,7 +230,7 @@
 	</main>
 
 	<footer>
-	    <span><a href="../../">Documentation</a> · <a target="_blank" rel="noopener noreferrer" href="https://github.com/estructura-js/estructura-js.github.io/tree/main/examples/pos-services-and-products">Code</a> · <a class="site-lang" href="../../es/examples/pos-services-and-products/" hreflang="es" lang="es">Español</a> · &copy; 2026 <a href="https://okzgn.com">OKZGN</a></span>
+		<span><a href="../../">Documentation</a> · <a target="_blank" rel="noopener noreferrer" href="https://github.com/estructura-js/estructura-js.github.io/tree/main/examples/pos-services-and-products">Code</a> · <a class="site-lang" href="../../es/examples/pos-services-and-products/" hreflang="es" lang="es">Español</a> · &copy; 2026 <a href="https://okzgn.com">OKZGN</a></span>
 	</footer>
 </body>
 </html>

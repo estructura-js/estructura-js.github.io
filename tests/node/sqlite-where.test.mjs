@@ -15,7 +15,7 @@ const get = async (where) => (await send({ get: { user: { where } } })).get.user
 const users = (response) => (response.result || []).map((row) => row.user).sort();
 const otherRows = async () => Number((await send({ sql: 'SELECT count(*) AS c FROM other' })).sql.result[0].c);
 
-test('H-11.1a: operators that would insert raw SQL are rejected', async () => {
+test('operators that would insert raw SQL are rejected', async () => {
   for (const operator of ['OR', 'AND', ' or ', 'Not', 'EXISTS', 'NOT EXISTS', '~']) {
     const response = await get({ user: { [operator]: '1=1' } });
     assert.match(String(response.error), /Unsupported operator/, operator);
@@ -23,7 +23,7 @@ test('H-11.1a: operators that would insert raw SQL are rejected', async () => {
   }
 });
 
-test('H-11.1a: a crafted condition cannot run other statements', async () => {
+test('a crafted condition cannot run other statements', async () => {
   await get({ user: { OR: '1=1); DELETE FROM other; --' } });
   assert.equal(await otherRows(), 1);
   const removal = (await send({ del: { user: { where: { user: { OR: '1=1); DROP TABLE other; --' } } } } })).del.user;
@@ -52,7 +52,7 @@ const resetScores = async () => {
   }
 };
 
-test('H-11.1b: BETWEEN and NOT BETWEEN take [min, max] as two parameters', async () => {
+test('BETWEEN and NOT BETWEEN take [min, max] as two parameters', async () => {
   try {
     await resetScores();
     assert.deepEqual(numbers(await scoresOf({ n: { BETWEEN: [2, 4] } })), [2, 3, 4]);
@@ -74,7 +74,7 @@ test('H-11.1b: BETWEEN and NOT BETWEEN take [min, max] as two parameters', async
   }
 });
 
-test('H-11.1b: BETWEEN without an array of two values leaves an error on the key', async () => {
+test('BETWEEN without an array of two values leaves an error on the key', async () => {
   try {
     await resetScores();
     for (const operator of ['BETWEEN', 'NOT BETWEEN']) {
@@ -93,7 +93,7 @@ test('H-11.1b: BETWEEN without an array of two values leaves an error on the key
   }
 });
 
-// N-21: a BigInt written directly as the value of a column, on its own table. Messages go through structuredClone(),
+// A BigInt written directly as the value of a column, on its own table. Messages go through structuredClone(),
 // as with postMessage(), which keeps a BigInt.
 const owners = (message) => send(structuredClone(Object.assign({ table: 'owners' }, message)));
 const ownerRows = (response) => (response.result || []).map((row) => row.owner + row.n).sort();
@@ -108,7 +108,7 @@ const resetOwners = async () => {
   }
 };
 
-test('N-21: a BigInt in a "where" object is a condition, like the same number', async () => {
+test('a BigInt in a "where" object is a condition, like the same number', async () => {
   try {
     await resetOwners();
     assert.deepEqual(ownerRows(await ownersWhere({ n: 2n })), ['ana2', 'bob2']);
@@ -122,7 +122,7 @@ test('N-21: a BigInt in a "where" object is a condition, like the same number', 
   }
 });
 
-test('N-21: .set() and .del() with a BigInt in "where" only affect the rows that match it', async () => {
+test('.set() and .del() with a BigInt in "where" only affect the rows that match it', async () => {
   try {
     await resetOwners();
     const updated = (await owners({ set: { n: { set: 3, query: { where: { owner: 'bob', n: 2n } } } } })).set.n;
@@ -138,7 +138,7 @@ test('N-21: .set() and .del() with a BigInt in "where" only affect the rows that
   }
 });
 
-test('N-21: a BigInt outside the 64-bit range leaves an error on the key and changes nothing', async () => {
+test('a BigInt outside the 64-bit range leaves an error on the key and changes nothing', async () => {
   try {
     await resetOwners();
     for (const n of [2n ** 63n, -(2n ** 63n) - 1n]) {
@@ -166,12 +166,12 @@ test('Control: a BigInt inside an operator object was already a parameter', asyn
   }
 });
 
-// SQL-7 and R-SQL-3 run on their own table, and make "users" active again at the end
+// These run on their own table, and make "users" active again at the end
 const people = (message) => send(Object.assign({ table: 'people' }, message));
 const peopleOf = async (where) => (await people({ get: { name: { where } } })).get.name;
 const names = (response) => (response.result || []).map((row) => row.name).sort();
 
-test('SQL-7: undefined in a "where" object is an error, not NULL', async () => {
+test('undefined in a "where" object is an error, not NULL', async () => {
   try {
     await people({ column: 'name' });
     await people({ sql: 'DELETE FROM people' });
@@ -193,7 +193,7 @@ test('SQL-7: undefined in a "where" object is an error, not NULL', async () => {
   }
 });
 
-test('R-SQL-3: null in IN and NOT IN is the value NULL, which selects no row', async () => {
+test('null in IN and NOT IN is the value NULL, which selects no row', async () => {
   try {
     assert.deepEqual(names(await peopleOf({ name: { 'NOT IN': null } })), []);
     assert.deepEqual(names(await peopleOf({ name: { in: null } })), []);
@@ -212,7 +212,7 @@ test('R-SQL-3: null in IN and NOT IN is the value NULL, which selects no row', a
   }
 });
 
-test('T-SQL-9: .set() and .del() do not run without one of the conditions of their "where"', async () => {
+test('.set() and .del() do not run without one of the conditions of their "where"', async () => {
   // What could not be a condition was left out, and the query ran with the rest: over more rows than the ones requested
   const ignored = [
     [{ name: 'ann', score: { '=>': 5 } }, 'score =>'],
@@ -252,14 +252,14 @@ test('T-SQL-9: .set() and .del() do not run without one of the conditions of the
   }
 });
 
-test('SQL-7: COUNT takes one column, and "*" can go with other columns', async () => {
+test('COUNT takes one column, and "*" can go with other columns', async () => {
   try {
     const twoColumns = (await people({ get: { 'name, _auto_id': { count: true } } })).get['name, _auto_id'];
     assert.match(String(twoColumns.error), /COUNT accepts only one column or "\*"/);
     assert.equal((await people({ get: { name: { count: true } } })).get.name.result, 2);
     const distinctAll = (await people({ get: { '*': { count: true, distinct: true } } })).get['*'];
     assert.match(String(distinctAll.error), /requires a column instead of "\*"/);
-    // "*" used to be dropped, and only "name" was returned
+    // "*" is not dropped
     const row = (await people({ get: { '*, name': 1 } })).get['*, name'].result[0];
     assert.deepEqual(Object.keys(row).sort(), ['_auto_id', 'name']);
     // In an UPDATE or a DELETE, "*" is not a column

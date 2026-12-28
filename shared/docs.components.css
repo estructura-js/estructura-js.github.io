@@ -1,4 +1,4 @@
-/* shared/docs.components.css — reusable components of the text: headings, lists, code, buttons, tabs, callouts, demo. */
+/* shared/docs.components.css — headings, lists, code, buttons, tabs, callouts, and demo */
 
 /* ---------- Rhythm of the content ---------- */
 .docs-main > section { margin-top: 3.5rem; }
@@ -48,7 +48,7 @@ main section ul:not([class]) > li::before {
   background: var(--docs-line-strong);
 }
 
-/* API rows: the name (with its type) on a line of its own, and below what it does. Each row has its own address */
+/* API rows: the name, with its type, and below what it does */
 .docs-api { border-bottom: 1px solid var(--docs-line); }
 .docs-api > li { padding-block: 0.85rem; border-top: 1px solid var(--docs-line); }
 .docs-api > li > * + * { margin-top: 0.5rem; }
@@ -89,13 +89,12 @@ summary::before {
 details[open] > summary::before { transform: translateY(-0.1em) rotate(45deg); }
 details > * + * { margin-top: var(--docs-space-2); }
 details + details { margin-top: var(--docs-space-1) !important; }
-/* Animated opening (browsers with ::details-content; the rest open without animation) */
+
 details::details-content {
   block-size: 0; overflow: clip; opacity: 0;
   transition: block-size var(--docs-dur-3) var(--docs-ease), opacity var(--docs-dur-3) var(--docs-ease), content-visibility var(--docs-dur-3) allow-discrete;
 }
 details[open]::details-content { block-size: auto; opacity: 1; }
-/* Reduced motion: the content fades in and out, but its height does not grow or shrink */
 @media (prefers-reduced-motion: reduce) {
   details::details-content { transition: opacity var(--docs-dur-2) var(--docs-ease), content-visibility var(--docs-dur-2) allow-discrete; }
 }
@@ -114,13 +113,13 @@ pre code {
   font-size: 0.8125rem; line-height: 1.7; white-space: pre; overflow-x: auto;
   scrollbar-width: thin; scrollbar-color: var(--docs-code-scroll) transparent;
 }
-/* Before docs.js adds the bar with the language, its room is kept, so nothing moves */
+/* The room of the bar with the language, until docs.js adds it */
 pre::before { content: ''; display: block; height: 2.25rem; }
 pre:has(> .code-bar)::before { display: none; }
 .code-bar { display: flex; align-items: center; justify-content: space-between; height: 2.25rem; padding: 0 0.4rem 0 1.1rem; }
 .code-lang { color: var(--docs-code-comment); font-family: var(--docs-mono); font-size: 0.72rem; }
 
-/* Syntax colors: one warm key, so that the code belongs to the page. Names that you write stay in the ink of the code */
+/* Classes of highlight.js */
 .hljs-comment { color: var(--docs-code-comment); }
 :is(.hljs-keyword, .hljs-literal, .hljs-name, .hljs-meta) { color: var(--docs-code-keyword); }
 .hljs-tag { color: var(--docs-code-comment); }
@@ -129,7 +128,7 @@ pre:has(> .code-bar)::before { display: none; }
 :is(.hljs-attr, .hljs-attribute, .hljs-built_in, .hljs-type) { color: var(--docs-code-name); }
 .hljs-title { font-weight: 700; }
 
-/* Copy button. The icon is drawn with borders (the site’s CSP does not allow data: images) */
+/* Copy button. The CSP does not allow data: images: its icon is drawn with borders */
 button.copy {
   position: relative;
   min-height: 1.75rem; padding: 0.15rem 0.6rem 0.15rem 1.65rem;
@@ -138,7 +137,7 @@ button.copy {
 }
 pre > button.copy { position: absolute; top: 0.25rem; right: 0.4rem; }
 @media (scripting: none) { button.copy { display: none; } }
-/* On the dark of the code, and inside it: the block clips what is out of it */
+/* Inside the code: the block cuts what is out of it */
 pre :focus-visible { outline-color: var(--docs-mustard); outline-offset: -0.125rem; }
 button.copy::before, button.copy::after {
   content: ''; position: absolute; top: 50%; width: 0.55rem; height: 0.6rem;
@@ -147,7 +146,6 @@ button.copy::before, button.copy::after {
 button.copy::before { left: 0.55rem; margin-top: -0.42rem; border-right: 0; border-bottom: 0; }
 button.copy::after { left: 0.75rem; margin-top: -0.2rem; }
 button.copy:hover, button.copy:focus-visible { color: var(--docs-code-ink); background: var(--docs-code-hover); }
-/* Copy confirmation: mustard and a check mark */
 button.copy.is-copied, button.copy.is-copied:hover { color: var(--docs-on-mustard); background: var(--docs-mustard); }
 button.copy.is-copied::before { opacity: 0; }
 button.copy.is-copied::after {

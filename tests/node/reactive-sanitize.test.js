@@ -8,7 +8,7 @@ const { reactive: _reactive } = load('reactive');
 const SVG = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>';
 const sanitize = (value, name, el) => _reactive.sanitize(value, { type: 'attribute', name: name, element: el, variable: 'v' });
 
-test('H-03.1: no data: URL in elements that load a document', () => {
+test('no data: URL in elements that load a document', () => {
   quiet(() => {
     for (const tag of ['IFRAME', 'FRAME', 'EMBED', 'OBJECT']) {
       assert.equal(sanitize(SVG, 'src', element(tag)), '', tag);
@@ -19,7 +19,7 @@ test('H-03.1: no data: URL in elements that load a document', () => {
   });
 });
 
-test('H-03.2: "data" is a URL in <object> only', () => {
+test('"data" is a URL in <object> only', () => {
   quiet(() => {
     assert.equal(sanitize('javascript:alert(1)', 'data', element('OBJECT')), '');
     assert.equal(sanitize('data:text/html,<p>x</p>', 'data', element('OBJECT')), '');
@@ -28,7 +28,7 @@ test('H-03.2: "data" is a URL in <object> only', () => {
   });
 });
 
-test('REA-2: SVG animations of a URL attribute', () => {
+test('SVG animations of a URL attribute', () => {
   const animation = (tag, attributeName) => element(tag, { getAttribute: (name) => (name === 'attributeName' ? attributeName : null) });
   quiet(() => {
     for (const name of ['to', 'from', 'by', 'values']) {
@@ -47,7 +47,7 @@ test('REA-2: SVG animations of a URL attribute', () => {
   });
 });
 
-test('R-REA-2: names with a prefix, as in a DOM built with namespaces', () => {
+test('names with a prefix, as in a DOM built with namespaces', () => {
   const href = (name) => (name === 'attributeName' ? 'href' : null);
   quiet(() => {
     assert.equal(sanitize('javascript:alert(1)', 'x:href', element('a')), '');
@@ -61,7 +61,7 @@ test('R-REA-2: names with a prefix, as in a DOM built with namespaces', () => {
   });
 });
 
-test('R-REA-7: an element without getAttribute() does not make the sanitizer throw', () => {
+test('an element without getAttribute() does not make the sanitizer throw', () => {
   quiet(() => {
     assert.equal(sanitize('javascript:alert(1)', 'to', element('SET')), 'javascript:alert(1)');
     assert.equal(sanitize('href', 'attributeName', element('SET')), '');

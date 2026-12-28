@@ -33,7 +33,7 @@ FakeXHR.prototype.send = function (body) {
 };
 global.XMLHttpRequest = FakeXHR;
 
-test('H-05.1: a "__proto__" response header is kept as an own property', () => {
+test('a "__proto__" response header is kept as an own property', () => {
   const headers = parse_headers('Content-Type: text/plain\r\n__proto__: one\r\nX-A: 1\r\nx-a: 2\r\n__proto__: two\r\n');
   assert.ok(Object.prototype.hasOwnProperty.call(headers, '__proto__'));
   assert.equal(Object.getOwnPropertyDescriptor(headers, '__proto__').value, 'one, two');
@@ -47,7 +47,7 @@ test('Control: repeated headers are joined and names are lowercased', () => {
   assert.equal(headers.constructor, 'c');
 });
 
-test('H-05.2: GET and HEAD never hand "data" to send()', () => {
+test('GET and HEAD never hand "data" to send()', () => {
   for (const method of ['GET', 'HEAD', 'get']) {
     const control = _http({ url: '/x', method: method, data: Object.create(null) });
     assert.equal(typeof control.abort, 'function', method);
@@ -79,7 +79,7 @@ OldIEXHR.prototype.abort = function () {
   catch (e) { this.hostErrors.push(e.message); }
 };
 
-test('H-05.3: "status" is read safely when the engine throws (IE9 after abort)', () => {
+test('"status" is read safely when the engine throws (IE9 after abort)', () => {
   global.XMLHttpRequest = OldIEXHR;
   try {
     const calls = [];
@@ -97,7 +97,7 @@ test('H-05.3: "status" is read safely when the engine throws (IE9 after abort)',
   }
 });
 
-// N-20: a request that the browser refuses to start. The step named in RefusingXHR.refuse throws, as open() does
+// A request that the browser refuses to start. The step named in RefusingXHR.refuse throws, as open() does
 // with a URL that the browser cannot parse, or setRequestHeader() with an invalid header name.
 function RefusingXHR() {
   FakeXHR.call(this);
@@ -112,7 +112,7 @@ RefusingXHR.prototype = Object.create(FakeXHR.prototype);
 
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-test('N-20: a request that the browser refuses to start reaches onError, after the call returns', async () => {
+test('a request that the browser refuses to start reaches onError, after the call returns', async () => {
   global.XMLHttpRequest = RefusingXHR;
   try {
     for (const step of ['open', 'setRequestHeader', 'send']) {
@@ -140,7 +140,7 @@ test('N-20: a request that the browser refuses to start reaches onError, after t
   }
 });
 
-test('N-20: without onError, the failure to start is in the promise and the call does not throw', async () => {
+test('without onError, the failure to start is in the promise and the call does not throw', async () => {
   global.XMLHttpRequest = RefusingXHR;
   RefusingXHR.refuse = 'open';
   try {
@@ -157,7 +157,7 @@ test('N-20: without onError, the failure to start is in the promise and the call
   }
 });
 
-test('N-20: a body that cannot be converted to JSON fails the same way', async () => {
+test('a body that cannot be converted to JSON fails the same way', async () => {
   const data = { a: 1 };
   data.self = data;
   const calls = [];
@@ -169,7 +169,7 @@ test('N-20: a body that cannot be converted to JSON fails the same way', async (
   assert.match(calls[0].message, /circular/i);
 });
 
-test('Y-HTT-1: also when what is thrown has no text', async () => {
+test('also when what is thrown has no text', async () => {
   const revoked = Proxy.revocable({}, {});
   revoked.revoke();
   for (const thrown of [Object.create(null), revoked.proxy]) {
@@ -260,7 +260,7 @@ test('HTTP-2: with another "responseType" set in the XHR, the body is its "respo
   }
 });
 
-test('X-HTT-1: each request keeps the callbacks and the "responseType" that its options had when it started', () => {
+test('each request keeps the callbacks and the "responseType" that its options had when it started', () => {
   const seen = [], options = { url: '/a', onSuccess(body) { seen.push(['a', body, this === options]); } };
   _http(options);
   const first = FakeXHR.last;
@@ -291,14 +291,14 @@ test('Control: the options can be an instance, with its callbacks in the class',
   assert.deepEqual(request.seen, [1, 'ok']);
 });
 
-test('X-HTT-2: "patch" is sent in upper case, as the browser does with the other methods', () => {
+test('"patch" is sent in upper case, as the browser does with the other methods', () => {
   for (const [method, sent] of [['patch', 'PATCH'], ['Patch', 'PATCH'], ['PATCH', 'PATCH'], ['post', 'post'], ['purge', 'purge'], [undefined, 'GET']]) {
     _http({ url: '/x', method });
     assert.equal(FakeXHR.last.method, sent);
   }
 });
 
-test('X-HTT-3: a "timeout" that is not valid is warned, and a decimal is rounded up', () => {
+test('a "timeout" that is not valid is warned, and a decimal is rounded up', () => {
   const warnings = [], warn = console.warn;
   console.warn = (text) => { warnings.push(text); };
   try {
@@ -316,7 +316,7 @@ test('X-HTT-3: a "timeout" that is not valid is warned, and a decimal is rounded
   assert.deepEqual(warnings.map((text) => /Invalid timeout "(.*?)"/.exec(text)[1]), ['100ms', '-20', '[object Object]', 'Symbol(x)', 'object']);
 });
 
-test('X-HTT-4: the XHR aborted in onReadyStateChange, when the response is complete, is a canceled request', async () => {
+test('the XHR aborted in onReadyStateChange, when the response is complete, is a canceled request', async () => {
   const calls = [];
   const control = _http({
     url: '/x',
@@ -333,7 +333,7 @@ test('X-HTT-4: the XHR aborted in onReadyStateChange, when the response is compl
   assert.deepEqual(calls, ['abort']);
 });
 
-test('REP-3: a request that takes too long calls onTimeout, or onError if there is none', async () => {
+test('a request that takes too long calls onTimeout, or onError if there is none', async () => {
   const calls = [];
   const control = _http({ url: '/slow', timeout: 50, onTimeout: (xhr) => { calls.push(['timeout', xhr]); }, onError: () => { calls.push(['error']); } });
   const xhr = FakeXHR.last;
@@ -347,7 +347,7 @@ test('REP-3: a request that takes too long calls onTimeout, or onError if there 
   assert.deepEqual(calls[1], ['error', 'timeout']);
 });
 
-test('REP-3: the progress of the download and of the upload', () => {
+test('the progress of the download and of the upload', () => {
   const calls = [];
   const Real = global.XMLHttpRequest;
   global.XMLHttpRequest = function () { FakeXHR.call(this); this.upload = {}; };
@@ -366,7 +366,7 @@ test('REP-3: the progress of the download and of the upload', () => {
   assert.deepEqual(calls, [['down', 25, 100, 25], ['up', 1, 2, 50]]);
 });
 
-test('REP-3: a network failure is one error, with the event of the XHR or without it', async () => {
+test('a network failure is one error, with the event of the XHR or without it', async () => {
   for (const event of [true, false]) {
     const errors = [];
     const control = _http({ url: '/off', onError: (e) => { errors.push(e.type); } });
@@ -380,7 +380,7 @@ test('REP-3: a network failure is one error, with the event of the XHR or withou
   }
 });
 
-test('REP-3: finally() runs after a success and after an error, also where promises do not have it', async () => {
+test('finally() runs after a success and after an error, also where promises do not have it', async () => {
   const native = Promise.prototype.finally;
   for (const without of [false, true]) {
     if (without) { delete Promise.prototype.finally; }

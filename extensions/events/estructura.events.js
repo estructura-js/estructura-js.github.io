@@ -1,5 +1,5 @@
 /*!
-Estructura / Events extension v1.24.2
+Estructura / Events extension v1.24.3
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -23,8 +23,7 @@ For commercial licensing, please visit one of the following:
 
 (function (root, factory) {
   'use strict';
-  // The global is created in every environment (Handlers reads it from there); require() and AMD also get it.
-  // "root" is looked up by name first (see the call below): "this" is undefined in an ES module or a strict function.
+  // The global is created everywhere (Handlers reads it); CommonJS and AMD also get the API
   var api = factory(root);
   root._events = api;
   if (typeof exports === 'object' && typeof module !== 'undefined') {
@@ -36,14 +35,13 @@ For commercial licensing, please visit one of the following:
 }(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : this, function (root) {
   'use strict';
 
-  // The core is read from the global object, which require(), AMD and ES modules do not see as a variable
+  // require(), AMD and ES modules do not see the global core as a variable
   var _e = root._e;
   if (typeof _e !== 'function') {
     throw new Error('_events: load the Estructura core first as a global ("_e"): UMD <script>, or assign globalThis._e = _e after importing it.');
   }
 
-  // Loaded again with the same core (a repeated <script>, two bundles that share it): the first load stays as it is.
-  // This one would give the same instance another internal state, without what is already registered in the first.
+  // A second load (a repeated <script>, two bundles) would lose what is already registered: the first one stays
   if (_e.instance('events').config.locked) {
     if (typeof console !== 'undefined' && console.warn) {
       console.warn('_events: this extension was already loaded. The second load was ignored.');
@@ -51,14 +49,12 @@ For commercial licensing, please visit one of the following:
     return _e.instance('events');
   }
 
-  // _e.instance(name) returns this same instance to any script. The options the extension relies on are set again
-  // (an instance created earlier with other values is corrected, with a warning), and .config() is wrapped so that
-  // it cannot change them: those are ignored with a warning and the rest go to the core, which validates them.
-  // Without arguments it still returns a copy of the options.
+  // Any script can reach this instance with _e.instance(name): the options that the extension needs are restored, and
+  // .config() ignores any change to them, with a warning
   function _lock_options(instance, name, fixed) {
     var has_own = Object.prototype.hasOwnProperty, core_config = instance.config, restored;
 
-    // The fixed options that "options" sets to another value, as 'name: "fixed value"'
+    // As 'name: "fixed value"'
     function differences(options) {
       var list = [];
       for (var option in fixed) {
@@ -86,7 +82,7 @@ For commercial licensing, please visit one of the following:
       if (arguments.length === 0) {
         return core_config();
       }
-      // Anything other than a plain object goes to the core, which reports it and changes nothing
+      // The core reports anything that is not a plain object
       if (Object.prototype.toString.call(options) === '[object Object]') {
         ignored = differences(options);
         rest = {};
@@ -106,8 +102,7 @@ For commercial licensing, please visit one of the following:
     instance.config.locked = true;
   }
 
-  // "cause" is what a callback threw. It is set as a property, as any value can be thrown (also undefined) and
-  // new Error(message, { cause }) is not available everywhere.
+  // "cause" is what a callback threw, set as a property because any value can be thrown, also undefined
   function _error(message, has_cause, cause) {
     var e = new Error(message);
     e.name = '_events';
@@ -127,8 +122,7 @@ For commercial licensing, please visit one of the following:
     return typeof fn === 'function';
   }
 
-  // Any value can be thrown, also null and objects that have no text or that fail when they are read (a revoked
-  // Proxy): this function never throws
+  // Any value can be thrown, even one that fails when it is read (a revoked Proxy): this never throws
   function _error_message(e) {
     try {
       if (e && typeof e.message === 'string') { return e.message; }
@@ -149,10 +143,6 @@ For commercial licensing, please visit one of the following:
     return typeof data === 'undefined';
   }
 
-  function _is_array(object) {
-    return Array.isArray(object);
-  }
-
   function simple_object_copy(destination_object, source_object) {
     for (var field in source_object) {
       if (!verify_own_property_fn.call(source_object, field)) { continue; }
@@ -171,10 +161,8 @@ For commercial licensing, please visit one of the following:
 
   _lock_options(_events, 'events', { args: 'array', handlers: 'hidden', collision: 'general' });
 
-  // Browsers without the options object of addEventListener (IE9-11, Chrome < 51, Firefox < 49, Safari < 10) read
-  // the third argument as the boolean useCapture: an object would register every listener in the capture phase,
-  // and removeEventListener with false would not find it. Detected once with an object whose "capture" getter
-  // only those that support it read; without a window (Node) the object is passed, as before.
+  // Without the options object (IE9-11, Chrome < 51, Firefox < 49, Safari < 10), the third argument of
+  // addEventListener() is the boolean useCapture. Only the browsers that have it read the "capture" of the probe
   var _supports_listener_options = (function () {
     if (typeof window === 'undefined') { return true; }
     if (!window || !_is_function(window.addEventListener)) { return false; }
@@ -183,7 +171,6 @@ For commercial licensing, please visit one of the following:
     try {
       var probe = Object.defineProperty({}, 'capture', { get: function () { supported = true; return false; } });
       window.addEventListener('_e_events_probe', noop, probe);
-      // The same argument removes the probe in both cases ("capture" false, or the object taken as true)
       window.removeEventListener('_e_events_probe', noop, probe);
     }
     catch (e) {
@@ -208,7 +195,7 @@ For commercial licensing, please visit one of the following:
       on: _iteration_wrapper(_on),
       off: _iteration_wrapper(_off)
     },
-    // NodeList / HTMLCollection: each method is applied to every node of the list
+    // NodeList or HTMLCollection: for every node
     Nodes: {
       on: _iteration_wrapper(_on),
       off: _iteration_wrapper(_off)
@@ -220,7 +207,7 @@ For commercial licensing, please visit one of the following:
     Document: { ready: _custom_iteration_wrapper('Document', 'DOMContentLoaded') }
   });
 
-  // Wrappers return the dispatcher's result object ("this") so calls can be chained
+  // "this" is the result object of the core, so that the calls can be chained
   function _custom_iteration_wrapper(event_from, events) {
     return function (arg) {
       _iterate_elements(_on, event_from, [arg[0]], [events].concat(Array.prototype.slice.call(arguments, 1)));
@@ -237,7 +224,7 @@ For commercial licensing, please visit one of the following:
       else if (types['Document']) { event_from = 'Document'; }
       else if (types['Window']) { event_from = 'Window'; }
 
-      // A live collection (getElementsByClassName, children...) changes with what a callback does, so it is copied
+      // A copy: a live collection (children, getElementsByClassName) changes with what a callback does
       var elements = [arg[0]];
       if (event_from === 'Nodes') {
         elements = [];
@@ -250,8 +237,7 @@ For commercial licensing, please visit one of the following:
   }
 
   function _iterate_elements(iteration_fn, event_from, elements, args) {
-    // A function without an event name would otherwise act as a manual trigger of every event, or be lost without
-    // notice when what goes before it is empty (a variable without a value) or the options
+    // Without an event name, it would be a manual trigger of every event
     if (_is_function(args[0]) || (iteration_fn === _on && _is_function(args[1]) && (args[0] === '' || _is_config(args[0])))) {
       console.warn('_events: an event name is required before the callback, e.g. .on("click", fn). Call ignored.');
       return;
@@ -267,10 +253,8 @@ For commercial licensing, please visit one of the following:
       return;
     }
 
-    // After an event name, .on() is a manual trigger only if nothing else is given or if an Object with options
-    // follows: a callback that is undefined or null (a variable without a value) would run the callbacks of the
-    // event instead of registering one. After a callback, what is not an Object with options (the boolean of
-    // addEventListener) is reported, and the callback is registered without it.
+    // After an event name, .on() is a manual trigger only if nothing else is given, or an Object with options: a
+    // callback that is undefined or null would run the callbacks instead of registering one
     if (iteration_fn === _on && args[0] && typeof args[0] === 'string') {
       if (args.length > 1 && (_is_undefined(args[1]) || args[1] === null)) {
         console.warn('_events: the callback is ' + args[1] + '. Call ignored: to run the callbacks of the event, leave the callback out.');
@@ -284,54 +268,39 @@ For commercial licensing, please visit one of the following:
       }
     }
 
-    var iterator = 0;
-    var events_list = [];
-    var have_event_names = args[0] && typeof args[0] === 'string';
+    var have_event_names = args[0] && typeof args[0] === 'string', events_list = [null], errors = [];
 
-    // An empty first argument ('', null or undefined) followed by a config: the config applies as if it were
-    // the only argument, so .off('', { pause: true }) pauses everything instead of removing everything.
+    // .off('', { pause: true }): the options apply as if they were the only argument
     if (!have_event_names && !_is_object(args[0]) && args.length > 1) {
       args = args.slice(1);
     }
 
     if (have_event_names) {
-      args[0] = args[0].replace(/^[\s\,]+|[\s\.\,]+$/g, '');
+      args[0] = args[0].replace(/^[\s,]+|[\s.,]+$/g, '');
       if (args[0].length < 2) { return; }
 
-      events_list = args[0].split(/[\,\s]+/);
-
-      for (iterator = 0; iterator < events_list.length; iterator++) {
-        events_list[iterator] = events_list[iterator].replace(/^\.+/g, '.').replace(/\.+$/g, '').split(/\.+/);
-
-        events_list[iterator] = {
-          name: events_list[iterator][0] ? events_list[iterator][0].toLowerCase() : '',
-          id: events_list[iterator][1] ? events_list[iterator].slice(1).join('.') : ''
-        }
+      events_list = args[0].split(/[,\s]+/).map(function (text) {
+        var parts = text.replace(/^\.+/, '.').replace(/\.+$/, '').split(/\.+/), event = { name: parts[0].toLowerCase(), id: parts.slice(1).join('.') };
 
         // Only a namespace selects callbacks that are already registered: there is no event to register this one in
-        if (iteration_fn === _on && _is_function(args[1]) && !events_list[iterator].name) {
-          console.warn('_events: an event name is required before the namespace, e.g. .on("click.' + events_list[iterator].id + '", fn). The callback was not registered in ".' + events_list[iterator].id + '".');
+        if (iteration_fn === _on && _is_function(args[1]) && !event.name) {
+          console.warn('_events: an event name is required before the namespace, e.g. .on("click.' + event.id + '", fn). The callback was not registered in ".' + event.id + '".');
         }
-      }
+        return event;
+      });
     }
 
     args = [have_event_names, event_from].concat(args);
 
-    var errors = [];
-    for (var element = 0; element < elements.length; element++) {
-      iterator = 0;
-      do {
-        if (have_event_names) {
-          // A fresh event object per element: the name is resolved against each target and "mode" is set later.
-          args[2] = { name: _event_name(events_list[iterator].name, elements[element]), id: events_list[iterator].id };
-          iterator++;
-        }
+    elements.forEach(function (element) {
+      events_list.forEach(function (event) {
+        // The name is resolved for each element, and "mode" is set later
+        if (event) { args[2] = { name: _event_name(event.name, element), id: event.id }; }
         // An error in one element does not leave out the ones that follow
-        try { iteration_fn.apply(elements[element], args); }
+        try { iteration_fn.apply(element, args); }
         catch (e) { errors.push(e); }
-      }
-      while (iterator < events_list.length);
-    }
+      });
+    });
 
     if (errors.length === 1) { throw errors[0]; }
     if (errors.length) {
@@ -339,14 +308,12 @@ For commercial licensing, please visit one of the following:
       _error(errors.map(_error_message).filter(function (message, i, messages) { return messages.indexOf(message) === i; }).join('\n'), true,
         _is_object(errors[0]) && 'cause' in errors[0] ? errors[0].cause : errors[0]);
     }
-    return this;
   }
 
-  // Event names that really start with "on" and must keep it
+  // They start with "on" and keep it
   var _events_on_names = { online: true };
 
-  // Native event names with uppercase letters (lowercased name -> real name): names are lowercased, and these
-  // get their real name back. Handlers keeps a copy of this list for its delegated events.
+  // Native event names with uppercase letters. Handlers has a copy of this list
   var _events_case_names = Object.create(null);
   (function (names) {
     for (var i = 0; i < names.length; i++) { _events_case_names[names[i].toLowerCase()] = names[i]; }
@@ -357,8 +324,7 @@ For commercial licensing, please visit one of the following:
     'beginEvent', 'endEvent', 'repeatEvent'
   ]));
 
-  // The "on" prefix is removed ("onclick" -> "click", "onfocusin" -> "focusin"), except for real event
-  // names that start with "on": known ones ("online") or those whose handler property exists ("ononline").
+  // "onclick" is "click", unless the event has the prefix: "online", or one whose property exists ("ononline")
   function _event_name(name, target) {
     if (name.length > 2 && name.indexOf('on') === 0 && !_events_on_names[name] && !(target && typeof target === 'object' && ('on' + name) in target)) {
       name = name.slice(2);
@@ -394,12 +360,12 @@ For commercial licensing, please visit one of the following:
       return _on_event.call(this, call_mode, event_from, event, {}, (!_is_object(fn) ? {} : fn));
     }
 
-    // Already reported (see _iterate_elements)
+    // Already reported
     if (!call_mode || !event.name) { return; }
 
     data = (!_is_object(data) ? {} : data);
 
-    // An already aborted signal never adds the native listener; registering would leave a dead entry.
+    // It never adds the native listener: its entry would be left without one
     if (data.signal && data.signal.aborted) { return; }
 
     var _event_library = _return_event_library(event_from, this);
@@ -407,12 +373,10 @@ For commercial licensing, please visit one of the following:
 
     event.mode = _event_mode(data);
 
-    // Each mode keeps its native listener and its namespace ids apart. Ids are stored in a prototype-less
-    // object (not as properties of the listener function) so names like "name" or "length" are valid ids.
-    var _event_mode_library = _is_object(_event_library[event.name]) ? _event_library[event.name][event.mode] : null;
-    if (!_is_object(_event_mode_library) || !_is_function(_event_mode_library.listener)) {
-      // The listener keeps only the name, the mode and "once" of the registration that creates it: it does not
-      // read that config again, so a later change to the object (or a "resume" in it) does not affect the mode.
+    // Each mode has its native listener and its ids, in an object without prototype: "name" or "length" are valid ids
+    var _event_mode_library = _event_library[event.name] ? _event_library[event.name][event.mode] : null;
+    if (!_event_mode_library) {
+      // Copied: a later change to the object of options does not affect the listener
       var _listener_name = event.name, _listener_mode = event.mode, _listener_once = !!data.once;
       _event_mode_library = {
         listener: function (event_data) {
@@ -420,34 +384,32 @@ For commercial licensing, please visit one of the following:
         },
         ids: Object.create(null),
         signal: data.signal,
-        // Removes the "abort" listener of its signal, if any
+        // Removes the "abort" listener of its signal
         release: null
       };
 
-      // "once" is handled by the library (the entry is removed after its callbacks run). Passing it to the
-      // browser would drop the native listener even when the callbacks were paused and did not run.
+      // "once" is of the library: the browser would drop the listener even if the callbacks were paused and did not run
       var _native_options = simple_object_copy({}, data);
       delete _native_options.once;
 
-      // Noted before: a target can register its own callback, with this library too, when it gets its first listener
-      if (!_is_object(_event_library[event.name])) { _event_library[event.name] = Object.create(null); }
+      // Before addEventListener(): a target can register its own callback in it
+      if (!_event_library[event.name]) { _event_library[event.name] = Object.create(null); }
       _event_library[event.name][event.mode] = _event_mode_library;
 
       try {
-        // Without support for the options object, only "capture" reaches the browser (see _supports_listener_options)
+        // Without the options object, only "capture" reaches the browser
         this.addEventListener(event.name, _event_mode_library.listener, _supports_listener_options ? _native_options : !!data.capture);
       }
       catch (e) {
-        // The browser does not accept the options ("signal: null"): without a native listener, the callbacks that are
-        // registered later with the same ones would never run. A target of the page can throw after keeping it.
+        // Without a native listener, the callbacks registered later with the same options would never run. A target of
+        // the page can throw after keeping it
         _forget_mode(_event_library, event.name, event.mode);
         try { this.removeEventListener(event.name, _event_mode_library.listener, !!data.capture); }
         catch (not_added) {}
         throw e;
       }
 
-      // The browser removes the native listener when the signal aborts; drop its entry too,
-      // so a later registration with a new signal adds a listener again.
+      // The browser removes the native listener when the signal aborts: its entry goes too
       if (data.signal && _is_function(data.signal.addEventListener)) {
         var _signal = data.signal, _on_abort = _abort_listener(_weak_reference(this), event_from, event.name, event.mode);
         _signal.addEventListener('abort', _on_abort, { once: true });
@@ -459,11 +421,7 @@ For commercial licensing, please visit one of the following:
 
     var _event_ids = _event_mode_library.ids;
 
-    if (!_is_object(_event_ids[event.id]) || _is_undefined(_event_ids[event.id].length)) {
-      _event_ids[event.id] = [];
-    }
-
-    if (data.overwrite === true) { _event_ids[event.id] = [fn]; }
+    if (data.overwrite === true || !_event_ids[event.id]) { _event_ids[event.id] = [fn]; }
     else { _event_ids[event.id].push(fn); }
   }
 
@@ -475,8 +433,8 @@ For commercial licensing, please visit one of the following:
     delete library[name];
   }
 
-  // A signal can outlive the elements (one for the whole page), so its "abort" listener does not keep them in memory.
-  // It is made apart from _on(), whose variables it would keep. Without WeakRef they stay until .off() or the abort.
+  // A signal can outlive the elements: its "abort" listener does not keep them in memory. It is made apart from _on(),
+  // whose variables it would keep
   function _weak_reference(target) {
     return typeof WeakRef === 'function' ? new WeakRef(target) : { deref: function () { return target; } };
   }
@@ -485,14 +443,13 @@ For commercial licensing, please visit one of the following:
     return function () {
       var target = target_reference.deref(), library = target && _return_event_library(event_from, target, true), modes = library && library[name];
       if (!modes || !modes[mode]) { return; }
-      // Without the options object the browser never got the signal, so the library removes the listener
+      // Without the options object, the browser never got the signal
       if (!_supports_listener_options) { target.removeEventListener(name, modes[mode].listener, mode.indexOf('_capture') !== -1); }
       _forget_mode(library, name, mode);
     };
   }
 
-  // Each AbortSignal gets its own mode (and native listener), so aborting one signal does not
-  // remove the callbacks registered with another signal for the same event.
+  // Each AbortSignal has its own mode: aborting one does not remove the callbacks registered with another
   function _signal_mode(signal) {
     if (!_events_signals_ids || !signal || typeof signal !== 'object') { return '_signal'; }
 
@@ -505,8 +462,8 @@ For commercial licensing, please visit one of the following:
     return '_signal' + id;
   }
 
-  // "passive: false" is not the same as leaving it out: browsers make some listeners of window, document and body
-  // (wheel, touchstart, touchmove) passive by default.
+  // "passive: false" is not the same as leaving it out: some listeners of window, document and body are passive by
+  // default
   function _event_mode(object) {
     return ((object.once ? '_once' : '') + (object.capture ? '_capture' : '') + (object.passive ? '_passive' : (object.passive === false ? '_active' : '')) + (object.signal ? _signal_mode(object.signal) : '')) || 'default';
   }
@@ -526,10 +483,9 @@ For commercial licensing, please visit one of the following:
     return _dispatch.call(this, event_from, event, event_data, data);
   }
 
-  // Runs the callbacks that match "event" (name, mode and namespace). Used by the native listeners and by manual
-  // triggers. Those that are registered when it begins run, as the DOM does with its listeners: one that is added during
-  // the dispatch waits for the next one, and the ones that a previous callback removes (also with its signal), replaces
-  // or pauses do not run.
+  // Runs the callbacks that match "event" (name, mode and namespace). As in the DOM, the ones registered when it
+  // begins: one added meanwhile waits for the next dispatch, and the ones that a previous one removes, replaces or
+  // pauses do not run
   function _dispatch(event_from, event, event_data, data) {
     if (!_events_on || !_return_event_library(event_from, this, true)) { return; }
 
@@ -541,7 +497,7 @@ For commercial licensing, please visit one of the following:
       queue.push({ library: event_id_library, id: id, name: name, is_once: !!data.once && mode.indexOf('_once') === 0, signal: mode_library.signal, live_fns: live_fns, fns: live_fns.slice() });
     });
 
-    // With a single callback there is nothing to stop
+    // A single callback has nothing to stop
     var stop = _note_stop(queue.length > 1 || (queue.length && queue[0].fns.length > 1) ? event_data : null);
 
     for (var i = 0; i < queue.length && _events_on && !stop.is_called; i++) {
@@ -550,8 +506,8 @@ For commercial licensing, please visit one of the following:
       for (var fn = 0; fn < entry.fns.length && _events_on && !stop.is_called; fn++) {
         if (entry.library[entry.id] !== entry.live_fns || entry.live_fns.paused || (entry.signal && entry.signal.aborted)) { break; }
 
-        // A "once" callback is removed just before it runs, so it can register itself again. One that does not get to
-        // run waits for the next event, and one that has run in a dispatch started by another callback is not here.
+        // Removed just before it runs, so that it can register itself again. One that does not run waits for the next
+        // event
         if (entry.is_once) {
           var live_fn = entry.live_fns.indexOf(entry.fns[fn]);
           if (live_fn === -1) { continue; }
@@ -560,11 +516,11 @@ For commercial licensing, please visit one of the following:
         }
 
         try {
-          if (!_is_function(entry.fns[fn])) { _error('Not a function, internal unexpected change.'); }
+
           entry.fns[fn].call(this, event_data);
         }
         catch (e) {
-          // What the first callback that failed threw is the "cause" of the error thrown at the end
+          // What the first one that failed threw is the "cause" of the error
           if (!have_errors.length) { first_cause = e; }
           have_errors.push('Error from: ' + event_from + ': ' + entry.name + '.' + entry.id + ': ' + fn + ': ' + _error_message(e));
         }
@@ -579,8 +535,7 @@ For commercial licensing, please visit one of the following:
     }
   }
 
-  // stopImmediatePropagation() stops the other listeners of the browser, and the callbacks of a dispatch share one: the
-  // call is noted while it lasts, since the event does not tell whether it was made. The {} of a manual trigger has none.
+  // The callbacks of a dispatch share one listener of the browser: stopImmediatePropagation() has to stop the rest here
   function _note_stop(event_data) {
     var stop = { is_called: false, end: function () {} }, name = 'stopImmediatePropagation', native_stop, own_stop;
     function noted_stop() {
@@ -588,13 +543,12 @@ For commercial licensing, please visit one of the following:
       if (this === event_data) { stop.is_called = true; }
       return native_stop.apply(this, arguments);
     }
-    // An event that cannot be read or changed (of a target that is not of the browser, or that a callback has frozen)
-    // stays as it is
+    // An event that cannot be read or changed (frozen by a callback, for example) stays as it is
     try {
       native_stop = event_data && event_data[name];
       if (!_is_function(native_stop)) { return stop; }
       own_stop = Object.getOwnPropertyDescriptor(event_data, name);
-      // Not enumerable, like the one of the browser: a copy of the event does not include it
+      // Not enumerable, like the one of the browser
       Object.defineProperty(event_data, name, { value: noted_stop, writable: true, enumerable: !!own_stop && own_stop.enumerable, configurable: true });
       stop.end = function () {
         try {
@@ -610,7 +564,7 @@ For commercial licensing, please visit one of the following:
     return stop;
   }
 
-  // Limits the operation to one mode if the options include any of the ones that define it
+  // The operation is limited to one mode if the options have any of the ones that define it
   var _mode_options = ['capture', 'once', 'passive', 'signal'];
 
   function _change_mode(event, data) {
@@ -648,55 +602,47 @@ For commercial licensing, please visit one of the following:
     );
   }
 
-  // Removes the modes of an event that have no callbacks left, with their native listeners, and then the event
-  // itself if it has no modes left. Used by .off() and after a "once" dispatch.
-  function _prune_event_name(event_name_library, name) {
+  // Removes the modes of an event without callbacks, with their native listeners, and then the event if it has no modes
+  // left
+  function _prune_event_name(library, name) {
     var has_modes_left = false;
 
-    for (var mode in event_name_library[name]) {
-      var mode_library = event_name_library[name][mode];
-      var has_ids_left = false;
+    for (var mode in library[name]) {
+      var mode_library = library[name][mode], has_callbacks = false;
+      for (var id in mode_library.ids) { has_callbacks = has_callbacks || mode_library.ids[id].length > 0; }
 
-      for (var key in mode_library.ids) {
-        if (verify_own_property_fn.call(mode_library.ids, key) && _is_array(mode_library.ids[key]) && mode_library.ids[key].length > 0) {
-          has_ids_left = true;
-          break;
-        }
-      }
-
-      if (!has_ids_left) {
-        this.removeEventListener(name, mode_library.listener, mode.indexOf('_capture') !== -1);
-        if (mode_library.release) { mode_library.release(); }
-        delete event_name_library[name][mode];
-      }
-      else {
+      if (has_callbacks) {
         has_modes_left = true;
+        continue;
       }
+      this.removeEventListener(name, mode_library.listener, mode.indexOf('_capture') !== -1);
+      if (mode_library.release) { mode_library.release(); }
+      delete library[name][mode];
     }
 
     if (!has_modes_left) {
-      delete event_name_library[name];
+      delete library[name];
     }
   }
 
-  function _event_libraries_iteration(event_from, event, event_id_fn, event_name_fn) {
-    var _event_library = _return_event_library(event_from, this, true);
-    for (var registered_event_name in _event_library) {
-      if (!verify_own_property_fn.call(_event_library, registered_event_name) || (event.name && event.name !== registered_event_name)) { continue; }
+  // The registries have no prototype. "id_fn" receives each group of callbacks that matches "event", and "name_fn" each
+  // event
+  function _event_libraries_iteration(event_from, event, id_fn, name_fn) {
+    var library = _return_event_library(event_from, this, true);
 
-      for (var registered_event_mode in _event_library[registered_event_name]) {
-        if (!verify_own_property_fn.call(_event_library[registered_event_name], registered_event_mode) || (event.mode && event.mode !== registered_event_mode)) { continue; }
+    for (var name in library) {
+      if (event.name && event.name !== name) { continue; }
 
-        var registered_event_ids = _event_library[registered_event_name][registered_event_mode].ids;
+      for (var mode in library[name]) {
+        if (event.mode && event.mode !== mode) { continue; }
 
-        for (var registered_event_id in registered_event_ids) {
-          if (!verify_own_property_fn.call(registered_event_ids, registered_event_id) || (event.id && event.id !== registered_event_id)) { continue; }
-
-          if (event_id_fn) { event_id_fn.call(this, registered_event_ids, registered_event_id, registered_event_name, registered_event_mode, _event_library[registered_event_name][registered_event_mode]); }
+        var mode_library = library[name][mode];
+        for (var id in mode_library.ids) {
+          if (id_fn && (!event.id || event.id === id)) { id_fn(mode_library.ids, id, name, mode, mode_library); }
         }
       }
 
-      if (event_name_fn) { event_name_fn.call(this, _event_library, registered_event_name); }
+      if (name_fn) { name_fn.call(this, library, name); }
     }
   }
 

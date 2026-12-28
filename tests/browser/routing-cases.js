@@ -72,7 +72,7 @@
       window.routingWithoutNavigation = without;
       mode = without ? ' (without the Navigation API)' : ' (with the Navigation API)';
 
-      // ROU-7: the fragment changes without the router
+      // The fragment changes without the router
       app = await open('/?p=1');
       T.check('Control: the browser of the test' + mode, !app.win.navigation === without, String(app.win.navigation));
       doc = app.win.document;
@@ -82,60 +82,60 @@
       await app.anchor('#a');
       await app.anchor('#');
       await app.anchor('#a');
-      T.check('ROU-7: an anchor that the router leaves to the browser does not run the routes' + mode,
+      T.check('an anchor that the router leaves to the browser does not run the routes' + mode,
         app.take().length === 0 && app.address() === '/?p=1#a' && app.view() === '/?p=1' && doc.getElementById('field').value === 'typed', app.state());
       if (without) {
         // Only the click is sure: in the other cases the routes run, as with any other navigation
         await app.back();
         app.win.location.hash = '#b';
         await T.wait(40);
-        T.check('U-ROU-4: going back from it and other changes do' + mode, app.take().join() === '/?p=1,/?p=1#b', app.state());
+        T.check('going back from it and other changes do' + mode, app.take().join() === '/?p=1,/?p=1#b', app.state());
       } else {
         app.win.location.hash = '#b';
         await T.wait(40);
         for (var i = 0; i < 4; i++) { await app.back(); }
         await app.forward();
-        T.check('ROU-7: nor another change of fragment without the router, nor going back from it' + mode,
+        T.check('nor another change of fragment without the router, nor going back from it' + mode,
           app.take().length === 0 && app.address() === '/?p=1#a' && doc.getElementById('field').value === 'typed', app.state());
         app.R.show('/virtual', null, true, false);
         app.take();
         await app.anchor('#b');
         await app.back();
-        T.check('T-ROU-5: nor on a view that is not in the history' + mode, app.take().length === 0 && app.view() === '/virtual', app.state());
+        T.check('nor on a view that is not in the history' + mode, app.take().length === 0 && app.view() === '/virtual', app.state());
       }
       app.win.frameElement.remove();
 
       await check('Control: a link of the application runs the routes of its address', '/', '/y?p=1', async function (app) { app.link('/y?p=1'); });
 
       // The changes of fragment of the router are navigations, also when they are undone
-      await check('R-ROU-1: opened with a fragment, show() with another one, back', '/#one', '/#one', async function (app) { app.R.show('/#two'); await app.back(); });
-      await check('R-ROU-1: and forward', '/#one', '/#two', async function (app) { app.R.show('/#two'); await app.back(); await app.forward(); });
+      await check('opened with a fragment, show() with another one, back', '/#one', '/#one', async function (app) { app.R.show('/#two'); await app.back(); });
+      await check('and forward', '/#one', '/#two', async function (app) { app.R.show('/#two'); await app.back(); await app.forward(); });
 
-      // T-ROU-1: after a change of fragment without the router
-      await check('T-ROU-1: native #a, link to /y, back', '/', '/#a', async function (app) { await app.anchor('#a'); app.link('/y'); await app.back(); });
-      await check('T-ROU-1: native #a, link to /y, back, back', '/', '/', async function (app) { await app.anchor('#a'); app.link('/y'); await app.back(); await app.back(); });
-      await check('T-ROU-1: native #a, show(/#b), back, back', '/', '/', async function (app) { await app.anchor('#a'); app.R.show('/#b'); await app.back(); await app.back(); });
-      await check('T-ROU-1: native #a, replace(/#b), back', '/', '/', async function (app) { await app.anchor('#a'); app.R.replace('/#b'); await app.back(); });
-      await check('T-ROU-1: native #a, reload, back', '/', '/', async function (app) { await app.anchor('#a'); await app.reload(); await app.back(); });
-      await check('T-ROU-1: show(/y), native #a, history.go(-2)', '/', '/', async function (app) { app.R.show('/y'); await app.anchor('#a'); await app.go(-2); });
+      // After a change of fragment without the router
+      await check('native #a, link to /y, back', '/', '/#a', async function (app) { await app.anchor('#a'); app.link('/y'); await app.back(); });
+      await check('native #a, link to /y, back, back', '/', '/', async function (app) { await app.anchor('#a'); app.link('/y'); await app.back(); await app.back(); });
+      await check('native #a, show(/#b), back, back', '/', '/', async function (app) { await app.anchor('#a'); app.R.show('/#b'); await app.back(); await app.back(); });
+      await check('native #a, replace(/#b), back', '/', '/', async function (app) { await app.anchor('#a'); app.R.replace('/#b'); await app.back(); });
+      await check('native #a, reload, back', '/', '/', async function (app) { await app.anchor('#a'); await app.reload(); await app.back(); });
+      await check('show(/y), native #a, history.go(-2)', '/', '/', async function (app) { app.R.show('/y'); await app.anchor('#a'); await app.go(-2); });
 
       // Entries of other scripts
-      await check('H-10.3: opened with a parameter, another script adds an entry with the same address, back', '/?p=1', '/?p=1',
+      await check('opened with a parameter, another script adds an entry with the same address, back', '/?p=1', '/?p=1',
         async function (app) { app.foreign({ modal: true }); app.paint('MODAL'); await app.back(); });
-      await check('T-ROU-1: another script adds /#gallery, back', '/', '/', async function (app) { app.foreign({}, '/#gallery'); app.paint('GALLERY'); await app.back(); });
-      await check('T-ROU-1: opened with a fragment, another script adds an entry with the same address, back', '/?p=1#sec', '/?p=1#sec',
+      await check('another script adds /#gallery, back', '/', '/', async function (app) { app.foreign({}, '/#gallery'); app.paint('GALLERY'); await app.back(); });
+      await check('opened with a fragment, another script adds an entry with the same address, back', '/?p=1#sec', '/?p=1#sec',
         async function (app) { app.foreign({ modal: true }); app.paint('MODAL'); await app.back(); });
-      await check('T-ROU-1: opened with a fragment, another script adds /other, back', '/#sec', '/#sec',
+      await check('opened with a fragment, another script adds /other, back', '/#sec', '/#sec',
         async function (app) { app.foreign(null, '/other'); app.paint('OTHER'); await app.back(); });
-      await check('T-ROU-1: show(/docs#one), another script adds /docs#two, back, forward', '/', '/docs#two',
+      await check('show(/docs#one), another script adds /docs#two, back, forward', '/', '/docs#two',
         async function (app) { app.R.show('/docs#one'); app.foreign(null, '/docs#two'); await app.back(); await app.forward(); });
-      await check('U-ROU-2: show(/list), native #a, another script replaces it with /list?red and paints, back', '/', '/list',
+      await check('show(/list), native #a, another script replaces it with /list?red and paints, back', '/', '/list',
         async function (app) { app.R.show('/list'); await app.anchor('#a'); app.win.history.replaceState(null, '', BASE + '/list?red'); app.paint('RED'); await app.back(); });
-      await check('U-ROU-4: show(/list), native #a, another script adds /card, back', '/', '/list#a',
+      await check('show(/list), native #a, another script adds /card, back', '/', '/list#a',
         async function (app) { app.R.show('/list'); await app.anchor('#a'); app.foreign({ card: 5 }, '/card'); app.paint('CARD'); await app.back(); });
-      await check('T-ROU-1: native #a and #b, link to /y, back, back', '/', '/#a',
+      await check('native #a and #b, link to /y, back, back', '/', '/#a',
         async function (app) { await app.anchor('#a'); await app.anchor('#b'); app.link('/y'); await app.back(); await app.back(); });
-      await check('U-ROU-3: the base changes, back, back, forward', '/', '/x#a', async function (app) {
+      await check('the base changes, back, back, forward', '/', '/x#a', async function (app) {
         app.R.show('/x');
         await app.anchor('#a');
         app.R.base('/test/other-base');
@@ -146,7 +146,7 @@
         await app.forward();
         await app.forward();
       });
-      await check('U-ROU-6: a path that does not take the base, native #a, show(/y), back', '/', '/x#a', async function (app) {
+      await check('a path that does not take the base, native #a, show(/y), back', '/', '/x#a', async function (app) {
         // This page is served in any address under the base; here the base is a longer one
         app.R.base(BASE + '/long');
         app.R.show(BASE.slice(1) + '/x');
@@ -175,7 +175,7 @@
       app.R.show('/?pay');
       await app.reload();
       var ran = app.take().join();
-      T.check('V-ROU-1: the page is loaded again in an address of a section with its own base' + mode,
+      T.check('the page is loaded again in an address of a section with its own base' + mode,
         app.address() === '/?pay' && ran === 'load /routing-app?cart,/?cart,/?pay,load /routing-app?pay,/?pay' && !app.errors.length, [app.address(), ran, app.errors]);
       await app.back();
       ran = app.take().join();
@@ -200,14 +200,14 @@
       await app.reload();
       await app.back();
       ran = app.take().join();
-      T.check('W-ROU-1: the page is loaded again in a section with its own base, and going back to the first page runs its route' + mode,
+      T.check('the page is loaded again in a section with its own base, and going back to the first page runs its route' + mode,
         app.win.location.pathname === '/test/home' && ran === 'home /home,/?cart,/?cart,home /home' && !app.errors.length, [app.win.location.pathname, ran, app.errors]);
       app.win.frameElement.remove();
-      await check('T-ROU-1: another script writes the address and fires "popstate"', '/', '/#x', async function (app) {
+      await check('another script writes the address and fires "popstate"', '/', '/#x', async function (app) {
         app.foreign(null, '/#x');
         app.win.dispatchEvent(new app.win.PopStateEvent('popstate', { state: null }));
       });
-      await check('T-ROU-5: another listener of "popstate" writes in the entry before the router', '/', '/', async function (app) {
+      await check('another listener of "popstate" writes in the entry before the router', '/', '/', async function (app) {
         app.R.stop();
         app.win.addEventListener('popstate', function () { app.win.history.replaceState({ scroll: app.win.scrollY }, ''); });
         app.R.start();
@@ -238,7 +238,7 @@
       await own('Native #a, the application saves something in its state, back: the view is still the same', '/,/', 0,
         async function (app) { await app.anchor('#a'); app.R.replace('/#a', { scroll: 10 }, false); await app.back(); });
 
-      // T-ROU-2: a callback that waits, adjusts its address and goes on
+      // A callback that waits, adjusts its address and goes on
       app = await open('/', function (win, app) {
         win._routing('/callback', function (ctx, next) {
           win.setTimeout(function () { win._routing.replace('/callback', null, false); next(); }, 10);
@@ -247,7 +247,7 @@
       });
       app.R.show('/callback?code=1');
       await T.wait(60);
-      T.check('T-ROU-2: a callback that waits, removes a parameter of its address and calls next() goes on' + mode,
+      T.check('a callback that waits, removes a parameter of its address and calls next() goes on' + mode,
         app.take().join() === 'page' && app.address() === '/callback', app.address());
       app.win.frameElement.remove();
 
@@ -259,7 +259,7 @@
       app.take();
       await app.reload();
       ran = app.take().join();
-      T.check('X-ROU-3: the entry has its state when the page is loaded again' + mode, ran === '/?item search', [ran, app.win.history.state]);
+      T.check('the entry has its state when the page is loaded again' + mode, ran === '/?item search', [ran, app.win.history.state]);
 
       doc = app.win.document;
       doc.body.insertAdjacentHTML('beforeend', '<div id="draft" contenteditable="true">Draft <a href="' + BASE + '/?other">link</a> <i contenteditable="false"><a href="' + BASE + '/?chip">chip</a></i></div>');
@@ -268,7 +268,7 @@
       var intercepted = [];
       app.win.addEventListener('click', function (e) { intercepted.push(e.defaultPrevented); e.preventDefault(); });
       doc.querySelector('#draft > a').click();
-      T.check('X-ROU-4: a click on a link inside an editable content is not of the router' + mode, intercepted.join() === 'false' && app.take().length === 0, intercepted);
+      T.check('a click on a link inside an editable content is not of the router' + mode, intercepted.join() === 'false' && app.take().length === 0, intercepted);
       doc.querySelector('#draft i a').click();
       ran = app.take().join();
       T.check('Control: a link in a part of it that is not editable is' + mode, intercepted.join() === 'false,true' && ran === '/?chip undefined', [intercepted, ran]);
@@ -282,8 +282,8 @@
     app.win.history.replaceState(null, '', BASE + '/');
     await app.anchor('#a');
     await app.back();
-    T.check('T-ROU-5: another script removes a parameter of the address, and then the user follows an anchor', app.take().length === 0, app.state());
-    T.check('T-ROU-1: the router does not write in the entries of others', app.win.history.state === null, app.win.history.state);
+    T.check('another script removes a parameter of the address, and then the user follows an anchor', app.take().length === 0, app.state());
+    T.check('the router does not write in the entries of others', app.win.history.state === null, app.win.history.state);
     app.win.frameElement.remove();
 
     // The browser scrolls to the fragment that the router leaves to it

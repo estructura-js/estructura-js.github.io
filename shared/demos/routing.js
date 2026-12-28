@@ -1,5 +1,4 @@
-// Live demo of the documentation page of Routing, in both languages (see extensions/routing/index.html).
-// The page loads it with "defer", so its content is already there.
+// Live demo of the page of Routing, in both languages
 (function () {
   'use strict';
 

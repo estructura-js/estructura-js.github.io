@@ -24,7 +24,7 @@ const PAGES = FILES.filter((file) => /(^|\/)index\.html$/.test(file) && !/^tests
 const SCRIPTS = FILES.filter((file) => /\.m?js$/.test(file) && !file.includes('/_dependencies/') && !file.includes('/components-origin/'));
 
 // "/*!": the tools that minify the files, such as jsDelivr, keep that comment, with the version and the license
-test('DEP-3: the version is the same everywhere', () => {
+test('the version is the same everywhere', () => {
   const version = JSON.parse(read('package.json')).version;
   const marks = [['estructura.umd.js', /Estructura v([\d.]+)/]];
   SCRIPTS.filter((file) => /^extensions\/.*\/estructura\.[\w.]+\.js$/.test(file)).forEach((file) => { marks.push([file, /^\/\*!\nEstructura \/ .* extension v([\d.]+)\n/]); });
@@ -44,7 +44,7 @@ test('DEP-3: the version is the same everywhere', () => {
   assert.deepEqual(refs, pinned.map(() => ['v' + version + ' estructura', 'v' + version + ' extensions']));
 });
 
-test('DEP-3: each extension has the same RC number on its page and on the home page, in both languages', () => {
+test('each extension has the same RC number on its page and on the home page, in both languages', () => {
   const numbers = {};
   for (const lang of ['', 'es/']) {
     for (const [, name, rc] of read(lang + 'index.html').matchAll(/href="extensions\/([\w.]+)\/">[^<]*<\/a><span class="docs-badge">(RC\d+)</g)) {
@@ -56,7 +56,7 @@ test('DEP-3: each extension has the same RC number on its page and on the home p
   assert.deepEqual(Object.entries(numbers).filter(([, found]) => found.length !== 4 || new Set(found).size !== 1), []);
 });
 
-test('EXT-4: the scripts have one format', () => {
+test('the scripts have one format', () => {
   const problems = [];
   for (const file of SCRIPTS) {
     const text = read(file), core = file === 'estructura.umd.js';
@@ -102,7 +102,7 @@ test('Every page can be found: in the sitemap, in the search, and from the other
   }
 });
 
-test('R-EXA-3: every element has the same attributes in both languages', () => {
+test('every element has the same attributes in both languages', () => {
   // The names of all of them, and the value of those that are not text: without aria-expanded, hidden, a class or
   // a data-* attribute in one language, the page looks the same in the source and behaves in another way
   // (data-read-more and data-read-less hold the text of a button)
@@ -198,7 +198,7 @@ test('Every page has a strict policy, and the server adds what a <meta> cannot',
   });
 });
 
-test('REP-1: the paths that the READMEs name exist, and both name the same ones', () => {
+test('the paths that the READMEs name exist, and both name the same ones', () => {
   const named = (file) => Array.from(read(file).matchAll(/`([\w.-]+(?:\/[\w.-]*)*)`/g), (match) => match[1]).filter((name) => /\/|\.(js|jsonc|json|html|md|xml|txt|ttf|yml)$/.test(name) || /^[._]/.test(name));
   const paths = (file) => Array.from(new Set(named(file).filter((name) => FILES.some((existing) => existing === name || existing.startsWith(name.replace(/\/?$/, '/'))) || /\/$/.test(name)))).sort();
   assert.deepEqual(paths('README.md'), paths('README.es.md'));

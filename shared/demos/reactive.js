@@ -1,5 +1,4 @@
-// Live demo of the documentation page of Reactive, in both languages (see extensions/reactive/index.html).
-// The page loads it with "defer", so its content is already there.
+// Live demo of the page of Reactive, in both languages
 (function () {
   'use strict';
 

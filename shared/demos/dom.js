@@ -1,6 +1,4 @@
-// Live demo of the documentation page of DOM, in both languages (see extensions/dom/index.html).
-// The page loads it with "defer", after shared/docs.js: it waits for the page to be ready, as Docs.init() does, so
-// the links that Docs.init() adds (index, section anchors, pager) are already there when it iterates over the links.
+// Live demo of the page of DOM, in both languages. It waits for docs.js, which adds links to the page
 _events(document).ready(function () {
   'use strict';
 

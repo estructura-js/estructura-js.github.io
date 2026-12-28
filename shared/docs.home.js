@@ -1,5 +1,4 @@
-/* shared/docs.home.js — the interactive parts of the home page: the calls of the top panel and the import of the scripts.
-   The page already shows a complete example of both: without this file, that is what stays. */
+/* shared/docs.home.js — the interactive parts of the home page: the calls of the top panel and the import of the scripts */
 (function (global) {
   'use strict';
 
@@ -11,8 +10,7 @@
     es: { core: 'Núcleo', dependency: ': dependencia de ' }
   }[Docs.lang()];
 
-  /* The panel runs what it shows: its rules are registered in an instance of its own, each one says which rule it is,
-     and the result comes from the dispatch */
+  /* The panel runs what it shows: its rules are registered in an instance of its own, and each one says which it is */
   function startPanel() {
     var panel = document.querySelector('.home-try');
     if (!panel || !_e) return;
@@ -64,7 +62,7 @@
     choose(buttons[0]);
   }
 
-  /* The <script> tags of the chosen extensions, with what they depend on, in the order in which they must load */
+  /* The <script> tags of the chosen extensions and of those that they need, in their order */
   function startImport() {
     var box = document.querySelector('.home-import');
     if (!box) return;

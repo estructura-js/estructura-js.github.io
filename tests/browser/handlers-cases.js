@@ -60,7 +60,7 @@
     var oneWalk = 0;
     for (var node = plain; node; node = parentNode.get.call(node)) { oneWalk++; }
     var reads = countReads(function () { plain.click(); });
-    T.check('H-07.3a: a click outside the handlers walks the DOM once at most', reads <= oneWalk, { reads: reads, oneWalk: oneWalk });
+    T.check('a click outside the handlers walks the DOM once at most', reads <= oneWalk, { reads: reads, oneWalk: oneWalk });
     reads = countReads(function () { box.querySelector('button').click(); });
     T.check('Control: a click on a handler runs it once and stops there', runs === 1 && reads === 0, { runs: runs, reads: reads });
     T.check('Control: one native listener on <html> for the click of 30 elements', rootListeners === 1, { rootListeners: rootListeners });
@@ -77,7 +77,7 @@
     var buttons = named.querySelectorAll('button');
     for (i = 0; i < buttons.length; i++) { buttons[i].click(); }
     named.querySelector('input').dispatchEvent(new FocusEvent('focus'));
-    T.check('H-07.3b: "CLICK", "onclick", "Click.ns" and "FOCUS" run the handler', hits.join() === 'CLICK:click,onclick:click,Click.ns:click,FOCUS:focus', hits);
+    T.check('"CLICK", "onclick", "Click.ns" and "FOCUS" run the handler', hits.join() === 'CLICK:click,onclick:click,Click.ns:click,FOCUS:focus', hits);
     namedGroup.end(named);
     stage.removeChild(named);
 
@@ -93,7 +93,7 @@
     pointer.firstChild.dispatchEvent(new PointerEvent('pointerenter'));
     pointer.firstChild.dispatchEvent(new PointerEvent('pointerleave'));
     pointer.dispatchEvent(new PointerEvent('pointerleave'));
-    T.check('H-07.3c: pointerenter and pointerleave of a child do not run the handler of its parent', seen.join() === 'pointerenter,pointerleave', seen);
+    T.check('pointerenter and pointerleave of a child do not run the handler of its parent', seen.join() === 'pointerenter,pointerleave', seen);
     seen = [];
     mouse.dispatchEvent(new MouseEvent('mouseenter'));
     mouse.firstChild.dispatchEvent(new MouseEvent('mouseenter'));
@@ -108,7 +108,7 @@
     try { _handlers({ count: function () {} }).start(document.getElementById('missing')); }
     catch (e) { thrown = e.message; }
     finally { _handlers.config({ errors: 'console' }); }
-    T.check('H-07.4a: .start(null) is an error instead of a start over the whole document', /Start Node must be a Node or a CSS selector, not: Null/.test(thrown), thrown);
+    T.check('.start(null) is an error instead of a start over the whole document', /Start Node must be a Node or a CSS selector, not: Null/.test(thrown), thrown);
 
     // As in the auth example: a section with data-e-handler-ignore is mounted later and started again with
     // .end(section) and .start(section), each time it is shown.
@@ -130,7 +130,7 @@
       pageHandlers.route.later.unmount();
     }
     T.check('Control: a mounted section started again runs its click handler once each time', shown.join() === '1,2', shown);
-    T.check('H-07.4b: each .start(section) after .end(section) creates a new context for the -start handler', boots.length === 2 && boots[0] !== boots[1], boots.length);
+    T.check('each .start(section) after .end(section) creates a new context for the -start handler', boots.length === 2 && boots[0] !== boots[1], boots.length);
     _handlers(pageHandlers).end(pageHandlers.route.later.mount());
     stage.removeChild(page);
 
@@ -141,7 +141,7 @@
     var movingGroup = _handlers({ moved: function () { moved++; } });
     movingGroup.start(moving);
     moving.querySelector('span').dispatchEvent(new Event('webkitTransitionEnd', { bubbles: true }));
-    T.check('H-06.4b: a delegated webkitTransitionEnd event runs its handler', moved === 1, moved);
+    T.check('a delegated webkitTransitionEnd event runs its handler', moved === 1, moved);
     movingGroup.end(moving);
     stage.removeChild(moving);
 
@@ -154,12 +154,12 @@
     _handlers(actHandlers).start(properties);
     var actButtons = properties.querySelectorAll('button');
     for (i = 0; i < actButtons.length; i++) { actButtons[i].click(); }
-    T.check('N-14: the instance IDs "name" and "call" get their own contexts', acted.join() === 'name,call', acted);
+    T.check('the instance IDs "name" and "call" get their own contexts', acted.join() === 'name,call', acted);
     _handlers(actHandlers).end(properties);
-    T.check('N-14: .end() gives the handler function its name back', actHandlers.act.name === 'act' && typeof actHandlers.act.call === 'function', actHandlers.act.name);
+    T.check('.end() gives the handler function its name back', actHandlers.act.name === 'act' && typeof actHandlers.act.call === 'function', actHandlers.act.name);
     stage.removeChild(properties);
 
-    // HND-9: the copies of initialElement
+    // The copies of initialElement
     var constructed = 0;
     customElements.define('x-counted', class extends HTMLElement { constructor() { super(); constructed++; } });
     var LEVELS = 6, INNER = 200, opening = '';
@@ -176,27 +176,27 @@
       copies.add(copy);
       copy.querySelectorAll('*').forEach(function (node) { copies.add(node); });
     }
-    T.check('HND-9: the elements of nested handlers are copied once, not once per level', copies.size === nested.querySelectorAll('*').length, { copies: copies.size, elements: nested.querySelectorAll('*').length });
+    T.check('the elements of nested handlers are copied once, not once per level', copies.size === nested.querySelectorAll('*').length, { copies: copies.size, elements: nested.querySelectorAll('*').length });
     nested.querySelector('.level3').className = 'changed';
-    T.check('HND-9: each copy keeps the initial attributes and content', attributes.join() === 'level0,level1,level2,level3,level4,level5' && keepHandlers.keep.level3.initialElement.className === 'level3' &&
+    T.check('each copy keeps the initial attributes and content', attributes.join() === 'level0,level1,level2,level3,level4,level5' && keepHandlers.keep.level3.initialElement.className === 'level3' &&
       keepHandlers.keep.level5.initialElement.querySelectorAll('p').length === INNER, attributes);
-    T.check('HND-9: the relative URLs of the copy are the ones of the page', keepHandlers.keep.level0.initialElement.querySelector('a').href === nested.querySelector('a').href, keepHandlers.keep.level0.initialElement.querySelector('a').href);
+    T.check('the relative URLs of the copy are the ones of the page', keepHandlers.keep.level0.initialElement.querySelector('a').href === nested.querySelector('a').href, keepHandlers.keep.level0.initialElement.querySelector('a').href);
     await new Promise(function (resolve) { setTimeout(resolve, 500); });
     var requested = performance.getEntriesByType('resource').filter(function (entry) { return entry.name.indexOf(media) === 0; }).map(function (entry) { return entry.name.slice(-3); }).sort();
-    T.check('HND-9: the copies do not run the constructor of custom elements or request media again', constructed === 1 && requested.length <= 2, { constructed: constructed, requested: requested });
+    T.check('the copies do not run the constructor of custom elements or request media again', constructed === 1 && requested.length <= 2, { constructed: constructed, requested: requested });
     _handlers(keepHandlers).end(nested);
     stage.removeChild(nested);
 
-    // Y-HND-2: a document made by DOMParser without a doctype is in quirks mode, where the classes ignore the case
+    // A document made by DOMParser without a doctype is in quirks mode, where the classes ignore the case
     var cased = scope('<div data-e-handler="keep" data-e-handler-id="cased"><i class="Item"></i><b class="item"></b></div>');
     _handlers(keepHandlers).start(cased);
     var casedCopy = keepHandlers.keep.cased.initialElement;
-    T.check('Y-HND-2: the selectors find the same in the copy as in the page', casedCopy.querySelectorAll('.item').length === 1 && casedCopy.querySelector('.item').tagName === 'B' &&
+    T.check('the selectors find the same in the copy as in the page', casedCopy.querySelectorAll('.item').length === 1 && casedCopy.querySelector('.item').tagName === 'B' &&
       casedCopy.ownerDocument.compatMode === document.compatMode && casedCopy.ownerDocument.defaultView === null, casedCopy.ownerDocument.compatMode);
     _handlers(keepHandlers).end(cased);
     stage.removeChild(cased);
 
-    // Y-HND-2: a page in XML with its own <base>, where createElement() does not make HTML elements
+    // A page in XML with its own <base>, where createElement() does not make HTML elements
     var scripts = ['estructura.umd.js', 'extensions/events/estructura.events.js', 'extensions/handlers/estructura.handlers.js'].map(function (file) { return '<script src="' + location.origin + '/' + file + '"></' + 'script>'; }).join('');
     var xml = '<html xmlns="http://www.w3.org/1999/xhtml"><head><base href="' + location.origin + '/dir/"/>' + scripts + '</head><body><a href="page" data-e-handler="keep" data-e-handler-id="k">x</a>' +
       '<script>var g = { keep: function () {} }, result; try { _handlers(g).start(); result = g.keep.k.initialElement.href; } catch (e) { result = String(e.message); } parent.postMessage({ xml: result }, "*");</' + 'script></body></html>';
@@ -206,10 +206,10 @@
     frame.src = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
     document.body.appendChild(frame);
     var href = await Promise.race([answer, T.wait(5000)]);
-    T.check('Y-HND-2: the copies are also made in an XML page with a <base>', href === location.origin + '/dir/page', String(href));
+    T.check('the copies are also made in an XML page with a <base>', href === location.origin + '/dir/page', String(href));
     frame.remove();
 
-    // R-HND-7: the error of a handler run by an event reaches the page as the error of Events, and its chain of
+    // The error of a handler run by an event reaches the page as the error of Events, and its chain of
     // "cause" leads to what the handler threw
     var failing = scope('<button data-e-handler="fail" data-e-handler-id="failing" data-e-handler-event="click"></button>');
     var original = new TypeError('original failure'), reported = null, failRuns = 0;
@@ -220,7 +220,7 @@
     failing.firstChild.click();
     window.removeEventListener('error', onError);
     var middle = reported && reported.cause;
-    T.check('R-HND-7: the error of a handler run by an event keeps what the handler threw in its chain of "cause"', !!reported && reported.name === '_events' && !!middle && middle.cause === original,
+    T.check('the error of a handler run by an event keeps what the handler threw in its chain of "cause"', !!reported && reported.name === '_events' && !!middle && middle.cause === original,
       [failRuns, reported && reported.name, reported && String(reported.message).slice(0, 160), middle && middle.name, !!middle && middle.cause === original]);
     _handlers(failHandlers).end(failing);
     stage.removeChild(failing);

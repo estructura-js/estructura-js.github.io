@@ -14,7 +14,7 @@ const NATIVE_NAMES = [
   'beginEvent', 'endEvent', 'repeatEvent'
 ];
 
-test('H-06.4b: native event names with uppercase letters keep them, however they are written', () => {
+test('native event names with uppercase letters keep them, however they are written', () => {
   for (const name of NATIVE_NAMES) {
     const target = new EventTarget();
     let runs = 0;
@@ -39,7 +39,7 @@ test('Control: other names are lowercased and lose the "on" prefix', () => {
   assert.deepEqual(ran, ['myEvent', 'onClick']);
 });
 
-test('Control: where the options object is supported, addEventListener receives it as before', () => {
+test('Control: where the options object is supported, addEventListener receives it', () => {
   const target = new EventTarget();
   const received = [];
   const add = target.addEventListener.bind(target);

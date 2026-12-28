@@ -54,7 +54,7 @@
 	<header class="site-bar">
 		<div class="site-bar-inner">
 			<a class="site-brand" href="../../" data-e-routing-excluded aria-label="Estructura: home"><img class="site-brand-logo" src="../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
-			<span class="site-version" title="Core version">v1.24.2</span>
+			<span class="site-version" title="Core version">v1.24.3</span>
 			<nav class="site-links" aria-label="Site">
 				<a href="../../guide/" data-e-routing-excluded>Guide</a>
 				<a href="../../#extensions" data-e-routing-excluded aria-current="true">Extensions</a>
@@ -105,8 +105,8 @@
 
 	<main class="docs-main">
 		<header id="description">
-			<div class="docs-title"><h1 class="title">Routing</h1><span class="docs-badge" title="Release candidate">RC5</span></div>
-			<p class="docs-lead">Manages client-side navigation and routing for single-page applications (SPAs) through the browser’s History API. It supports dynamic and optional parameters, sorts routes by specificity, chains synchronous or asynchronous callbacks with <code>next()</code>, parses query parameters, and lets you register error callbacks.</p>
+			<div class="docs-title"><h1 class="title">Routing</h1><span class="docs-badge" title="Release candidate">RC6</span></div>
+			<p class="docs-lead">Client-side routing for single-page applications (SPAs) through the browser’s History API: dynamic and optional parameters, resolution by specificity, chains of synchronous or asynchronous callbacks with <code>next()</code>, query parameters, and error callbacks.</p>
 			<ul class="docs-facts">
 				<li><b>Global:</b> <code>_routing</code></li>
 				<li><b>Compatibility:</b> <a data-e-routing-excluded target="_blank" rel="noopener noreferrer" href="https://okzgn.com/articles/why-not-build-frontend-frameworks-on-raw-html-css-or-js/#steps-to-bypass-between-points-1-and-2-routing-navigation">ES6+</a></li>
@@ -116,7 +116,7 @@
 		</header>
 		<section>
 			<h2 id="install">Import</h2>
-			<p>The core is loaded first, as a UMD script: the extension uses the global variable <code>_e</code>.</p>
+			<p>The core is loaded first, as a UMD script:</p>
 			<pre><code class="language-html">&lt;!-- Core --&gt;
 &lt;script src="https://estructura.okzgn.com/estructura.umd.js"&gt;&lt;/script&gt;
 &lt;!-- Routing --&gt;
@@ -140,60 +140,52 @@ _routing.start(); // Runs the route of the current address</code><button type="b
 
 		<section>
 			<h2 id="demo">Live demo</h2>
-			<p>This page has the router active, with the current path as the base. Click the link: it navigates without reloading to a path with a random number that matches <code>/test/:id</code>, and the <code>/test/:id</code> route shows the resolved value of <code>id</code>.</p>
+			<p>The router is active on this page, with the current path as its base. The link navigates, without reloading, to a path with a random number, and the <code>/test/:id</code> route shows the value of <code>id</code>.</p>
 			<p class="docs-demo"><span id="test"><a id="test_link" href="#">Go to a random path (current: <b id="test_node"></b>)</a></span></p>
 		</section>
 
 		<section id="docs">
 			<h2 id="initialization">1. Initialization and lifecycle</h2>
-			<p>Routing is managed through the global <code>_routing</code> function, which exposes the configuration and lifecycle control methods.</p>
 			<ul class="docs-api">
 				<li id="initialization_routing_start">
 					<p class="docs-term"><code>_routing.start(options?)</code></p>
-					<p>Activates the router and starts listening for events on <code>window</code>. Returns <code>false</code> if it starts the router and <code>true</code> if it was already running (in which case it does nothing). <b>Configuration options:</b></p>
+					<p>Activates the router. Returns <code>false</code> if it starts it, and <code>true</code> if it was already running. <b>Configuration options:</b></p>
 					<ul class="docs-api">
 						<li id="initialization_routing_start_click">
 							<p class="docs-term"><code>click</code> <span class="docs-type">Boolean</span></p>
-							<p>Intercepts clicks on same-origin links (<code>&lt;a&gt;</code>) and navigates without reloading the page (default: <code>true</code>). See <i>Interception filtering</i> in <i>Technical details</i>.</p>
+							<p>Intercepts clicks on same-origin links (<code>&lt;a&gt;</code>) and navigates without reloading the page. By default, <code>true</code>. See <i>Interception filtering</i> in <i>Technical details</i>.</p>
 						</li>
 						<li id="initialization_routing_start_popstate">
 							<p class="docs-term"><code>popstate</code> <span class="docs-type">Boolean</span></p>
-							<p>Listens for history changes when the user goes back or forward in the browser (default: <code>true</code>).</p>
-							<p>The browser reports in the same way a change of only the hash that it makes without the router (a click on an excluded anchor, or <code>location.hash = '…'</code>); since the view of the page is still the same, the routes are not run then, nor when that change is undone with the history, unless another view was shown in between.</p>
-							<p>Hash changes made by the router do run them, also when they are undone. To tell them apart, the router uses the browser's Navigation API. In a browser without it, only the click on an anchor is recognized (with <code>click</code> enabled): other changes of only the hash, and going back from them, run the routes.</p>
+							<p>Runs the routes when the user goes back or forward in the browser. By default, <code>true</code>.</p>
+							<p>A change of only the hash made without the router (an excluded anchor, <code>location.hash = '…'</code>) does not run them, nor does undoing it with the history: the view is still the same. In a browser without the Navigation API, only the click on an anchor is recognized, and the other changes do run them.</p>
 						</li>
 						<li id="initialization_routing_start_dispatch">
 							<p class="docs-term"><code>dispatch</code> <span class="docs-type">Boolean</span></p>
-							<p>On start, runs the routes that match the current URL, without writing to the history (default: <code>true</code>). This happens immediately, so register the routes before starting.</p>
+							<p>On start, runs the routes of the current URL, so register them before. By default, <code>true</code>.</p>
 						</li>
 					</ul>
 				</li>
 				<li id="initialization_routing_stop">
 					<p class="docs-term"><code>_routing.stop()</code></p>
-					<p>Stops the router and removes its global listeners (<code>click</code> and <code>popstate</code>). Returns <code>true</code> if it stops the router and <code>false</code> if it was not running.</p>
+					<p>Stops the router and removes its global listeners. Returns <code>true</code> if it stops it, and <code>false</code> if it was not running.</p>
 				</li>
 				<li id="initialization_routing_base">
 					<p class="docs-term"><code>_routing.base(path?)</code></p>
-					<p>Without arguments, returns the routing base path (prefix); with a <code>String</code>, sets it (e.g., <code>/app</code>), and with <code>''</code>, <code>null</code>, or <code>undefined</code>, removes it. The leading slash is added if missing, and the trailing one is removed (<code>app/</code> becomes <code>/app</code>).</p>
-					<p>The base is trimmed from the URL only at a segment boundary: <code>/app</code> matches <code>/app</code> and <code>/app/profile</code>, but not <code>/application</code>. A URL that is not under the base does not belong to the router: if the page is opened at it, or it is reached by going back or forward, no route runs.</p>
-					<p>The exception is the URLs where the router has already been: the one of a path without a leading <code>/</code>, which does not get the base, and those from before a change of the base.</p>
-					<p>Going back or forward to them, <code>ctx.path</code> is the same as then, unless the current base trims more of the URL: <code>/es/prices</code>, visited without a base, is <code>/prices</code> when the base is <code>/es</code>.</p>
-					<p>When the page is loaded again, the router only remembers the ones that it wrote in the history, not the first one of the application or those of the anchors: to a URL that it does not remember and is not under the current base, it applies the base that there was when it started.</p>
-					<p>When the router starts at a URL under the base, only the current base counts.</p>
+					<p>Without arguments, returns the base path (prefix) of the routes; with a <code>String</code>, sets it (e.g., <code>/app</code>), and with <code>''</code>, <code>null</code>, or <code>undefined</code>, removes it. The leading slash is added if missing, and the trailing one is removed.</p>
+					<p>The base matches whole segments: <code>/app</code> matches <code>/app</code> and <code>/app/profile</code>, but not <code>/application</code>. A URL that is not under the base does not belong to the router: no route runs there, unless the router had already navigated to it, for example before a change of the base.</p>
 				</li>
 			</ul>
 			<h3 id="shortcuts">Shortcuts</h3>
 			<pre><code class="language-javascript">_routing();                    // Starts, like _routing.start()
 _routing({ dispatch: false }); // Starts with options, like _routing.start({...})
 _routing('/profile');          // Navigates, like _routing.show('/profile')</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
-			<p>Unlike the methods, the shortcuts do not return their result (for example, the context from <code>show()</code>), and an error that occurs inside them is shown in the console instead of being thrown.</p>
+			<p>Unlike the methods, the shortcuts do not return a result, and their errors are shown in the console instead of being thrown.</p>
 			<h2 id="registering_routes">2. Registering routes</h2>
-			<p>Routes are declared by calling the global <code>_routing</code> function with a pattern and one or more callbacks.</p>
-			<p>Each callback receives the context (<code>ctx</code>) and the <code>next</code> function, which passes control to the next callback; it can be called later, for example after an asynchronous operation; if the routes of another navigation have been run by then, it does nothing, so the previous route does not render over the current one.</p>
-			<p>Registering the same pattern again replaces its callbacks. A trailing slash does not change the pattern (<code>/blog/</code> and <code>/blog</code> are the same route), and the leading one is added if missing (<code>blog</code> is the same route too), except in a pattern that starts with <code>*</code>; every callback must be a function: otherwise nothing is registered and the error is shown in the console.</p>
-			<p><b>Execution order:</b> when navigating, all the routes whose pattern matches are run, from the most specific to the least specific, and within each route its callbacks run in the order they were registered. Execution only moves forward as long as each callback calls <code>next()</code>; if one does not call it, the chain stops there.</p>
-			<p><code>_routing(fn)</code> registers the <code>*</code> pattern, which matches any path and has the lowest priority: it runs <b>after</b> the more specific routes, and only if they call <code>next()</code>.</p>
-			<p class="docs-label">Registration syntax</p>
+			<p>A route is a pattern with one or more callbacks. Each one receives the context (<code>ctx</code>) and the <code>next</code> function, which passes control to the following one. <code>next()</code> can be called later, for example after an asynchronous operation: if the routes of another navigation have run by then, it does nothing.</p>
+			<p>Registering a pattern again replaces its callbacks. A trailing slash does not change it (<code>/blog/</code> and <code>/blog</code> are the same route), and the leading one is added if missing, except before a <code>*</code>. If any callback is not a function, nothing is registered and the error is shown in the console.</p>
+			<p><b>Execution order:</b> all the routes whose pattern matches run, from the most specific to the least specific, and the callbacks of each one, in the order in which they were registered. If a callback does not call <code>next()</code>, the chain stops there.</p>
+			<p><code>_routing(fn)</code> registers the <code>*</code> pattern, which matches any path and has the lowest priority: it runs <b>after</b> the other routes, and only if they call <code>next()</code>.</p>
 			<pre><code class="language-javascript">var session = { active: true };
 
 // Middleware: continues with next() or redirects
@@ -217,40 +209,40 @@ _routing(function(ctx, next){
 	next();
 });</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 			<h2 id="parameters_and_patterns">3. Parameters and patterns</h2>
-			<p>Declared patterns are converted into regular expressions, and the variable segments are stored in <code>ctx.params</code>. The values are decoded (<code>decodeURIComponent</code>); a value with a malformed sequence (such as a stray <code>%</code>) is kept undecoded instead of throwing an error.</p>
-			<p>Patterns can be written encoded or unencoded (<code>/my café</code> and <code>/my%20caf%C3%A9</code> are the same route, also for <code>off()</code> and when registering it again; a literal <code>%</code>, <code>:</code>, or <code>*</code> is written <code>%25</code>, <code>%3A</code>, or <code>%2A</code>), and parameter names can have non-ASCII letters (<code>:año</code>).</p>
-			<p>In a segment with parameters or wildcards, a punctuation mark of the pattern matches only the same mark unencoded, because encoded it is part of a value: in <code>/go/Quito,Lyon%2C%20France</code>, <code>/go/:from,:to</code> captures <code>Quito</code> and <code>Lyon, France</code>. Written encoded in the pattern (<code>%2C</code>), it matches in both ways.</p>
+			<p>The variable segments are stored in <code>ctx.params</code>, decoded (<code>decodeURIComponent</code>). A value with a malformed sequence, such as a stray <code>%</code>, is kept undecoded.</p>
+			<p>A pattern can be written encoded or unencoded: <code>/my café</code> and <code>/my%20caf%C3%A9</code> are the same route. A literal <code>%</code>, <code>:</code>, or <code>*</code> is written <code>%25</code>, <code>%3A</code>, or <code>%2A</code>. Parameter names can have non-ASCII letters (<code>:año</code>).</p>
+			<p>Next to a parameter or a wildcard, a punctuation mark of the pattern matches only the same mark unencoded, because encoded it is part of a value: in <code>/go/Quito,Lyon%2C%20France</code>, <code>/go/:from,:to</code> captures <code>Quito</code> and <code>Lyon, France</code>.</p>
 			<ul>
 				<li>
-					<p><b>Required parameters (<code>:param</code>)</b>: capture a text segment between slashes.</p>
+					<p><b>Required parameters (<code>:param</code>)</b>: capture a segment.</p>
 					<pre><code class="language-javascript">_routing('/user/:id', function(ctx){ console.log(ctx.params.id); });</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 				</li>
 				<li>
-					<p><b>Optional parameters (<code>:param?</code>)</b>: the segment can be omitted (<code>/blog</code> and <code>/blog/news</code> both match); if it is missing, the parameter is <code>undefined</code>. In the first segment it also matches the root: <code>/:language?</code> matches <code>/</code> and <code>/en</code>. A <code>?</code> has this meaning only after a parameter; anywhere else it is a literal character (the <code>%3F</code> of a URL).</p>
-					<p>Next to a text in the same segment, before or after it, only the value is optional: <code>/v-:number?</code> matches <code>/v-</code> and <code>/v-3</code>, and <code>/:name?.html</code> matches <code>/.html</code> and <code>/index.html</code>.</p>
+					<p><b>Optional parameters (<code>:param?</code>)</b>: the segment can be missing, and the parameter is then <code>undefined</code>: the pattern of this example matches <code>/blog</code> and <code>/blog/news</code>, and <code>/:language?</code> matches <code>/</code> and <code>/en</code>. If the segment has other text, only the value is optional: <code>/v-:number?</code> matches <code>/v-</code> and <code>/v-3</code>.</p>
+					<p>A <code>?</code> that does not follow a parameter is a literal character (the <code>%3F</code> of a URL).</p>
 					<pre><code class="language-javascript">_routing('/blog/:category?', function(ctx){ console.log(ctx.params.category); });</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 				</li>
 				<li>
-					<p><b>Wildcard (<code>*</code>)</b>: captures any subpath that follows and assigns it to <code>ctx.params.wildcard</code>. It requires the preceding slash: <code>/files/*</code> matches <code>/files/a/b</code>, but not <code>/files</code>. With several wildcards in the pattern, <code>ctx.params.wildcards</code> is an array with what each one captures, in order, and <code>ctx.params.wildcard</code> is what the last one captures.</p>
+					<p><b>Wildcard (<code>*</code>)</b>: captures the rest of the path in <code>ctx.params.wildcard</code>. It requires the preceding slash: <code>/files/*</code> matches <code>/files/a/b</code>, but not <code>/files</code>. With several wildcards, <code>ctx.params.wildcards</code> is an array with what each one captures, and <code>ctx.params.wildcard</code> is the last one.</p>
 					<p>Avoid patterns with three or more wildcards and text after the last one (<code>/*/a/*/b/*.html</code>): comparing them with an address of thousands of characters can block the page for several seconds.</p>
 					<pre><code class="language-javascript">_routing('/files/*', function(ctx){ console.log(ctx.params.wildcard); });</code><button type="button" aria-live="polite" class="copy">Copy</button></pre>
 				</li>
 			</ul>
 			<h2 id="context_object">4. Context object</h2>
-			<p>Each registered callback receives, as its first argument, a context object with the information about the current navigation.</p>
+			<p>The first argument of each callback, with the information about the current navigation.</p>
 			<h3 id="context_properties">Context properties</h3>
 			<ul class="docs-api">
 				<li id="context_object_ctx_canonicalpath">
 					<p class="docs-term"><code>ctx.canonicalPath</code> <span class="docs-type">String</span></p>
-					<p>The full path, including the base path, the search parameters, and the fragment (hash).</p>
+					<p>The full path, with the base, the search parameters, and the fragment (hash).</p>
 				</li>
 				<li id="context_object_ctx_path">
 					<p class="docs-term"><code>ctx.path</code> <span class="docs-type">String</span></p>
-					<p>The path without the base path prefix (it includes the search and the hash). It always starts with a single <code>/</code>.</p>
+					<p>The path without the base, with the search parameters and the hash. It always starts with a single <code>/</code>.</p>
 				</li>
 				<li id="context_object_ctx_pathname">
 					<p class="docs-term"><code>ctx.pathname</code> <span class="docs-type">String</span></p>
-					<p>The path without the base, search parameters, hash, or trailing slash. This is the value matched against the patterns; it is not decoded (<code>%20</code> stays as is).</p>
+					<p>The path without the base, the search parameters, the hash, or the trailing slash. It is the one compared with the patterns, and it is not decoded (<code>%20</code> stays as is).</p>
 				</li>
 				<li id="context_object_ctx_querystring">
 					<p class="docs-term"><code>ctx.querystring</code> <span class="docs-type">String</span></p>
@@ -258,21 +250,20 @@ _routing(function(ctx, next){
 				</li>
 				<li id="context_object_ctx_state">
 					<p class="docs-term"><code>ctx.state</code> <span class="docs-type">Object</span></p>
-					<p>A copy of the state passed to <code>show()</code> or <code>replace()</code> (or of the state saved in the history entry, when going back or forward, or when the page is loaded again), to which the library adds <code>path</code> (same as <code>ctx.canonicalPath</code>) and <code>cleanPath</code> (same as <code>ctx.path</code>); if the state passed already had other values in those keys, they are overwritten and a warning is logged to the console.</p>
-					<p>It can contain functions or DOM nodes: they are kept by reference in <code>ctx.state</code> (see <i>State copy</i> in <i>Technical details</i>). Since the History API only stores serializable data, in that case the history entry stores only <code>path</code> and <code>cleanPath</code>, and a warning is logged to the console.</p>
-					<p>What going back or forward dispatches is the URL of the page, even if the history entry was written by another script, and <code>ctx.state</code> receives a copy of the state of that entry.</p>
+					<p>A copy of the state passed to <code>show()</code> or <code>replace()</code>, or of the one saved in the history entry when going back or forward, or when the page is loaded again. The library adds <code>path</code> (same as <code>ctx.canonicalPath</code>) and <code>cleanPath</code> (same as <code>ctx.path</code>) to it; if they already had other values, they are overwritten with a warning.</p>
+					<p>It can contain functions or DOM nodes, which are kept by reference; since the history only stores serializable data, its entry then keeps only <code>path</code> and <code>cleanPath</code>, with a warning.</p>
 				</li>
 				<li id="context_object_ctx_params">
 					<p class="docs-term"><code>ctx.params</code> <span class="docs-type">Object</span></p>
-					<p>Parameters extracted from the current route’s pattern (e.g., <code>{ id: "42" }</code>).</p>
+					<p>Parameters extracted from the pattern of the route (e.g., <code>{ id: "42" }</code>).</p>
 				</li>
 				<li id="context_object_ctx_query">
 					<p class="docs-term"><code>ctx.query</code> <span class="docs-type">Object</span></p>
-					<p>Parsed and decoded query parameters (<code>+</code> becomes a space). Each pair is split at the first <code>=</code>, so the value can contain <code>=</code> (<code>?t=abc==</code> gives <code>'abc=='</code>). Repeated keys are collected into an array (e.g., <code>?filter=a&amp;filter=b</code> becomes <code>{ filter: ["a", "b"] }</code>). As in <code>ctx.params</code>, a value with a malformed sequence is kept undecoded.</p>
+					<p>The query parameters, decoded (<code>+</code> becomes a space). Repeated keys are collected into an array: <code>?filter=a&amp;filter=b</code> becomes <code>{ filter: ["a", "b"] }</code>.</p>
 				</li>
 				<li id="context_object_ctx_hash">
 					<p class="docs-term"><code>ctx.hash</code> <span class="docs-type">String</span></p>
-					<p>The URL fragment without the leading character (<code>#</code>).</p>
+					<p>The URL fragment without the <code>#</code>.</p>
 				</li>
 				<li id="context_object_ctx_routepath">
 					<p class="docs-term"><code>ctx.routePath</code> <span class="docs-type">String</span></p>
@@ -287,28 +278,26 @@ _routing(function(ctx, next){
 				</li>
 				<li id="context_object_ctx_save">
 					<p class="docs-term"><code>ctx.save()</code></p>
-					<p>Replaces the current history entry with <code>ctx.state</code> (useful after modifying it). If the entry belongs to a later navigation, also to the same address (for example, because some data arrives late), it does nothing and logs a warning to the console. An address that <code>show()</code> or <code>replace()</code> have adjusted without executing the routes is kept.</p>
+					<p>Replaces the current history entry with <code>ctx.state</code>, for example after modifying it. If there has been another navigation meanwhile (for example, because some data arrives late), it does nothing and logs a warning to the console.</p>
 				</li>
 			</ul>
 			<h2 id="navigation_and_redirects">5. Navigation and redirects</h2>
-			<p>Lets you navigate programmatically, controlling writes to the history and the execution of routes. <code>show()</code> and <code>replace()</code> return the created context. <code>state</code> is an optional object; any other value is replaced with <code>{}</code>.</p>
-			<p>If <code>path</code> starts with <code>/</code> and does not include the base path, the base is prepended (with base <code>/app</code>, <code>show('/profile')</code> navigates to <code>/app/profile</code>); a path without a leading <code>/</code> is resolved from the origin’s root and does not get the base.</p>
-			<p>Repeated slashes at the start of <code>path</code> are reduced to one: <code>//x</code> navigates to <code>/x</code> and is never read as a host.</p>
+			<p><code>show()</code> and <code>replace()</code> return the created context. <code>state</code> is an optional object; any other value is replaced with <code>{}</code>.</p>
+			<p>A <code>path</code> that starts with <code>/</code> gets the base if it does not have it: with base <code>/app</code>, <code>show('/profile')</code> navigates to <code>/app/profile</code>. Without a leading <code>/</code>, it is resolved from the origin’s root, without the base. Several slashes at the start are reduced to one, so <code>//x</code> is never read as a host.</p>
 			<ul class="docs-api">
 				<li id="navigation_and_redirects_routing_show">
 					<p class="docs-term"><code>_routing.show(path, state?, dispatch?, push?)</code></p>
-					<p>Navigates to the given path, adding an entry to the history. <code>dispatch</code> and <code>push</code> are <code>true</code> by default; setting either one to <code>false</code> disables route execution or the history write, respectively.</p>
+					<p>Navigates to <code>path</code>, adding an entry to the history. <code>dispatch</code> and <code>push</code> are <code>true</code> by default: with <code>false</code>, the first one does not run the routes, and the second one does not write to the history.</p>
 				</li>
 				<li id="navigation_and_redirects_routing_replace">
 					<p class="docs-term"><code>_routing.replace(path, state?, dispatch?, replace?)</code></p>
-					<p>Navigates to the given path, replacing the current history entry. <code>dispatch</code> and <code>replace</code> are <code>true</code> by default; setting either one to <code>false</code> disables route execution or the history write, respectively. When <code>show()</code> or <code>replace()</code> does not run the routes, the navigation in progress continues: a callback can adjust its address, for example to remove a parameter it has already used, and call <code>next()</code> later.</p>
+					<p>Like <code>show()</code>, but it replaces the current history entry. When either of them does not run the routes, the navigation in progress continues: a callback can adjust its address, for example to remove a parameter it has already used, and call <code>next()</code> later.</p>
 				</li>
 				<li id="navigation_and_redirects_routing_redirect">
 					<p class="docs-term"><code>_routing.redirect(from, to)</code> or <code>_routing.redirect(to)</code></p>
-					<p>With two arguments, registers a redirect rule (a <code>from</code> route that redirects to <code>to</code>); with one, redirects to <code>to</code>. In both cases, the redirect is applied with <code>replace()</code> in a microtask, after the current callback finishes. The rule is registered like any other route, with a single callback that performs the redirect.</p>
-					<p>Registering it replaces any callbacks already registered for the same pattern (and registering that pattern later replaces the rule). Since its callback does not call <code>next()</code>, the routes that would run after it at that URL do not run: less specific ones, such as <code>*</code>, and equally specific ones registered later.</p>
-					<p>A chain of more than 20 redirects in the same task, each one requested after the previous one was applied (for example, two routes that redirect to each other), is stopped with an error in the console that names the routes involved.</p>
-					<p>So are more than 1000 redirects in the same task, which a cycle that requests several in each turn can reach; the pending ones are discarded.</p>
+					<p>With two arguments, registers a <code>from</code> route that redirects to <code>to</code>; with one, redirects to <code>to</code>. The redirect is applied with <code>replace()</code> in a microtask, once the current callback finishes.</p>
+					<p>The rule replaces the callbacks of its pattern, and it does not call <code>next()</code>: at that URL, the following routes, such as <code>*</code>, do not run.</p>
+					<p>A chain of more than 20 redirects in the same task (for example, two routes that redirect to each other) is stopped with an error in the console that names the routes involved.</p>
 					<pre><code class="language-javascript">// Redirect rule
 _routing.redirect('/home', '/');
 
@@ -319,34 +308,30 @@ _routing('/old', function(ctx){
 				</li>
 			</ul>
 			<h2 id="errors_and_unbinding">6. Errors and unbinding</h2>
-			<p>Lets you handle failures during callback execution and remove registered routes.</p>
 			<ul class="docs-api">
 				<li id="errors_and_unbinding_routing_onerror">
 					<p class="docs-term"><code>_routing.onError(callback?)</code></p>
-					<p>Registers a global callback that receives <code>(error, ctx)</code> when a route callback throws an error synchronously (it does not catch promise rejections); the callback chain stops there. If none is registered, the error is rethrown. If the error callback itself throws an exception, it goes out as it is, and is not delivered to it as a new error. Without arguments, returns a copy of the array of registered error callbacks.</p>
+					<p>Registers a callback that receives <code>(error, ctx)</code> when one of a route throws an error synchronously (it does not catch promise rejections); the chain stops there. If none is registered, the error is rethrown. Without arguments, returns a copy of the array of error callbacks.</p>
 				</li>
 				<li id="errors_and_unbinding_routing_offerror">
 					<p class="docs-term"><code>_routing.offError(callback?)</code></p>
-					<p>Removes a specific error callback, or all of them if the argument is omitted.</p>
+					<p>Removes an error callback or, without arguments, all of them.</p>
 				</li>
 				<li id="errors_and_unbinding_routing_off">
 					<p class="docs-term"><code>_routing.off(path?, callback?)</code></p>
-					<p>Removes a callback from a route, a whole route, or, without arguments, all registered routes. <code>path</code> is the registered pattern (a trailing slash makes no difference, nor does writing it encoded or unencoded). Returns <code>true</code> if it removes something and <code>false</code> otherwise (without arguments, always <code>true</code>). What a callback removes during a navigation no longer runs in it.</p>
+					<p>Removes a callback from a route, a whole route, or, without arguments, all the routes. Returns <code>false</code> if there was nothing to remove, except without arguments. What a callback removes during a navigation no longer runs in it.</p>
 				</li>
 			</ul>
 			<h2 id="technical_details">7. Technical details</h2>
-			<p><strong>Resolution by specificity:</strong> patterns are compared segment by segment, from left to right, with this priority order: static segment, required parameter (<code>:id</code>), missing segment (the pattern has no more segments), optional parameter (<code>:id?</code>), and wildcard (<code>*</code>).</p>
-			<p>So, for the URL <code>/blog</code>, <code>/blog</code> runs before <code>/blog/:category?</code>; for <code>/blog/5</code>, <code>/blog/:id</code> runs before <code>/blog/:category?</code>; and for <code>/en</code>, <code>/:language?</code> runs before <code>*</code>. The root route <code>/</code> counts as static and goes before <code>*</code>.</p>
-			<p>A segment that mixes text and parameters goes between the static one and the parameter, and the more text it has, the earlier it goes: <code>/doc-new</code>, <code>/doc-:id</code>, <code>/:id</code>. If it ends in an optional parameter (<code>/doc-:id?</code>), it goes after those that do not.</p>
-			<p>One that mixes text and a wildcard (<code>/doc-*</code>) goes after those and before the parameter alone. Patterns with the same score run in registration order.</p>
-			<p><strong>State copy:</strong> the state of each navigation is deep-copied with <code>structuredClone</code>. If it is not available, or the state contains non-serializable values, the library uses its own recursive copy, which supports <code>Map</code>, <code>Set</code>, <code>Date</code>, <code>RegExp</code>, <code>ArrayBuffer</code>, and typed arrays, and keeps functions and DOM nodes by reference.</p>
-			<p>Other browser objects (<code>File</code>, <code>Blob</code>, <code>Error</code>…) are also copied with their type or, if they cannot be copied, kept by reference. In both cases, an object of a custom class is copied as a plain object, without its class.</p>
-			<p><strong>Interception filtering:</strong> with <code>click</code> active, the router does not intercept links with a <code>target</code> other than <code>_self</code>, with the <code>download</code> attribute, with <code>rel="external"</code> (exact match only: <code>rel="external noopener"</code> is still intercepted), with the <code>data-e-routing-excluded</code> attribute, or without <code>href</code>; nor does it intercept links to another origin, links with a scheme other than <code>http:</code> and <code>https:</code> (such as <code>mailto:</code>, <code>tel:</code>, <code>sms:</code>, <code>javascript:</code>, <code>data:</code>, or <code>blob:</code>), links inside editable content (<code>contenteditable</code>), clicks with modifier keys (Ctrl, Shift, Alt, or Meta/Command), clicks with a button other than the primary one, or clicks whose event was already canceled (<code>preventDefault()</code>).</p>
-			<p>It does not intercept a link that has no matching route either: the browser follows it. With a <code>*</code> route there is always one, so a link to a file or to another page of the same origin then needs <code>data-e-routing-excluded</code>.</p>
-			<p>The links of an open <code>ShadowRoot</code> are intercepted like any other, and a link to the current URL runs its routes without adding a history entry. Intercepted <code>href</code> values are resolved from the origin’s root (not from the current page) and, if they do not start with the base path, the base is prepended.</p>
-			<p>In-page anchors (<code>href="#section"</code>) are also intercepted if there is a route for the root: they navigate to the root of the base with that hash, and the browser does not scroll to the section; add <code>data-e-routing-excluded</code> to them to keep the native behavior.</p>
-			<p><strong>Pages without an HTTP URL:</strong> in a page opened from <code>file://</code> or inside an <code>&lt;iframe&gt;</code> with <code>srcdoc</code>, the router still dispatches the initial route, but it does not intercept links, and the browser usually does not allow changing the URL there: <code>show()</code> then fails with the browser’s own error.</p>
-			<p><strong>Redirects in microtasks:</strong> <code>redirect()</code> is applied in a microtask (<code>queueMicrotask</code> or, if that does not exist, <code>MutationObserver</code>; as a last resort, <code>setTimeout</code>), once the code that called it finishes.</p>
+			<p><strong>Resolution by specificity:</strong> patterns are compared segment by segment, from left to right, with this priority: static segment, required parameter (<code>:id</code>), missing segment (the pattern has no more), optional parameter (<code>:id?</code>), and wildcard (<code>*</code>). With the same priority, they run in registration order.</p>
+			<p>So, at <code>/blog</code>, <code>/blog</code> runs before <code>/blog/:category?</code>; at <code>/blog/5</code>, <code>/blog/:id</code> before <code>/blog/:category?</code>; and at <code>/en</code>, <code>/:language?</code> before <code>*</code>.</p>
+			<p>A segment that mixes text and parameters goes between the static one and the parameter alone, and the more text it has, the earlier: <code>/doc-new</code>, <code>/doc-:id</code>, <code>/doc-:id?</code>, <code>/doc-*</code>, <code>/:id</code>.</p>
+			<p><strong>State copy:</strong> the state of each navigation is deep-copied with <code>structuredClone</code> or, if it contains values that this function does not support, with a recursive copy that keeps functions and DOM nodes by reference. In both cases, an object of a custom class becomes a plain object.</p>
+			<p><strong>Interception filtering:</strong> the router does not intercept links with a <code>target</code> other than <code>_self</code>, with <code>download</code>, with <code>rel="external"</code> (that exact value), with <code>data-e-routing-excluded</code>, without <code>href</code>, to another origin, with a scheme other than <code>http:</code> and <code>https:</code> (<code>mailto:</code>, <code>tel:</code>…), or inside editable content (<code>contenteditable</code>); nor clicks with a modifier key (Ctrl, Shift, Alt, or Meta/Command), with a button other than the primary one, or already canceled (<code>preventDefault()</code>).</p>
+			<p>A link without a matching route is followed by the browser. With a <code>*</code> route there is always one, so a link to a file or to another page of the same origin then needs <code>data-e-routing-excluded</code>.</p>
+			<p>The <code>href</code> is resolved from the origin’s root, not from the current page, and gets the base if it does not have it. A link to the current URL runs its routes without adding a history entry.</p>
+			<p>In-page anchors (<code>href="#section"</code>) are also intercepted if there is a route for the root: they navigate to it with that hash, without scrolling to the section. Add <code>data-e-routing-excluded</code> to them to keep the native behavior.</p>
+			<p><strong>Pages without an HTTP URL:</strong> in a page opened from <code>file://</code>, or in an <code>&lt;iframe&gt;</code> with <code>srcdoc</code>, the initial route runs, but links are not intercepted, and <code>show()</code> usually fails with the browser’s own error.</p>
 		</section>
 	</main>
 </div>

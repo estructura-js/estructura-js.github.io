@@ -163,19 +163,19 @@ function started(options) {
   return { router, seen };
 }
 
-test('H-10.1: an optional parameter in the first segment also matches the root', () => {
+test('an optional parameter in the first segment also matches the root', () => {
   assert.equal(run(['/:lang?', '*'], '/'), '/:lang?{} > *{"wildcard":"/"}');
   assert.equal(run(['/:lang?', '*'], ''), '/:lang?{} > *{"wildcard":"/"}');
   assert.equal(run(['*', '/:lang?', '/'], '/'), '/{} > /:lang?{} > *{"wildcard":"/"}');
   assert.equal(run(['/:a?/:b?'], '/'), '/:a?/:b?{}');
 });
 
-test('H-10.1: a "?" that does not follow a parameter is a literal character', () => {
+test('a "?" that does not follow a parameter is a literal character', () => {
   assert.equal(run(['/a?b'], '/ab'), '');
   assert.equal(run(['/a?b'], '/b'), '');
 });
 
-test('Control: other patterns match as before', () => {
+test('Control: other patterns match', () => {
   const table = [
     [['/:lang?', '*'], '/es', '/:lang?{"lang":"es"} > *{"wildcard":"/es"}'],
     [['/:lang?', '*'], '/es/', '/:lang?{"lang":"es"} > *{"wildcard":"/es"}'],
@@ -205,7 +205,7 @@ test('Control: other patterns match as before', () => {
   }
 });
 
-test('H-10.2a: an opaque origin (file://, sandboxed iframe) does not break the router', () => {
+test('an opaque origin (file://, sandboxed iframe) does not break the router', () => {
   const router = makeRouter({ origin: 'null', protocol: 'file:', host: '', pathname: '/C:/dir/index.html' });
   const seen = [];
   router.R('*', (ctx) => { seen.push(ctx.pathname); });
@@ -214,7 +214,7 @@ test('H-10.2a: an opaque origin (file://, sandboxed iframe) does not break the r
   assert.deepEqual(click(router, 'other.html'), { prevented: false, history: [] });
 });
 
-test('H-10.2b: leading slashes are never read as a host', () => {
+test('leading slashes are never read as a host', () => {
   const { router } = started();
   assert.equal(router.R.show('//seg/route').canonicalPath, '/seg/route');
   assert.equal(router.R.show('//%').canonicalPath, '/%');
@@ -234,7 +234,7 @@ test('Control: inner double slashes and protocol-relative links keep working', (
   assert.equal(router.R.show('/profile').canonicalPath, '/app/profile');
 });
 
-test('H-10.3: history entries written by other scripts dispatch the current URL', () => {
+test('history entries written by other scripts dispatch the current URL', () => {
   const { router, seen } = started();
   router.location.pathname = '/current';
   for (const state of [{ modal: true }, 'text', { path: 5 }]) {
@@ -256,7 +256,7 @@ test('Control: the router\'s own history entries and empty entries', () => {
   assert.deepEqual(router.history.log, []);
 });
 
-test('H-10.4a: blob: links of the same origin are not intercepted', () => {
+test('blob: links of the same origin are not intercepted', () => {
   const { router } = started();
   assert.deepEqual(click(router, 'blob:https://a.com/1b9d-uuid'), { prevented: false, history: [] });
 });
@@ -274,14 +274,14 @@ test('Control: which links are intercepted, and their routes run', () => {
   assert.deepEqual(seen, ['/p1', '/p2', '/p4']);
 });
 
-test('H-10.4b: the primary button is recognized without the deprecated "which"', () => {
+test('the primary button is recognized without the deprecated "which"', () => {
   const { router } = started();
   assert.deepEqual(click(router, '/p1', { which: undefined, button: 0 }), { prevented: true, history: [['push', '/p1']] });
   assert.deepEqual(click(router, '/p2', { which: undefined, button: 1 }), { prevented: false, history: [] });
   assert.deepEqual(click(router, '/p3', { which: undefined, button: undefined }), { prevented: false, history: [] });
 });
 
-test('H-10.4c: a trailing slash does not create a second route', () => {
+test('a trailing slash does not create a second route', () => {
   const router = makeRouter();
   const seen = [];
   const first = (ctx, next) => { seen.push('first'); next(); };
@@ -296,14 +296,14 @@ test('H-10.4c: a trailing slash does not create a second route', () => {
   assert.equal(router.R.off('/c', first), true);
 });
 
-test('H-10.4c: route callbacks that are not functions are rejected when registering', () => {
+test('route callbacks that are not functions are rejected when registering', () => {
   const router = makeRouter();
   router.R('/x', 'not a function');
   assert.doesNotThrow(() => router.R.show('/x'));
   assert.ok(router.messages.some((message) => /Route callbacks must be Functions/.test(message)), router.messages.join('\n'));
 });
 
-test('ROU-1, ROU-2: the base is compared with the path of the address, by segments', () => {
+test('the base is compared with the path of the address, by segments', () => {
   const at = (base, pathname, search, hash) => {
     const router = makeRouter({ pathname });
     const seen = [];
@@ -329,7 +329,7 @@ test('ROU-1, ROU-2: the base is compared with the path of the address, by segmen
   assert.equal(router.R.show('/../x').canonicalPath, '/app/x');
 });
 
-test('ROU-3: names of Object.prototype are ordinary parameters', () => {
+test('names of Object.prototype are ordinary parameters', () => {
   const router = makeRouter();
   const query = router.R.show('/q?constructor=x&toString=1&__proto__=z&a=1&a=2').query;
   assert.equal(query.constructor, 'x');
@@ -338,7 +338,7 @@ test('ROU-3: names of Object.prototype are ordinary parameters', () => {
   assert.equal(JSON.stringify(query.a), '["1","2"]');
 });
 
-test('ROU-4, ROU-5: encoded addresses, text next to a parameter and several wildcards', () => {
+test('encoded addresses, text next to a parameter and several wildcards', () => {
   const table = [
     [['/año'], '/año', '/año{}'],
     [['/año'], '/a%c3%b1o', '/año{}'],
@@ -353,7 +353,7 @@ test('ROU-4, ROU-5: encoded addresses, text next to a parameter and several wild
     [['/v-:n?'], '/v-', '/v-:n?{}'],
     [['/v-:n?'], '/v-/3', ''],
     [['/w/*/z/*'], '/w/one/z/two', '/w/*/z/*{"wildcard":"two","wildcards":["one","two"]}'],
-    // ROU-13: a missing leading slash is added
+    // A missing leading slash is added
     [['profile'], '/profile', 'profile{}'],
     [['*.html'], '/a/b.html', '*.html{"wildcard":"/a/b"}']
   ];
@@ -362,7 +362,7 @@ test('ROU-4, ROU-5: encoded addresses, text next to a parameter and several wild
   }
 });
 
-test('ROU-6, ROU-14: links without a route, to the current address and inside a ShadowRoot', () => {
+test('links without a route, to the current address and inside a ShadowRoot', () => {
   const router = makeRouter({ pathname: '/profile' });
   router.R('/profile', () => {});
   router.R.start();
@@ -373,7 +373,7 @@ test('ROU-6, ROU-14: links without a route, to the current address and inside a 
   assert.equal(click(router, '', { target: host, composedPath: () => [inside, { nodeName: '#document-fragment' }, host] }).prevented, true);
 });
 
-test('ROU-7: a change of fragment without the router does not run the routes again', () => {
+test('a change of fragment without the router does not run the routes again', () => {
   for (const mode of MODES) {
     const { router, seen } = started({ pathname: '/profile', ...mode });
     router.anchor('sec');
@@ -405,7 +405,7 @@ test('ROU-7: a change of fragment without the router does not run the routes aga
   assert.deepEqual(seen, ['/one', '/one', '/one', '/profile']);
 });
 
-test('U-ROU-4: without the Navigation API, only the click on an anchor avoids running the routes', async () => {
+test('without the Navigation API, only the click on an anchor avoids running the routes', async () => {
   const { router, seen } = started({ pathname: '/profile', ...MODES[1] });
   // The click counts once, for the change that it makes and while it can be the cause
   const target = { nodeName: 'A', href: 'https://a.com/profile#late', hasAttribute: () => true, getAttribute: () => '#late' };
@@ -445,7 +445,7 @@ function history_view(options, steps) {
   return [app.location.pathname + app.location.search + app.location.hash, app.view];
 }
 
-test('T-ROU-1: going back to an entry without state paints its view, if it is not the one that is on the page', () => {
+test('going back to an entry without state paints its view, if it is not the one that is on the page', () => {
   const cases = {
     'native #a, link to /y, back, back': (app) => { app.anchor('a'); app.fire('click', { button: 0, target: link('/y'), preventDefault() {} }); app.back(); app.back(); },
     'native #a, show(/#b), back, back': (app) => { app.anchor('a'); app.R.show('/#b'); app.back(); app.back(); },
@@ -464,13 +464,13 @@ test('T-ROU-1: going back to an entry without state paints its view, if it is no
   }
 });
 
-test('T-ROU-1: an entry of another script has another view, also if only its fragment is different', () => {
+test('an entry of another script has another view, also if only its fragment is different', () => {
   const cases = {
     'opened with a fragment, the same address by another script, back': [{ pathname: '/p', hash: '#sec' }, (app) => { app.history.pushState({ modal: true }, ''); app.paint('MODAL'); app.back(); }, '/p#sec'],
     'opened with a fragment, /other by another script, back': [{ hash: '#sec' }, (app) => { app.history.pushState(null, '', '/other'); app.paint('OTHER'); app.back(); }, '/#sec'],
     'show(/docs#one), /docs#two by another script, back, forward': [{}, (app) => { app.R.show('/docs#one'); app.history.pushState(null, '', '/docs#two'); app.back(); app.forward(); }, '/docs#two'],
     'two entries by another script, back, forward': [{}, (app) => { app.history.pushState(null, '', '/#one'); app.history.pushState(null, '', '/#two'); app.paint('TWO'); app.back(); app.forward(); }, '/#two'],
-    // U-ROU-2, U-ROU-4: after a native change of fragment
+    // After a native change of fragment
     'native #a, another script replaces it with /list?red and paints, back': [{}, (app) => { app.R.show('/list'); app.anchor('a'); app.history.replaceState(null, '', '/list?red'); app.paint('RED'); app.back(); }, '/list'],
     'the same with another fragment': [{}, (app) => { app.R.show('/list'); app.anchor('a'); app.history.replaceState(null, '', '/list?red#a'); app.paint('RED'); app.back(); }, '/list'],
     'native #a, /card by another script, back': [{}, (app) => { app.R.show('/list'); app.anchor('a'); app.history.pushState({ card: 5 }, '', '/card/5'); app.paint('CARD'); app.back(); }, '/list#a'],
@@ -489,7 +489,7 @@ test('T-ROU-1: an entry of another script has another view, also if only its fra
   }
 });
 
-test('T-ROU-5: a change of fragment does not run the routes, also after the address was changed without them', () => {
+test('a change of fragment does not run the routes, also after the address was changed without them', () => {
   const runs = (options, steps) => { let count; history_view(options, (app) => { app.runs = 0; steps(app); count = app.runs; }); return count; };
   assert.equal(runs(MODES[0], (app) => { app.fragment(''); app.back(); }), 0, 'an empty fragment');
   assert.equal(runs(MODES[0], (app) => { app.R.show('/virtual', null, true, false); app.anchor('a'); app.back(); }), 1, 'a view that is not in the history');
@@ -527,7 +527,7 @@ test('T-ROU-5: a change of fragment does not run the routes, also after the addr
   assert.equal(runs({ pathname: '/', ...MODES[0] }, (app) => { app.R.show('/?utm=x'); app.runs = 0; app.history.replaceState(null, '', '/'); app.anchor('a'); app.back(); }), 0);
 });
 
-test('T-ROU-1: stop() also stops listening to the Navigation API, and the router writes only its own entries', () => {
+test('stop() also stops listening to the Navigation API, and the router writes only its own entries', () => {
   const router = makeRouter(MODES[0]), changes = [];
   const { addEventListener, removeEventListener } = router.run('navigation');
   Object.assign(router.run('navigation'), {
@@ -556,7 +556,7 @@ test('T-ROU-1: stop() also stops listening to the Navigation API, and the router
   assert.doesNotThrow(() => { other.R.start(); other.anchor('a'); other.back(); other.R.stop(); });
 });
 
-test('ROU-8: a cycle of redirects stops with an error that names its paths', async () => {
+test('a cycle of redirects stops with an error that names its paths', async () => {
   const router = makeRouter();
   const thrown = [];
   const capture = (error) => { thrown.push(error.message); };
@@ -578,7 +578,7 @@ test('ROU-8: a cycle of redirects stops with an error that names its paths', asy
   assert.deepEqual(router.history.log.at(-1), ['replace', '/c']);
 });
 
-test('ROU-9, ROU-10, ROU-11: next() after another navigation, callbacks removed while they run, listeners that throw', () => {
+test('next() after another navigation, callbacks removed while they run, listeners that throw', () => {
   const router = makeRouter();
   const seen = [];
   let late;
@@ -603,7 +603,7 @@ test('ROU-9, ROU-10, ROU-11: next() after another navigation, callbacks removed 
   assert.deepEqual(seen, ['route']);
 });
 
-test('X-ROU-1: ctx.save() after another navigation does not write over the entry of another view', () => {
+test('ctx.save() after another navigation does not write over the entry of another view', () => {
   for (const mode of MODES) {
     const router = makeRouter(mode), seen = [], address = () => router.location.pathname;
     let context;
@@ -647,7 +647,7 @@ test('X-ROU-1: ctx.save() after another navigation does not write over the entry
   }
 });
 
-test('X-ROU-8: ctx.save() keeps the address that the application has adjusted since, and writes its own one otherwise', () => {
+test('ctx.save() keeps the address that the application has adjusted since, and writes its own one otherwise', () => {
   for (const mode of MODES) {
     const router = makeRouter(mode), entry = () => [router.location.pathname + router.location.search + router.location.hash, router.history.state.step];
     let context;
@@ -687,7 +687,7 @@ test('X-ROU-8: ctx.save() keeps the address that the application has adjusted si
   first.save();
 });
 
-test('X-ROU-9: a Proxy of the context, or a copy, can be saved too', () => {
+test('a Proxy of the context, or a copy, can be saved too', () => {
   for (const mode of MODES) {
     const router = makeRouter(mode);
     let context;
@@ -718,7 +718,7 @@ test('X-ROU-9: a Proxy of the context, or a copy, can be saved too', () => {
   }
 });
 
-test('X-ROU-10: a copy of a context that saves for the first time after another navigation, and a context that is frozen with what it holds', () => {
+test('a copy of a context that saves for the first time after another navigation, and a context that is frozen with what it holds', () => {
   const freeze = (object) => {
     Reflect.ownKeys(object).forEach((key) => { if (object[key] && typeof object[key] === 'object') { freeze(object[key]); } });
     return Object.freeze(object);
@@ -756,7 +756,7 @@ test('X-ROU-10: a copy of a context that saves for the first time after another 
   }
 });
 
-test('X-ROU-3: the first navigation has the state of the entry (the page was loaded again, or is reached from another one)', () => {
+test('the first navigation has the state of the entry (the page was loaded again, or is reached from another one)', () => {
   for (const [state, expected] of [[{ path: '/item', cleanPath: '/item', from: 'search' }, 'search'], [{ from: 'another script' }, 'another script'], ['text', undefined], [null, undefined]]) {
     const router = makeRouter({ pathname: '/item' }), seen = [];
     router.history.state = state;
@@ -767,14 +767,14 @@ test('X-ROU-3: the first navigation has the state of the entry (the page was loa
   }
 });
 
-test('X-ROU-4: a link inside an editable content is not intercepted', () => {
+test('a link inside an editable content is not intercepted', () => {
   const { router, seen } = started();
   assert.deepEqual(click(router, '', { target: Object.assign(link('/p1'), { isContentEditable: true }) }), { prevented: false, history: [] });
   assert.deepEqual(click(router, '', { target: Object.assign(link('/p2'), { isContentEditable: false }) }), { prevented: true, history: [['push', '/p2']] });
   assert.deepEqual(seen, ['/p2']);
 });
 
-test('X-ROU-7: the exception of a listener of onError() is not delivered to it again by the callback that navigated', () => {
+test('the exception of a listener of onError() is not delivered to it again by the callback that navigated', () => {
   const router = makeRouter(), calls = [], failure = new Error('listener');
   let late;
   router.R.onError((error, ctx) => { calls.push(ctx.path + ' ' + error.message); throw failure; });
@@ -792,7 +792,7 @@ test('X-ROU-7: the exception of a listener of onError() is not delivered to it a
   assert.deepEqual(calls, ['/again listener', '/late listener']);
 });
 
-test('ROU-12, ROU-13: state with a function, and base()', () => {
+test('state with a function, and base()', () => {
   const router = makeRouter();
   const state = router.R.show('/s', { error: new RangeError('x'), blob: new Blob(['abc']), list: [1, { a: 1 }], fn: () => 1 }).state;
   assert.equal(state.error.name + state.error.message, 'RangeErrorx');
@@ -810,7 +810,7 @@ test('ROU-12, ROU-13: state with a function, and base()', () => {
   assert.equal(router.R.show('/x').canonicalPath, '/x');
 });
 
-test('REP-3: a state that structuredClone() cannot copy, or without it, is copied value by value', () => {
+test('a state that structuredClone() cannot copy, or without it, is copied value by value', () => {
   for (const available of [true, false]) {
     const router = makeRouter({ structuredClone: available });
     const original = router.run(`({
@@ -852,7 +852,7 @@ test('Control: "/" stays "/" and redirect still works', async () => {
   assert.deepEqual(router.history.log, [['push', '/home'], ['replace', '/']]);
 });
 
-test('REP-3: offError() removes one listener or all of them, and stop() leaves links and history alone', () => {
+test('offError() removes one listener or all of them, and stop() leaves links and history alone', () => {
   const router = makeRouter();
   const seen = [], one = () => { seen.push('one'); }, two = () => { seen.push('two'); };
   router.R.onError(one);
@@ -882,7 +882,7 @@ test('REP-3: offError() removes one listener or all of them, and stop() leaves l
   assert.deepEqual(seen, ['ok']);
 });
 
-test('R-ROU-1: going back to an entry that the router left runs its routes, even if only the hash differs', () => {
+test('going back to an entry that the router left runs its routes, even if only the hash differs', () => {
   for (const mode of MODES) {
     const router = makeRouter({ pathname: '/docs', hash: '#install', ...mode });
     const seen = [];
@@ -894,7 +894,7 @@ test('R-ROU-1: going back to an entry that the router left runs its routes, even
     router.forward();
     assert.deepEqual(seen, ['install', 'usage', 'install', 'usage']);
 
-    // A change of fragment without the router still does not run them (ROU-7), nor going back and forward through it
+    // A change of fragment without the router still does not run them, nor going back and forward through it
     seen.length = 0;
     router.anchor('top');
     if (mode.navigation) {
@@ -924,7 +924,7 @@ test('R-ROU-1: going back to an entry that the router left runs its routes, even
   }
 });
 
-test('R-ROU-2, R-ROU-9: an entry that the router wrote outside the base is its own; one changed by another script does not warn', () => {
+test('an entry that the router wrote outside the base is its own; one changed by another script does not warn', () => {
   const router = makeRouter({ pathname: '/app', ...MODES[0] });
   const seen = [];
   router.R('*', (ctx) => { seen.push(ctx.canonicalPath + ' ' + ctx.pathname); });
@@ -961,7 +961,7 @@ test('R-ROU-2, R-ROU-9: an entry that the router wrote outside the base is its o
   assert.match(other.messages[1], /overwriting state\.cleanPath from "\/zz" to "\/r"/);
 });
 
-test('U-ROU-3, U-ROU-6: the entries of the router keep their routes when the base changes, or if they did not take it', () => {
+test('the entries of the router keep their routes when the base changes, or if they did not take it', () => {
   for (const mode of MODES) {
     const seen = [];
     const open = (pathname, base) => {
@@ -1038,7 +1038,7 @@ test('U-ROU-3, U-ROU-6: the entries of the router keep their routes when the bas
   }
 });
 
-test('V-ROU-1: when the router starts, its path is the one of the base that the page has set, whatever it was before', () => {
+test('when the router starts, its path is the one of the base that the page has set, whatever it was before', () => {
   for (const mode of MODES) {
     const seen = [];
     // A section of the application, that one of its routes loads, sets a base of its own
@@ -1079,7 +1079,7 @@ test('V-ROU-1: when the router starts, its path is the one of the base that the 
   }
 });
 
-test('W-ROU-1: an address that the router does not know belongs to it if it is under the base of its start', () => {
+test('an address that the router does not know belongs to it if it is under the base of its start', () => {
   for (const mode of MODES) {
     const seen = [];
     // The entries are the ones that there were when the page was loaded, the last one first
@@ -1156,7 +1156,7 @@ test('W-ROU-1: an address that the router does not know belongs to it if it is u
   }
 });
 
-test('R-ROU-3: the limit of redirects is the length of a chain, not the redirects of a task', async () => {
+test('the limit of redirects is the length of a chain, not the redirects of a task', async () => {
   const router = makeRouter();
   let arrived = 0;
   router.R.redirect('/old', '/new');
@@ -1170,14 +1170,14 @@ test('R-ROU-3: the limit of redirects is the length of a chain, not the redirect
   });
   assert.deepEqual(thrown, []);
   assert.equal(arrived, 50);
-  // The total of a task (1000: see T-ROU-3) starts again in the next one
+  // The total of a task (1000) starts again in the next one
   for (let task = 0; task < 2; task++) {
     thrown = await uncaught(() => { for (let i = 0; i < 600; i++) { router.R.show('/old'); } });
     assert.deepEqual(thrown, []);
   }
   assert.equal(arrived, 1250);
 
-  // Cycles of one, two and three routes are still cut at 20 (ROU-8)
+  // Cycles of one, two and three routes are still cut at 20
   const applied = (looping) => looping.history.log.filter((entry) => entry[0] === 'replace' && entry[1] !== undefined).length;
   for (const cycle of [['/a'], ['/a', '/b'], ['/a', '/b', '/c']]) {
     const looping = makeRouter();
@@ -1221,7 +1221,7 @@ test('R-ROU-3: the limit of redirects is the length of a chain, not the redirect
   assert.equal(count, 20);
 });
 
-test('T-ROU-3: a cycle that requests two redirects in each turn is also cut, and nothing of it is left pending', async () => {
+test('a cycle that requests two redirects in each turn is also cut, and nothing of it is left pending', async () => {
   const router = makeRouter();
   let runs = 0;
   // Without the "return" after the redirect, the chain goes on and the next callback requests another one
@@ -1242,7 +1242,7 @@ test('T-ROU-3: a cycle that requests two redirects in each turn is also cut, and
   assert.deepEqual(router.history.log.at(-1), ['replace', '/after']);
 });
 
-test('T-ROU-2: an address written without running the routes does not interrupt the navigation in course', () => {
+test('an address written without running the routes does not interrupt the navigation in course', () => {
   const router = makeRouter();
   const seen = [];
   let late;
@@ -1280,7 +1280,7 @@ test('T-ROU-2: an address written without running the routes does not interrupt 
   assert.deepEqual(seen, ['page']);
 });
 
-test('R-ROU-5: a sequence that cannot be decoded is kept as it comes, also next to others that can', () => {
+test('a sequence that cannot be decoded is kept as it comes, also next to others that can', () => {
   const table = [
     [['/n/:id'], '/n/%%34%31', '/n/:id{"id":"%%34%31"}'],
     [['*'], '/n/%%34%31', '*{"wildcard":"/n/%%34%31"}'],
@@ -1297,7 +1297,7 @@ test('R-ROU-5: a sequence that cannot be decoded is kept as it comes, also next 
   }
 });
 
-test('R-ROU-6, R-ROU-10: the path of a context starts with one slash, also with an opaque path or dot segments', () => {
+test('the path of a context starts with one slash, also with an opaque path or dot segments', () => {
   const { router } = started();
   const opaque = router.R.show('mailto:a@b', null, false, false);
   assert.equal(opaque.pathname, '/a@b');
@@ -1312,7 +1312,7 @@ test('R-ROU-6, R-ROU-10: the path of a context starts with one slash, also with 
   assert.equal(router.R.show('/app/..//example.com').canonicalPath, '/app/example.com');
 });
 
-test('T-ROU-7: the path of a context is never read as a host, also after the base or with a backslash', () => {
+test('the path of a context is never read as a host, also after the base or with a backslash', () => {
   const { router } = started();
   const host = (ctx) => new URL(ctx.path, 'https://a.com').host + ' ' + new URL(ctx.pathname, 'https://a.com').host;
   for (const path of ['xx:/' + BACKSLASH + 'example.com', 'xx:' + BACKSLASH + '/example.com', 'xx:/' + BACKSLASH + '/' + BACKSLASH + 'example.com']) {
@@ -1328,7 +1328,7 @@ test('T-ROU-7: the path of a context is never read as a host, also after the bas
   }
 });
 
-test('T-ROU-4: the text of a pattern is only text, encoded or not', () => {
+test('the text of a pattern is only text, encoded or not', () => {
   const table = [
     // An encoded dot is not "any character"
     [['/v1%2E0'], '/v1.0', '/v1%2E0{}'],
@@ -1342,7 +1342,7 @@ test('T-ROU-4: the text of a pattern is only text, encoded or not', () => {
     [['/a+(b)$,;=!&'], '/a%2B%28b%29%24%2C%3B%3D%21%26', '/a+(b)$,;=!&{}'],
     [["/it's"], '/it%27s', "/it's{}"],
     [['/my-page.v1~x_y'], '/my%2Dpage%2ev1%7Ex%5Fy', '/my-page.v1~x_y{}'],
-    // U-ROU-1: next to a value, what comes encoded is part of the value, as encodeURIComponent() writes it
+    // Next to a value, what comes encoded is part of the value, as encodeURIComponent() writes it
     [['/go/:from,:to'], '/go/' + encodeURIComponent('París') + ',' + encodeURIComponent('Lyon, France'), '/go/:from,:to{"from":"París","to":"Lyon, France"}'],
     [['/filter/:key=:value'], '/filter/token=' + encodeURIComponent('abc=='), '/filter/:key=:value{"key":"token","value":"abc=="}'],
     [['/u/:user@:host'], '/u/ana@' + encodeURIComponent('a@b'), '/u/:user@:host{"user":"ana","host":"a@b"}'],
@@ -1383,7 +1383,7 @@ test('T-ROU-4: the text of a pattern is only text, encoded or not', () => {
   assert.equal(router.R.show('/%40team/x').pathname, '/x');
 });
 
-test('U-ROU-5: several values in a segment are the same ones as with "[^/]+", and a long address does not freeze the page', () => {
+test('several values in a segment are the same ones as with "[^/]+", and a long address does not freeze the page', () => {
   const router = makeRouter();
   const start = Date.now();
   for (const pattern of ['/:year-:month-:day', '/:a.:b.:c.:d/z', '/:a:b:c:d/z', '/:a.:b-:c%2C:d', '/v/:a?-:b?-:c?/z', '/:a--:b--:c--:d/z', '/:a-:b/:c-:d/:e-:f/z']) {
@@ -1419,7 +1419,7 @@ test('U-ROU-5: several values in a segment are the same ones as with "[^/]+", an
   }
 });
 
-test('T-ROU-6: a key repeated thousands of times in the query does not freeze the page', () => {
+test('a key repeated thousands of times in the query does not freeze the page', () => {
   const router = makeRouter();
   const start = Date.now();
   const query = router.R.show('/?' + 'a=1&'.repeat(60000) + 'b=2&a=3&__proto__=x&__proto__=y', null, false).query;
@@ -1430,7 +1430,7 @@ test('T-ROU-6: a key repeated thousands of times in the query does not freeze th
   assert.deepEqual(Array.from(Object.getOwnPropertyDescriptor(query, '__proto__').value), ['x', 'y']);
 });
 
-test('R-ROU-7: a route removed, or registered again, by one of its callbacks does not run the ones that remain', () => {
+test('a route removed, or registered again, by one of its callbacks does not run the ones that remain', () => {
   const router = makeRouter();
   const seen = [];
   router.R('/x', (ctx, next) => { seen.push('A'); router.R.off('/x'); next(); }, (ctx, next) => { seen.push('B'); next(); });
@@ -1451,7 +1451,7 @@ test('R-ROU-7: a route removed, or registered again, by one of its callbacks doe
   assert.deepEqual(seen, ['old 1', 'new']);
 });
 
-test('R-ROU-8: the two spellings of a pattern are one route, and a literal "?" is the "%3F" of an address', () => {
+test('the two spellings of a pattern are one route, and a literal "?" is the "%3F" of an address', () => {
   const router = makeRouter();
   const seen = [];
   router.R('/mi página', () => { seen.push('first'); });
@@ -1475,7 +1475,7 @@ test('R-ROU-8: the two spellings of a pattern are one route, and a literal "?" i
   assert.equal(run(['/100%25', '/100%'], '/100%'), '/100%{}');
 });
 
-test('R-ROU-12: before text in its segment, only the value of an optional parameter is optional', () => {
+test('before text in its segment, only the value of an optional parameter is optional', () => {
   const table = [
     [['/:n?-end'], '/-end', '/:n?-end{}'],
     [['/:n?-end'], '/a-end', '/:n?-end{"n":"a"}'],

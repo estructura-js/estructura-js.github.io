@@ -30,7 +30,7 @@ test('Control: every writing goes through _dom.sanitize, except the ones of styl
   assert.deepEqual(paths, ['title', 'firstChild.data']);
 });
 
-test('H-03.1: no data: URL in elements that load a document', () => {
+test('no data: URL in elements that load a document', () => {
   quiet(() => {
     for (const tag of ['IFRAME', 'FRAME', 'EMBED', 'OBJECT', 'iframe']) {
       assert.equal(sanitize(SVG, 'src', element(tag)), '', tag);
@@ -39,7 +39,7 @@ test('H-03.1: no data: URL in elements that load a document', () => {
   });
 });
 
-test('H-03.1: media data: URLs keep working where they cannot run scripts', () => {
+test('media data: URLs keep working where they cannot run scripts', () => {
   quiet(() => {
     for (const tag of ['IMG', 'VIDEO', 'AUDIO', 'SOURCE', 'image']) {
       assert.equal(sanitize(SVG, 'src', element(tag)), SVG, tag);
@@ -50,7 +50,7 @@ test('H-03.1: media data: URLs keep working where they cannot run scripts', () =
   });
 });
 
-test('H-03.2: "data" is a URL in <object> only', () => {
+test('"data" is a URL in <object> only', () => {
   quiet(() => {
     assert.equal(sanitize('javascript:alert(1)', 'data', element('OBJECT')), '');
     assert.equal(sanitize('data:text/html,<script>alert(1)</script>', 'data', element('OBJECT')), '');
@@ -62,7 +62,7 @@ test('H-03.2: "data" is a URL in <object> only', () => {
   });
 });
 
-test('H-03.3: nested paths are checked by the attribute they change', () => {
+test('nested paths are checked by the attribute they change', () => {
   quiet(() => {
     const svgLink = element('a', { href: { baseVal: '' } });
     _dom(svgLink).set('href.baseVal', 'javascript:alert(1)');
@@ -84,7 +84,7 @@ test('H-03.3: nested paths are checked by the attribute they change', () => {
   });
 });
 
-test('X-DOM-1: an attribute given as the target is checked by its name', () => {
+test('an attribute given as the target is checked by its name', () => {
   quiet(() => {
     for (const property of ['value', 'nodeValue', 'textContent']) {
       const attr = { nodeType: 2, name: 'href', nodeName: 'href', ownerElement: element('A') };
@@ -100,7 +100,7 @@ test('X-DOM-1: an attribute given as the target is checked by its name', () => {
   });
 });
 
-test('T-DOM-1: the prefix of an attribute or an element does not hide it, as in Reactive', () => {
+test('the prefix of an attribute or an element does not hide it, as in Reactive', () => {
   quiet(() => {
     for (const name of ['xlink:href', 'x:href', 'X:HREF']) {
       const link = element('svg:a');
@@ -117,7 +117,7 @@ test('T-DOM-1: the prefix of an attribute or an element does not hide it, as in 
   });
 });
 
-test('H-03.3 / N-12: a blocked URL is never written to a location', () => {
+test('a blocked URL is never written to a location', () => {
   quiet(() => {
     const frame = element('IFRAME', { contentWindow: { location: 'about:blank' } });
     _dom(frame).set('contentWindow.location', 'javascript:alert(1)');

@@ -1,5 +1,5 @@
 /*!
-Estructura / HTTP extension v1.24.2
+Estructura / HTTP extension v1.24.3
 Tested with the core (estructura.umd.js) of the same version.
 Copyright (C) 2026 OKZGN
 
@@ -23,8 +23,7 @@ For commercial licensing, please visit one of the following:
 
 (function (root, factory) {
   'use strict';
-  // The global is created in every environment (Components reads it from there); require() and AMD also get it.
-  // "root" is looked up by name first (see the call below): "this" is undefined in an ES module or a strict function.
+  // The global is created everywhere (Components reads it); CommonJS and AMD also get the API
   var api = factory(root);
   root._http = api;
   if (typeof exports === 'object' && typeof module !== 'undefined') {
@@ -36,14 +35,13 @@ For commercial licensing, please visit one of the following:
 }(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : this, function (root) {
   "use strict";
 
-  // The core is read from the global object, which require(), AMD and ES modules do not see as a variable
+  // require(), AMD and ES modules do not see the global core as a variable
   var _e = root._e;
   if (typeof _e !== 'function') {
     throw new Error('_http: load the Estructura core first as a global ("_e"): UMD <script>, or assign globalThis._e = _e after importing it.');
   }
 
-  // Loaded again with the same core (a repeated <script>, two bundles that share it): the first load stays as it is.
-  // This one would give the same instance another internal state, without what is already registered in the first.
+  // A second load (a repeated <script>, two bundles) would lose what is already registered: the first one stays
   if (_e.instance('http').config.locked) {
     if (typeof console !== 'undefined' && console.warn) {
       console.warn('_http: this extension was already loaded. The second load was ignored.');
@@ -51,14 +49,12 @@ For commercial licensing, please visit one of the following:
     return _e.instance('http');
   }
 
-  // _e.instance(name) returns this same instance to any script. The options the extension relies on are set again
-  // (an instance created earlier with other values is corrected, with a warning), and .config() is wrapped so that
-  // it cannot change them: those are ignored with a warning and the rest go to the core, which validates them.
-  // Without arguments it still returns a copy of the options.
+  // Any script can reach this instance with _e.instance(name): the options that the extension needs are restored, and
+  // .config() ignores any change to them, with a warning
   function _lock_options(instance, name, fixed) {
     var has_own = Object.prototype.hasOwnProperty, core_config = instance.config, restored;
 
-    // The fixed options that "options" sets to another value, as 'name: "fixed value"'
+    // As 'name: "fixed value"'
     function differences(options) {
       var list = [];
       for (var option in fixed) {
@@ -86,7 +82,7 @@ For commercial licensing, please visit one of the following:
       if (arguments.length === 0) {
         return core_config();
       }
-      // Anything other than a plain object goes to the core, which reports it and changes nothing
+      // The core reports anything that is not a plain object
       if (Object.prototype.toString.call(options) === '[object Object]') {
         ignored = differences(options);
         rest = {};
@@ -107,31 +103,18 @@ For commercial licensing, please visit one of the following:
   }
 
   var _http = _e.instance('http');
-  // "errors" is fixed too: Components calls _http() and expects a call with invalid options (e.g., an empty URL) to be
-  // reported to the console, not thrown; with "throw" the exception would stop _components.scan() halfway
+  // "errors" too: Components calls _http() and expects a call with invalid options to be reported, not thrown
   _lock_options(_http, 'http', { args: 'array', handlers: 'hidden', collision: 'general', errors: 'console' });
 
-  // Works with prototype-less header maps (Object.create(null))
   var has_own_prop = Object.prototype.hasOwnProperty;
 
-  // Request bodies that are serialized as JSON: plain objects and arrays only.
+  // Serialized as JSON: only plain objects and arrays, not the polyfills of the native classes
   function is_json_body(value) {
-    var tag;
-    if (!value || typeof value !== 'object' || typeof JSON === 'undefined') {
-      return false;
-    }
-    tag = Object.prototype.toString.call(value);
-    if (tag !== '[object Object]' && tag !== '[object Array]') {
-      return false;
-    }
-    if ((typeof FormData === 'function' && value instanceof FormData) ||
-      (typeof Blob === 'function' && value instanceof Blob) ||
-      (typeof ArrayBuffer === 'function' && (value instanceof ArrayBuffer || (ArrayBuffer.isView && ArrayBuffer.isView(value)))) ||
-      (typeof URLSearchParams === 'function' && value instanceof URLSearchParams) ||
-      (typeof Document === 'function' && value instanceof Document)) {
-      return false;
-    }
-    return true;
+    var tag = Object.prototype.toString.call(value);
+    return !!value && (tag === '[object Object]' || tag === '[object Array]') && typeof JSON !== 'undefined' &&
+      !(typeof FormData === 'function' && value instanceof FormData) &&
+      !(typeof Blob === 'function' && value instanceof Blob) &&
+      !(typeof URLSearchParams === 'function' && value instanceof URLSearchParams);
   }
 
   function has_header(headers, name) {
@@ -154,8 +137,7 @@ For commercial licensing, please visit one of the following:
     return text === '' ? null : JSON.parse(text);
   }
 
-  // Text of anything that can be thrown (by a toJSON() of the data, for example), also of an object that has no text or
-  // that fails when it is read. This function never throws.
+  // The text of anything that a toJSON() can throw, even of an object that has none. It never throws
   function error_message(e) {
     try { return String((e && e.message) || e); }
     catch (no_text) {
@@ -176,7 +158,7 @@ For commercial licensing, please visit one of the following:
       if (has_own_prop.call(result, name)) {
         value = result[name] + ', ' + value;
       }
-      // Assigning "__proto__" would call the inherited setter and drop the header: define it as an own property
+      // Assigning "__proto__" would call the inherited setter
       if (name === '__proto__' && Object.defineProperty) {
         try {
           Object.defineProperty(result, name, { value: value, writable: true, enumerable: true, configurable: true });
@@ -188,8 +170,7 @@ For commercial licensing, please visit one of the following:
     return result;
   }
 
-  // Maximum time, in whole milliseconds. Only 0 means no limit: a decimal is rounded up, because the browser would take
-  // 0.5 as 0
+  // Whole milliseconds. Only 0 means no limit: a decimal is rounded up, because the browser would take 0.5 as 0
   function read_timeout(value) {
     var timeout = -1, text = typeof value;
     // Neither a Symbol nor an object without prototype can be converted
@@ -206,8 +187,8 @@ For commercial licensing, please visit one of the following:
     return 0;
   }
 
-  // What a request uses until it ends, as it is when it starts: the caller can change its object, or use it for another
-  // request, before the response arrives. "this" is still that object in the callbacks.
+  // A copy: the caller can change its object, or use it for another request, before the response arrives. "this" is
+  // still that object in the callbacks
   function read_options(source) {
     var
       options = {
@@ -250,32 +231,30 @@ For commercial licensing, please visit one of the following:
 
     var
       xhr = new XMLHttpRequest(),
-      // The browser converts the other methods to upper case, but sends "patch" as it is, and servers reject it
+      // The browser converts the other methods to upper case, but not "patch", and servers reject it
       method = /^patch$/i.test(options.method) ? 'PATCH' : (options.method || 'GET'),
       url = options.url,
       timeout = read_timeout(options.timeout),
       headers = options.headers || {},
-      // GET/HEAD send no body: "data" is not even handed to send(), which converts it to text before ignoring it
-      // (an object without prototype would throw there); no JSON serialization nor Content-Type (CORS preflight)
+      // send() would convert "data" to text before ignoring it, and an object without prototype would throw there
       no_body = /^(GET|HEAD)$/i.test(method),
       data = (!no_body && options.data !== undefined) ? options.data : null,
       json_body = !no_body && is_json_body(data),
-      // Single final outcome: success | error | timeout | abort.
+      // One outcome: success, error, timeout or abort
       settled = false,
       failure = null,
       parsed,
       has_parsed = false,
-      // Lazy Promise: created only when then/catch/finally is used.
+      // Created when then(), catch() or finally() is used
       promise = null,
       promise_resolve,
       promise_reject;
 
-    // Observability check: Warning when mixing callbacks
     if (options.onReadyStateChange && (options.onSuccess || options.onError || options.onHeadersReceived) && typeof console !== 'undefined') {
       console.warn('_http: "onReadyStateChange" has been defined in conjunction with granular response callbacks ("onSuccess", "onError", or "onHeadersReceived"). Ensure that conflicting executions do not occur.');
     }
 
-    // Some old engines (IE9) throw when reading "status" before a response or after abort(): it is 0 then
+    // IE9 throws if "status" is read before a response or after abort()
     function read_status() {
       try { return xhr.status; } catch (e) { return 0; }
     }
@@ -288,13 +267,12 @@ For commercial licensing, please visit one of the following:
       return error;
     }
 
-    // Reading "responseText" throws if the caller has set another "responseType" in the XHR (see getXHR)
+    // "responseText" throws if the caller has set another "responseType" in the XHR (see getXHR)
     function is_text_response() {
       return !xhr.responseType || xhr.responseType === 'text';
     }
 
-    // Raw response data captured when the request succeeds, so a later abort() or reuse of the
-    // XHR does not change what then/await receive.
+    // What then() gives does not change with a later abort() or another use of the XHR
     var snapshot = null;
 
     function take_snapshot() {
@@ -329,7 +307,7 @@ For commercial licensing, please visit one of the following:
       }
     }
 
-    // Returns false when an outcome was already delivered.
+    // Returns false if there was already an outcome
     function settle(error) {
       if (settled) {
         return false;
@@ -358,13 +336,20 @@ For commercial licensing, please visit one of the following:
       return promise;
     }
 
+    function reject(type, message) {
+      var error = fail(type, message);
+      if (settle(error) && options.onError) {
+        options.onError(error, xhr);
+      }
+    }
+
     function on_abort() {
       if (settle(fail('abort', 'Request aborted: ' + url)) && options.onAbort) {
         options.onAbort(xhr);
       }
     }
 
-    // Every step that can throw before the request is sent: the JSON body, open(), the headers and send()
+    // Any step can throw before the request is sent
     function start_request() {
       if (json_body) {
         data = JSON.stringify(data);
@@ -395,27 +380,27 @@ For commercial licensing, please visit one of the following:
       xhr.onabort = on_abort;
 
       xhr.onreadystatechange = function () {
-        var body, error, status = read_status();
+        var body, status = read_status();
 
         if (options.onReadyStateChange) {
-          // It is not part of the outcome: if it throws, the error goes to the console and the request goes on
+          // It is not part of the outcome: its error goes to the console and the request goes on
           try {
             options.onReadyStateChange(xhr.readyState, status, xhr);
           } catch (e) {
             setTimeout(function () { throw e; }, 0);
           }
-          // The XHR itself aborted there, once the response is complete: the browser does not dispatch "abort"
+          // Aborted there through the XHR once the response is complete: the browser does not dispatch "abort"
           if (xhr.readyState === 0) {
             on_abort();
             return;
           }
         }
 
-        if (xhr.readyState === 2) { // HEADERS_RECEIVED
+        if (xhr.readyState === 2) {
           if (options.onHeadersReceived) {
             options.onHeadersReceived(xhr.getAllResponseHeaders(), xhr);
           }
-        } else if (xhr.readyState === 4 && !settled) { // DONE
+        } else if (xhr.readyState === 4 && !settled) {
           if (status >= 200 && status < 300) {
             body = is_text_response() ? xhr.responseText : xhr.response;
             if (options.responseType === 'json' && is_text_response()) {
@@ -423,10 +408,7 @@ For commercial licensing, please visit one of the following:
                 parsed = parse_json(body);
                 has_parsed = true;
               } catch (e) {
-                error = fail('parse', 'Response JSON parse failed (' + e.message + '): ' + url);
-                if (settle(error) && options.onError) {
-                  options.onError(error, xhr);
-                }
+                reject('parse', 'Response JSON parse failed (' + e.message + '): ' + url);
                 return;
               }
               body = parsed;
@@ -435,18 +417,10 @@ For commercial licensing, please visit one of the following:
               options.onSuccess(body, xhr);
             }
           } else if (status > 0) {
-            error = fail('http', 'HTTP request failed with status ' + status + ' at ' + url);
-            if (settle(error) && options.onError) {
-              options.onError(error, xhr);
-            }
+            reject('http', 'HTTP request failed with status ' + status + ' at ' + url);
           } else {
-            // Status 0: error/timeout/abort events arrive after readystatechange; let them settle first.
-            setTimeout(function () {
-              var error = fail('network', 'Request failed with status 0 (network/CORS/blocked): ' + url);
-              if (settle(error) && options.onError) {
-                options.onError(error, xhr);
-              }
-            }, 0);
+            // Status 0: the "error", "timeout" and "abort" events come after this one, and go first
+            setTimeout(function () { reject('network', 'Request failed with status 0 (network/CORS/blocked): ' + url); }, 0);
           }
         }
       };
@@ -467,12 +441,7 @@ For commercial licensing, please visit one of the following:
         };
       }
 
-      xhr.onerror = function () {
-        var error = fail('network', 'Critical network failure: ' + url);
-        if (settle(error) && options.onError) {
-          options.onError(error, xhr);
-        }
-      };
+      xhr.onerror = function () { reject('network', 'Critical network failure: ' + url); };
 
       for (var key in headers) {
         if (has_own_prop.call(headers, key)) {
@@ -487,8 +456,8 @@ For commercial licensing, please visit one of the following:
       xhr.send(data);
     }
 
-    // A request that the browser refuses to start (a URL that it cannot parse, an invalid header, a body that cannot
-    // be converted to JSON) fails like any other one: onError, after this call returns, and the promise
+    // A request that the browser refuses to start (an invalid URL or header, a body that is not JSON) fails like any
+    // other: onError after this call returns, and the promise
     try {
       start_request();
     } catch (e) {
@@ -503,7 +472,7 @@ For commercial licensing, please visit one of the following:
     var control = {
       abort: function () {
         xhr.abort();
-        // Fallback for agents that do not dispatch "abort" synchronously.
+        // For the browsers that do not dispatch "abort" synchronously
         if (!settled) {
           on_abort();
         }
@@ -513,7 +482,7 @@ For commercial licensing, please visit one of the following:
       }
     };
 
-    // The core prepends the dispatcher arguments array to every returned method.
+    // The core gives its array of arguments first to every returned method
     if (typeof Promise === 'function') {
       control.then = function (_dispatch_args, on_fulfilled, on_rejected) {
         return get_promise().then(on_fulfilled, on_rejected);

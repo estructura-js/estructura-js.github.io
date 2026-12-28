@@ -1,5 +1,4 @@
-/* shared/docs.nav.css — ways to move around: navigation column, table of contents, their bar on small screens,
-   previous/next, back to top, and the search dialog. */
+/* shared/docs.nav.css — navigation, table of contents, their bar on small screens, previous/next, back to top, and search */
 
 /* ---------- Navigation (left) and table of contents (right) ---------- */
 .docs-nav-title, .docs-toc-title {
@@ -15,11 +14,10 @@
 .docs-nav a:hover, .docs-toc a:hover { color: var(--docs-ink); }
 .docs-nav a:hover { background: var(--docs-chip); }
 .docs-nav a[aria-current="page"] { color: var(--docs-accent-ink); background: var(--docs-accent-soft); font-weight: 700; }
-/* Focus ring inside the item: both columns scroll, and an outer ring would be clipped at their edges */
+/* Both columns scroll: an outer ring would be cut at their edges */
 .docs-nav a:focus-visible, .docs-toc a:focus-visible { outline-offset: -0.125rem; }
 
-/* The table of contents is a rail: the segment of the current section is the only colored one.
-   The subsections are only shown for that section, so the list stays short */
+/* A rail whose colored segment is the current section, the only one that shows its subsections */
 .docs-toc ol ol a { padding-left: 1.5rem; }
 .docs-toc a { font-size: var(--docs-font-s); border-left: 2px solid var(--docs-line); overflow-wrap: anywhere; }
 .docs-toc a[aria-current] { color: var(--docs-ink); border-left-color: var(--docs-mustard); }
@@ -52,7 +50,6 @@
   }
   .docs-subbar button:hover, .docs-subbar button[aria-expanded="true"] { color: var(--docs-ink); }
   .docs-subbar button[aria-controls="docs_toc"] { margin-left: auto; }
-  /* Chevron drawn with borders: sharp at any size and independent of the font */
   .docs-subbar button::after {
     content: ''; width: 0.4rem; height: 0.4rem;
     border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
@@ -61,7 +58,7 @@
   }
   .docs-subbar button[aria-expanded="true"]::after { transform: translateY(0.1rem) rotate(-135deg); }
 
-  /* Each panel hangs from the bar: it takes no room in the page, so opening it does not move the text */
+  /* Each panel hangs from the bar: opening it does not move the text */
   .docs-toc { grid-column: 1 / -1; position: sticky; top: calc(var(--docs-bar-h) + var(--docs-subbar-h)); z-index: 39; height: 0; }
   .docs-panel {
     display: none;

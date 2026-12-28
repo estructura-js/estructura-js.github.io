@@ -2,7 +2,7 @@
 // Object.prototype also has ("constructor", "__proto__"...)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import sqlite3InitModule from '../../extensions/sqlite.frontend/_dependencies/_sqlite/node.mjs';
+import sqlite3InitModule from './_sqlite.mjs';
 import { loadWorker } from './_sqlite-worker.mjs';
 
 const { send } = await loadWorker();
@@ -10,7 +10,7 @@ const rowCount = async (table) => Number((await send({ sql: 'SELECT count(*) AS 
 // Rows arrive as objects without prototype: they are copied to compare them with object literals
 const plain = (response) => (response.result || []).map((row) => ({ ...row }));
 
-test('H-11.3a: .close() opens no database, so it cannot reopen the active one', async () => {
+test('.close() opens no database, so it cannot reopen the active one', async () => {
   await send({ db: 'first.db' });
   const closed = await send({ close: 'first.db' });
   assert.equal(closed.close.name, 'first.db');
@@ -42,7 +42,7 @@ test('Control: closing the active database keeps it selected, and the next opera
   assert.equal((await send({ close: 'kept.db' })).close.name, 'kept.db');
 });
 
-test('H-11.3b: .close() with a name left empty after sanitizing is an error', async () => {
+test('.close() with a name left empty after sanitizing is an error', async () => {
   await send({ db: '_default_db' });
   await send({ db: 'other.db' });
 
@@ -54,7 +54,7 @@ test('H-11.3b: .close() with a name left empty after sanitizing is an error', as
   assert.equal((await send({ close: '_default_db' })).close.name, '_default_db');
 });
 
-test('H-11.3b: .row() keys left empty or repeated after sanitizing are an error', async () => {
+test('.row() keys left empty or repeated after sanitizing are an error', async () => {
   await send({ db: 'rows.db' });
   await send({ table: 'people' });
   await send({ column: 'ab' });
@@ -93,7 +93,7 @@ test('Control: names that keep valid characters after sanitizing still work', as
   assert.equal((await send({ table: '---' })).table.name, '_default_table');
 });
 
-test('H-11.4a: names that Object.prototype also has work like any other name', async () => {
+test('names that Object.prototype also has work like any other name', async () => {
   for (const name of ['constructor', 'toString', 'valueOf', '__proto__', 'hasOwnProperty']) {
     const opened = await send({ db: name });
     assert.equal(opened.error, undefined, name);
@@ -129,13 +129,13 @@ const databaseBytes = async () => {
   return data;
 };
 
-test('SQL-1: .open() without a valid name is an error, and _default_db is not replaced', async () => {
+test('.open() without a valid name is an error, and _default_db is not replaced', async () => {
   await send({ db: '_default_db' });
   await send({ table: 'kept' });
   await send({ column: 'v' });
   await send({ row: { v: 'important' } });
   const data = await databaseBytes();
-  // R-SQL-9: '数据.db' would be stored as '.db', like any other file whose name has no valid character before its dot
+  // '数据.db' would be stored as '.db', like any other file whose name has no valid character before its dot
   for (const name of [undefined, null, 7, '', '¿¡ñ!?', '---', '数据.db', ' .sqlite3', '数据.backup.db']) {
     const response = await send({ open: { name, data } });
     assert.equal(response.error, 'Invalid DB name.', String(name));
@@ -157,7 +157,7 @@ test('Control: .open() keeps the valid characters of the name, and the loaded da
   }
 });
 
-test('SQL-5: .save() does not create the active table in the database it exports', async () => {
+test('.save() does not create the active table in the database it exports', async () => {
   const tables = async () => Number((await send({ sql: "SELECT count(*) AS c FROM sqlite_master WHERE name = 'dropped'" })).sql.result[0].c);
   await send({ db: 'export.db' });
   await send({ table: 'dropped' });
@@ -170,7 +170,7 @@ test('SQL-5: .save() does not create the active table in the database it exports
   assert.equal(await tables(), 0);
 });
 
-test('SQL-6: a table that cannot be selected does not replace the active one, nor block .save() and .db()', async () => {
+test('a table that cannot be selected does not replace the active one, nor block .save() and .db()', async () => {
   await send({ db: 'reserved.db' });
   await send({ table: 'users' });
   await send({ column: 'v' });
@@ -191,7 +191,7 @@ test('SQL-6: a table that cannot be selected does not replace the active one, no
   assert.equal(other.table.name, 'users');
 });
 
-test('R-SQL-1: what the page sent before it knew that .table() had failed does not run on the previous table', async () => {
+test('what the page sent before it knew that .table() had failed does not run on the previous table', async () => {
   const usersIn = async (id, seen) => Number((await send({ id, seen, sql: "SELECT count(*) AS c FROM sqlite_master WHERE name = 'users'" })).sql.result[0].c);
   await send({ db: 'queued.db' });
   await send({ table: 'users' });

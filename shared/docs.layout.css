@@ -1,12 +1,11 @@
-/* shared/docs.layout.css — docs layout: top bar, reading page (navigation, content, table of contents), and footer.
-   The widths of the media queries are in em, here and in the other files, so that they follow the letter size chosen in
-   the browser. With the usual one (16 px), 64em are 1024 px. "79.99em" and "80em" leave no gap between them, also with
-   zoom, when the width is not a whole number. */
+/* shared/docs.layout.css — top bar, reading page (navigation, content, table of contents), and footer.
+   The media queries are in em, here and in the other files, to follow the letter size of the browser: with the usual one
+   (16 px), 64em are 1024 px. "79.99em" and "80em" leave no gap, also with zoom */
 .docs-shell {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  /* Safety net: nothing decorative widens the page (clip does not break the fixed bar, unlike hidden) */
+  /* Unlike "hidden", it does not break the fixed bar */
   overflow-x: clip;
   --docs-gutter: var(--docs-space-3);
 }
@@ -41,8 +40,7 @@ header.site-bar {
 .site-brand:hover, .site-brand:focus-visible { opacity: 0.75; }
 .site-brand-logo { display: block; width: 6.75rem; height: auto; }
 .site-version { font-family: var(--docs-mono); font-size: 0.72rem; color: var(--docs-muted); margin-left: calc(var(--docs-space-3) * -1); }
-/* A link that has no room (a narrow window with large letters) goes to a second line, out of sight until it takes the
-   focus, instead of pushing the tools out of the window: the footer has the same links */
+/* A link that has no room goes to a second line, out of sight until it takes the focus: the footer has the same links */
 .site-links {
   display: flex; flex: 1; flex-wrap: wrap; align-content: flex-start; gap: var(--docs-space-1);
   min-width: 0; height: 2.25rem; overflow: hidden;
@@ -77,9 +75,8 @@ kbd {
   background: var(--docs-chip); color: var(--docs-muted);
   font-size: 0.72rem; line-height: 1.4; white-space: nowrap;
 }
-/* Without scripts the search cannot open */
 @media (scripting: none) { .site-search { display: none; } }
-/* What is chosen is marked with color: with the colors of the system, it needs a line */
+/* With the colors of the system, what is chosen needs a line */
 @media (forced-colors: active) {
   :is(.docs-nav a, .docs-toc a, .docs-search a, .docs-tab, .home-calls button):is([aria-current], [aria-selected="true"], [aria-pressed="true"]), .home-try .is-match { outline: 2px solid Highlight; outline-offset: -2px; }
 }
@@ -97,16 +94,13 @@ kbd {
   .site-links a, .site-tools a { padding-inline: 0.5rem; }
   .site-tools { margin-right: calc(var(--docs-space-2) * -1); }
 }
-/* The language switcher shows the whole name, or its code when there is no room */
+/* A name that has no room is out of sight, but screen readers still say it */
 .site-lang abbr { display: none; text-decoration: none; }
-@media screen and (max-width: 29.99em) {
-  .site-lang abbr { display: inline; }
-}
-/* The name that has no room is out of sight, but it is still the one that screen readers say */
 @media screen and (max-width: 63.99em) {
   .site-search span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media screen and (max-width: 29.99em) {
+  .site-lang abbr { display: inline; }
   .site-lang span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* Most phones, and an ordinary window with 400% zoom (320 px): a smaller logo and margins */
@@ -139,12 +133,10 @@ kbd {
   .docs-toc {
     position: sticky; top: calc(var(--docs-bar-h) + var(--docs-space-5));
     max-height: calc(100dvh - var(--docs-bar-h) - var(--docs-space-6));
-    /* Its own scroll does not drag the page along, and it follows the current section smoothly (docs.js) */
     overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; scroll-behavior: smooth;
   }
 }
-/* Below that, both open from the bar under the top one ("Menu", "On this page"). That bar is the one
-   that stays while reading, so the top bar goes away with the page */
+/* Below that, both open from a second bar ("Menu", "On this page"), the one that stays while reading */
 @media screen and (max-width: 79.99em) {
   .is-docs { --docs-sticky: calc(var(--docs-bar-h) + var(--docs-subbar-h)); }
 }

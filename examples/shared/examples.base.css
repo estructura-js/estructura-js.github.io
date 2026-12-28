@@ -1,7 +1,5 @@
-/* examples/shared/examples.base.css — base shared by the example apps.
-   The apps use the tokens of the docs design system (palette, shape, motion, type), so the examples and the
-   documentation read as one site. Only the sizes of the app interface are defined here. Each page links
-   shared/docs.tokens.css, this sheet and those of the app, in that order. */
+/* examples/shared/examples.base.css — base of the example apps, on the tokens of the documentation. Each page links
+   shared/docs.tokens.css, this sheet and those of the app, in that order */
 
 :root {
     --space: var(--docs-space-3);
@@ -31,7 +29,6 @@
 ::-webkit-scrollbar-thumb { background: var(--docs-line-strong); }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* Accessible focus, as in the documentation */
 :focus { outline: none; }
 :focus-visible {
     outline: 0.125rem solid var(--docs-accent-ink);
@@ -43,23 +40,20 @@
 html { color-scheme: light dark; -webkit-tap-highlight-color: transparent; }
 html, body {
     width: 100%;
-    height: 100%;
     height: 100vh;
     height: 100dvh;
     overflow-x: hidden;
 }
 body {
+    justify-content: space-between;
     overscroll-behavior: none;
     background: var(--docs-paper);
     color: var(--docs-ink);
-    text-align: left;
-    justify-content: space-between;
     accent-color: var(--docs-accent);
     -webkit-font-smoothing: antialiased;
 }
 
-/* Everything interactive changes state with the rhythm of the documentation */
-a, button, input, select, textarea {
+a, button, input {
     transition-property: var(--docs-transition-props);
     transition-duration: var(--docs-dur-2);
     transition-timing-function: var(--docs-ease);
@@ -75,8 +69,7 @@ a {
 a:hover, a:focus-visible { color: var(--docs-accent-ink); text-decoration-color: currentColor; }
 
 /* ---------- Form controls ---------- */
-input, button, textarea, select { accent-color: var(--docs-accent); }
-input[type="text"], input[type="password"], input[type="search"], input[type="number"], input[type="email"], input[type="tel"] {
+input:not([type="radio"]) {
     width: var(--input);
     min-height: var(--control);
     padding: 0.3rem 0.75rem;
@@ -85,9 +78,9 @@ input[type="text"], input[type="password"], input[type="search"], input[type="nu
     background: var(--docs-card);
     color: var(--docs-ink);
 }
-input[type="text"]:hover, input[type="password"]:hover, input[type="search"]:hover, input[type="number"]:hover, input[type="email"]:hover, input[type="tel"]:hover { border-color: var(--docs-muted); }
-input[type="text"]:focus, input[type="password"]:focus, input[type="search"]:focus, input[type="number"]:focus, input[type="email"]:focus, input[type="tel"]:focus { border-color: var(--docs-accent); }
-input[type="radio"], input[type="checkbox"] {
+input:not([type="radio"]):hover { border-color: var(--docs-muted); }
+input:not([type="radio"]):focus { border-color: var(--docs-accent); }
+input[type="radio"] {
     flex: none;
     width: var(--radio-width);
     height: var(--radio-width);
@@ -95,7 +88,7 @@ input[type="radio"], input[type="checkbox"] {
     cursor: pointer;
 }
 
-/* Buttons: the secondary button of the documentation. The main action of a form or toolbar is the primary one */
+/* The secondary button of the documentation. The main action of a form or toolbar is the primary one */
 button {
     min-height: var(--control);
     padding: 0.3rem 0.95rem;
@@ -124,12 +117,10 @@ button[data-primary]:hover, button[data-primary]:focus-visible {
     border-color: var(--docs-mustard-hover);
     background: var(--docs-mustard-hover);
 }
-button[type="submit"]:active, button[data-primary]:active { box-shadow: none; }
 /* The form waits for the response: another click does nothing */
 form[aria-busy="true"] button[type="submit"] { opacity: 0.6; cursor: progress; }
 
-/* ---------- Status messages (set by the notification handler): the callout of the documentation,
-   with its marker in the color of the status ---------- */
+/* ---------- Notices (the "notification" handler), with a marker in the color of their status ---------- */
 [data-success], [data-error], [data-loading] {
     position: relative;
     display: inline-block;
@@ -155,8 +146,8 @@ form[aria-busy="true"] button[type="submit"] { opacity: 0.6; cursor: progress; }
 [data-success] { background: var(--docs-ok-bg); --marker-color: var(--docs-ok); }
 [data-error] { background: var(--docs-danger-bg); --marker-color: var(--docs-danger); }
 
-[data-hidden] { display: none; }
 [data-hidden="no"] { display: flex; }
+[data-hidden]:not([data-hidden="no"]) { display: none; }
 
 [data-e-hidden-route] { display: none; }
 [data-e-hidden-route="no"] { display: block; }
@@ -172,6 +163,13 @@ form[aria-busy="true"] button[type="submit"] { opacity: 0.6; cursor: progress; }
 }
 
 /* ---------- Page frame: top bar, content, and footer ---------- */
+header, footer, h1, main, fieldset label { display: flex; }
+body, fieldset, fieldset > div, [data-flex-column] {
+    display: flex;
+    flex-flow: column;
+}
+header > *, footer > *, [data-flex-childs-center] > *, h1 > * { align-self: center; }
+
 body > header {
     flex: none;
     height: var(--docs-bar-h);
@@ -180,26 +178,25 @@ body > header {
     border-bottom: 1px solid var(--docs-line);
 }
 h1 span { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
-h1 img {
-    height: 2rem;
-    line-height: 0;
-    margin-right: 0.6rem;
+h1 img { height: 2rem; margin-right: 0.6rem; }
+@media (prefers-color-scheme: dark) {
+    /* The icons are dark on transparent: they are lightened like the logo of the documentation */
+    h1 img { filter: invert(1) hue-rotate(180deg) brightness(1.05); }
 }
-header, footer, h1, main, fieldset label {
-    display: flex;
-    flex-flow: row;
+
+main {
+    flex-grow: 1;
+    justify-content: safe center;
+    height: calc(100% - 6rem);
+    overflow-y: auto;
 }
-body, fieldset, fieldset > div, [data-flex-column] {
-    display: flex;
-    flex-flow: column;
-}
-header > *, footer > *, [data-flex-childs-center] > *, h1 > *, main > * { align-self: center; }
-main, footer { justify-content: center; }
-/* What does not fit in a low window starts at the top, where it can be reached by scrolling */
+/* "safe": what does not fit in a low window starts at the top, where it can be reached by scrolling */
 main > * { align-self: safe center; }
-main { justify-content: safe center; }
+main section { margin: var(--half-space); }
+
 footer {
     flex: none;
+    justify-content: center;
     height: 3rem;
     padding: 0 var(--space);
     border-top: 1px solid var(--docs-line);
@@ -209,23 +206,8 @@ footer {
 footer, footer * { font-size: var(--docs-font-s); }
 footer a { color: var(--docs-muted); font-weight: 700; text-decoration: none; }
 footer a:hover, footer a:focus-visible { color: var(--docs-accent-ink); text-decoration: underline; }
-@media (prefers-color-scheme: dark) {
-    /* The icons are dark on transparent: they are lightened like the logo of the documentation */
-    h1 img { filter: invert(1) hue-rotate(180deg) brightness(1.05); }
-}
 
-/* General styles */
-
-main {
-    height: calc(100% - 6rem);
-    flex-grow: 1;
-    overflow-y: auto;
-}
-main section {
-    margin: var(--half-space);
-}
-
-/* Accordion: the header (legend) and its panel ([data-box]) form one card */
+/* ---------- Accordion: the header (legend) and its panel ([data-box]) form one card ---------- */
 fieldset legend { width: 100%; }
 fieldset legend button {
     position: relative;
@@ -242,8 +224,22 @@ fieldset legend button {
     box-shadow: none;
     text-align: left;
 }
-/* Chevron drawn with borders, as in the documentation: it points up while the panel is open */
-fieldset legend button::after {
+fieldset legend button:hover, fieldset legend button:focus-visible {
+    border-color: var(--docs-line);
+    background: var(--docs-card);
+    transform: none;
+}
+fieldset legend button[aria-expanded="false"] {
+    border-radius: var(--docs-radius-l);
+    color: var(--docs-muted);
+}
+fieldset legend button[aria-expanded="false"]:hover,
+fieldset legend button[aria-expanded="false"]:focus-visible {
+    background: var(--docs-chip);
+    color: var(--docs-ink);
+}
+/* Chevron: it points up while the panel is open */
+button[aria-expanded]::after {
     content: '';
     position: absolute;
     right: var(--space);
@@ -256,53 +252,32 @@ fieldset legend button::after {
     transform: translateY(0.1rem) rotate(-135deg);
     transition: transform var(--docs-transition);
 }
-fieldset legend button:hover, fieldset legend button:focus-visible {
-    border-color: var(--docs-line);
-    background: var(--docs-card);
-    transform: none;
-}
-fieldset legend button[aria-expanded="false"] {
-    border-radius: var(--docs-radius-l);
-    color: var(--docs-muted);
-}
-fieldset legend button[aria-expanded="false"]::after { transform: translateY(-0.1rem) rotate(45deg); }
-fieldset legend button[aria-expanded="false"]:hover,
-fieldset legend button[aria-expanded="false"]:focus-visible {
-    background: var(--docs-chip);
-    color: var(--docs-ink);
-}
+button[aria-expanded="false"]::after { transform: translateY(-0.1rem) rotate(45deg); }
+
 [data-box] {
-    background: var(--docs-card);
+    padding: var(--space);
     border: 1px solid var(--docs-line);
     border-radius: var(--docs-radius-l);
-    padding: var(--space);
+    background: var(--docs-card);
 }
 legend + [data-box] {
     border-top: 0;
     border-radius: 0 0 var(--docs-radius-l) var(--docs-radius-l);
 }
-[data-box] > * {
-    margin-bottom: var(--space);
-}
-[data-box] > *:last-child {
-    margin-bottom: 0;
-}
+[data-box] > * { margin-bottom: var(--space); }
+[data-box] > *:last-child { margin-bottom: 0; }
 /* The region of the notices is always there, for the screen readers: it only takes room with one */
 [data-box] > [role="status"] { margin-bottom: 0; }
 [data-box] > [role="status"] > * { margin-bottom: var(--space); }
-fieldset strong, fieldset div label {
-    margin-bottom: var(--half-space);
-}
+fieldset strong, fieldset div label { margin-bottom: var(--half-space); }
 fieldset div label:last-child { margin-bottom: 0; }
 fieldset label { cursor: pointer; }
+
 @media (max-width: 960px) {
     *, *::after, *::before { font-size: 0.9rem; }
     /* Below 16px, a phone enlarges the page when a field gets the focus */
     input { font-size: 1rem; }
-    main {
-        flex-flow: column;
-        flex-grow: 1;
-    }
+    main { flex-flow: column; }
 }
 @media screen and (max-height: 480px) {
     main { justify-content: flex-start; }
@@ -311,8 +286,7 @@ fieldset label { cursor: pointer; }
     *, *::after, *::before { font-size: 0.85rem; }
 }
 
-/* Reduced motion (a system setting): nothing moves, but color and opacity fades stay, as in the documentation.
-   The travel distances are already zero through the tokens */
+/* Nothing moves (the distances are already zero in the tokens), but color and opacity fades stay */
 @media (prefers-reduced-motion: reduce) {
     *, *::after, *::before {
         transition-property: color, background-color, border-color, outline-color, text-decoration-color, box-shadow, opacity, visibility !important;

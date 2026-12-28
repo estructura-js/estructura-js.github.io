@@ -50,7 +50,7 @@
 	<header class="site-bar">
 		<div class="site-bar-inner">
 			<a class="site-brand" href="../" aria-label="Estructura: inicio"><img class="site-brand-logo" src="../../estructura.logo.svg" width="865" height="119" alt="Estructura"></a>
-			<span class="site-version" title="Versión del núcleo">v1.24.2</span>
+			<span class="site-version" title="Versión del núcleo">v1.24.3</span>
 			<nav class="site-links" aria-label="Sitio">
 				<a href="../guide/" aria-current="page">Guía</a>
 				<a href="../#extensions">Extensiones</a>
@@ -102,7 +102,7 @@
 	<main class="docs-main">
 		<header id="description">
 			<div class="docs-title"><h1 class="title">Guía del núcleo</h1></div>
-			<p class="docs-lead">Despacho múltiple por tipos: métodos y manejadores, subtipos y alias, especificidad, control de errores y TypeScript. Las cuatro primeras secciones cubren lo esencial; siguen la referencia de la API, los mensajes de la consola y la solución de problemas.</p>
+			<p class="docs-lead">Despacho múltiple por tipos: métodos y manejadores, subtipos y alias, especificidad, control de errores y TypeScript. Las cuatro primeras secciones contienen lo esencial.</p>
 			<ul class="docs-facts">
 				<li><b>Global:</b> <code>_e</code></li>
 				<li><b>Compatibilidad:</b> ES3+</li>
@@ -131,16 +131,16 @@ _e('hola!').size();         //&gt; 5
 _e(['a', 'b']).size();      //&gt; 2
 _e(['a', 'b'], '-').join(); //&gt; "a-b"</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 			<ul>
-				<li>Una clave que empieza por mayúscula es un tipo (<code>String</code>, <code>Array</code>). Una clave que empieza por minúscula es un método (<code>size</code>, <code>join</code>).</li>
-				<li>Un tipo anidado en otro es el tipo del siguiente argumento: <code>join</code> está asignado a la secuencia de <code>_e(array, string)</code>.</li>
-				<li>Un método recibe los argumentos del despachador en un array; de ahí la sintaxis <code>([list, separator]) =&gt; …</code></li>
+				<li>Las claves que empiezan por mayúscula son tipos (<code>String</code>, <code>Array</code>); por minúscula, métodos (<code>size</code>, <code>join</code>).</li>
+				<li>Un tipo anidado es el del siguiente argumento: <code>join</code> está asignado a la secuencia de <code>_e(array, string)</code>.</li>
+				<li>Un método recibe los argumentos del despachador en un array: <code>([list, separator]) =&gt; …</code></li>
 			</ul>
-			<p>Los ejemplos en JavaScript de esta guía se pueden ejecutar en la consola de esta página, donde <code>_e</code> ya está cargado. Recargue la página entre un ejemplo y otro, porque las asignaciones quedan registradas.</p>
+			<p>Los ejemplos se pueden ejecutar en la consola de esta página, donde <code>_e</code> está cargado. Recárguela entre un ejemplo y otro: las asignaciones quedan registradas.</p>
 		</section>
 
 		<section>
 			<h2 id="sequence">Secuencias de tipos</h2>
-			<p>El despachador busca las asignaciones de toda la secuencia de tipos. Un método de <code>Array</code> se adjunta en <code>_e(array)</code>, no en <code>_e(array, string)</code>. Los métodos globales, asignados fuera de cualquier tipo, se adjuntan en todas las llamadas:</p>
+			<p>El despachador busca la secuencia de tipos completa: un método de <code>Array</code> se adjunta en <code>_e(array)</code>, no en <code>_e(array, string)</code>. Los métodos globales, asignados fuera de cualquier tipo, se adjuntan en todas las llamadas:</p>
 			<pre><code class="language-javascript">_e.fn({
   Array: {
     size: ([list]) =&gt; list.length,
@@ -154,7 +154,7 @@ _e(['a', 'b'], '-').join(); //&gt; "a-b"</code><button type="button" aria-live="
 Object.keys(_e(['a']));      //&gt; ["size", "count"]
 Object.keys(_e(['a'], '-')); //&gt; ["join", "count"]
 Object.keys(_e(5));          //&gt; ["count"]</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
-			<p>Un método también puede recibir argumentos propios, que van después del array:</p>
+			<p>Los argumentos del propio método van después del array:</p>
 			<pre><code class="language-javascript">_e.fn({
   Number: {
     round: ([number], decimals) =&gt; number.toFixed(decimals)
@@ -184,7 +184,7 @@ _e(3.14159).round(2); //&gt; "3.14"</code><button type="button" aria-live="polit
 
 _e(new Date(2026, 0, 1)).year(); //&gt; 2026
 _e(new Error('Sin red'));        //&gt; "Sin red"</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
-			<p>Use métodos para las operaciones de un tipo, y manejadores para la lógica que debe ejecutarse en cada despacho: validación, registro de eventos, middleware. Su secuencia de ejecución y su valor devuelto están en <a href="#handlers">Conceptos avanzados: manejadores</a>.</p>
+			<p>Use manejadores para la lógica que debe ejecutarse en cada despacho: validación, registro de eventos, middleware. Su secuencia de ejecución y su valor devuelto están en <a href="#handlers">Conceptos avanzados: manejadores</a>.</p>
 		</section>
 
 		<section>
@@ -211,7 +211,7 @@ const user = { email: 'ana@example.com' };
 _e('ana@example.com').domain();         //&gt; "example.com"
 _e(user, 'eva@example.com').rename();   //&gt; { email: "eva@example.com" }
 _e.type('ana@example.com');             //&gt; ["String", "Email"]</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
-			<p>Las instancias de una clase se detectan como <code>Object</code>: defina su subtipo con <code>instanceof</code>. Si la clase extiende una integrada, como <code>Error</code> o <code>Map</code>, derive el subtipo de ese tipo. Un <strong>alias</strong> es un nombre adicional para un tipo o subtipo: una cadena o un array de cadenas:</p>
+			<p>Las instancias de una clase se detectan como <code>Object</code>: defina su subtipo con <code>instanceof</code>, o derívelo de la clase integrada que extiende, como <code>Error</code>. Un <strong>alias</strong> es un nombre adicional para un tipo: una cadena o un array de cadenas:</p>
 			<pre><code class="language-javascript">class Invoice {}
 class HttpError extends Error {}
 
@@ -258,7 +258,7 @@ _e(5).show();      //&gt; "cualquier otra cosa"</code><button type="button" aria
 					<tr><th>3 (más baja)</th><td>El último tipo de <code>_e.type()</code></td><td>Métodos globales</td></tr>
 				</tbody>
 			</table></div>
-			<p class="docs-note"><b>Nota:</b> con varios argumentos, <code>'specific'</code> compara los tipos del primer argumento, después los del segundo, y así sucesivamente. <code>'general'</code> conserva el orden de resolución de las versiones anteriores, que en ese caso no siempre sigue la tabla: use <code>'specific'</code> si el código depende de él.</p>
+			<p class="docs-note"><b>Nota:</b> con varios argumentos, <code>'specific'</code> compara los tipos del primero, después los del segundo, y así sucesivamente. <code>'general'</code> no siempre sigue la tabla en ese caso: use <code>'specific'</code> si el código depende del orden.</p>
 		</section>
 
 		<section>
@@ -276,7 +276,7 @@ _e.fn(() =&gt; { steps.push('root'); });
 _e(['a']);
 steps; //&gt; ["Array", "Object", "root"]</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
 			<h3 id="handlers_override">Sobrescribir métodos dinámicamente</h3>
-			<p>Si un manejador devuelve un objeto o una función, las funciones que contiene sustituyen a todos los métodos que su tipo adjunta al resultado: un método que no devuelve no se adjunta. Cualquier otro valor los deja intactos. Un manejador <code>async</code> devuelve una promesa, que es un objeto sin funciones propias, así que su tipo no adjunta métodos.</p>
+			<p>Si un manejador devuelve un objeto o una función, las funciones que contiene sustituyen a todos los métodos de su tipo: uno que no devuelve no se adjunta. Eso incluye una promesa: con un manejador <code>async</code>, su tipo no adjunta métodos. Cualquier otro valor los deja intactos.</p>
 			<pre><code class="language-javascript">_e.subtype({ String: { Email: (text) =&gt; text.includes('@') } });
 
 _e.fn({
@@ -287,12 +287,12 @@ _e.fn({
 
 _e('ana@example.com').send();             //&gt; "interno"
 Object.keys(_e('luis@other.com')).sort(); //&gt; ["block", "send"]</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
-			<p>En una función clásica (<code>function () {}</code>), <code>this</code> es una referencia al objeto que devuelve el despachador, así que un manejador también puede asignarle propiedades.</p>
+			<p>En una función clásica, <code>this</code> es el objeto que devuelve el despachador, así que un manejador también puede asignarle propiedades.</p>
 		</section>
 
 		<section>
 			<h2 id="registering_again">Registro aditivo</h2>
-			<p>Las llamadas sucesivas a <code>_e.fn()</code>, por ejemplo una en cada módulo, fusionan sus asignaciones. Prevalece la primera función registrada para un tipo o un nombre: la posterior se ignora, con un aviso en la consola:</p>
+			<p>Las llamadas sucesivas a <code>_e.fn()</code> fusionan sus asignaciones. Prevalece la primera función registrada para un tipo o un nombre: la posterior se ignora, con un aviso en la consola:</p>
 			<pre><code class="language-javascript">_e.fn({ String: { size: ([text]) =&gt; text.length } });
 _e.fn({ String: { upper: ([text]) =&gt; text.toUpperCase() } }); // Se fusiona
 _e.fn({ String: { size: () =&gt; 0 } });                         // Se ignora, con un aviso
@@ -305,9 +305,9 @@ _e('abc').upper(); //&gt; "ABC"</code><button type="button" aria-live="polite" c
 		<section>
 			<h2 id="reference">Referencia de la API</h2>
 			<h3 id="call"><code>_e(arg1, arg2, …)</code></h3>
-			<p>El despachador. Resuelve los tipos de sus argumentos, ejecuta los manejadores que coinciden y devuelve un objeto con los métodos asignados a esa secuencia. Si no hay ninguno, el objeto no tiene métodos, y llamar a uno lanza un <code>TypeError</code>: «is not a function».</p>
+			<p>El despachador. Resuelve los tipos de sus argumentos, ejecuta los manejadores que coinciden y devuelve un objeto con los métodos asignados a esa secuencia, si hay alguno.</p>
 			<h3 id="fn"><code>_e.fn(assignments)</code></h3>
-			<p>Registra métodos y manejadores. Devuelve la instancia, así que las llamadas se pueden encadenar.</p>
+			<p>Registra métodos y manejadores, y devuelve la instancia.</p>
 			<ul class="docs-api">
 				<li id="fn_object">
 					<p class="docs-term"><code>{ Type: { method: fn } }</code> <span class="docs-type">Object</span></p>
@@ -328,7 +328,7 @@ _e('abc').upper(); //&gt; "ABC"</code><button type="button" aria-live="polite" c
 			</ul>
 			<p class="docs-note"><b>Nombres reservados:</b> las propiedades de toda función u objeto (<code>length</code>, <code>name</code>, <code>constructor</code>…), las palabras reservadas de JavaScript, y <code>fn</code>, <code>subtype</code>, <code>fns</code>, <code>subtypes</code>, <code>Default</code> y <code>toJSON</code>. Se ignoran con un aviso.</p>
 			<h3 id="subtype"><code>_e.subtype(definitions)</code></h3>
-			<p>Registra subtipos y alias. Cada clave es un tipo existente, y su valor define lo que deriva de él. Devuelve la instancia.</p>
+			<p>Registra subtipos y alias, y devuelve la instancia. Cada clave es un tipo existente, y su valor define lo que deriva de él.</p>
 			<ul class="docs-api">
 				<li id="subtype_nested">
 					<p class="docs-term"><code>{ Name: (input) =&gt; … }</code> <span class="docs-type">Object</span></p>
@@ -384,7 +384,7 @@ _e.instance('prices') === prices;  //&gt; true</code><button type="button" aria-
 				</li>
 				<li id="config_handlers">
 					<p class="docs-term"><code>handlers</code> <span class="docs-type">'hidden' | 'exposed'</span></p>
-					<p>Manejadores como métodos. Con <code>'exposed'</code>, un manejador se adjunta también como un método con el nombre de su tipo, como hasta la v1.22.0, y el nombre de un método puede empezar por mayúscula. Por defecto, <code>'hidden'</code>.</p>
+					<p>Manejadores como métodos. Con <code>'exposed'</code>, un manejador se adjunta también como un método con el nombre de su tipo, y el nombre de un método puede empezar por mayúscula. Por defecto, <code>'hidden'</code>.</p>
 				</li>
 			</ul>
 		</section>
@@ -465,7 +465,7 @@ try {
 				<li id="problem_not_a_function">
 					<p class="docs-term"><code>_e(…).x is not a function</code></p>
 					<p>Ningún método <code>x</code> está asignado a esa secuencia de tipos. Compruebe también el número de argumentos: un método de <code>Array</code> no se adjunta en <code>_e(array, string)</code>.</p>
-					<p>Un nombre que empieza por mayúscula es un tipo, no un método, así que no se adjunta. Cambie el nombre del método para que empiece por minúscula.</p>
+					<p>Un nombre que empieza por mayúscula es un tipo, así que no se adjunta: cambie el nombre del método.</p>
 				</li>
 				<li id="problem_handler">
 					<p class="docs-term"><b>Un manejador no se ejecuta</b></p>
@@ -481,14 +481,14 @@ try {
 				</li>
 				<li id="problem_args">
 					<p class="docs-term"><b>Un método recibe su primer argumento en un array</b></p>
-					<p>Es el paso de argumentos por defecto de los métodos: <code>([value]) =&gt; …</code>. Los manejadores los reciben directamente. Para pasarlos directamente también a los métodos, use <code>args: 'spread'</code>.</p>
+					<p>Es lo que ocurre por defecto: <code>([value]) =&gt; …</code>. Para recibirlo directamente, como los manejadores, use <code>args: 'spread'</code>.</p>
 				</li>
 			</ul>
 		</section>
 
 		<section>
 			<h2 id="typescript">TypeScript</h2>
-			<p>Estructura resuelve los tipos en tiempo de ejecución: no requiere TypeScript ni verificación de tipos en tiempo de compilación. Para los proyectos de TypeScript, el paquete npm incluye sus declaraciones de tipos. El compilador no conoce los métodos de un resultado, así que declare los esperados:</p>
+			<p>El paquete npm incluye sus declaraciones de tipos. Como los tipos se resuelven en tiempo de ejecución, declare los métodos que espera en un resultado:</p>
 			<pre><code class="language-typescript">import _e, { type Instance } from 'estructura-js';
 
 const api: Instance = _e.instance('api', { collision: 'specific' });
@@ -538,12 +538,7 @@ _e(document.querySelectorAll('button')).busy();
 
 		<section>
 			<h2 id="performance">Rendimiento</h2>
-			<p>Un despacho tarda del orden de un microsegundo. Su costo crece con el número de argumentos, con la cantidad de tipos detectados en cada uno y con las funciones evaluadoras, que se ejecutan en cada despacho. En bucles de alta frecuencia:</p>
-			<ul>
-				<li>Reutilice el resultado de <code>_e(value)</code> para llamar a varios de sus métodos.</li>
-				<li>Mantenga ligeras las funciones evaluadoras de <code>_e.subtype()</code>: deben comprobar una o dos propiedades, no recorrer el valor.</li>
-				<li>Evite cadenas de subtipos innecesariamente profundas.</li>
-			</ul>
+			<p>Un despacho tarda del orden de un microsegundo. Su costo crece con el número de argumentos, con los tipos detectados en cada uno y con las funciones evaluadoras. En bucles de alta frecuencia, reutilice el resultado de <code>_e(value)</code> para llamar a varios de sus métodos y evite cadenas de subtipos profundas.</p>
 		</section>
 
 		<section>
