@@ -213,6 +213,16 @@
     }
   };
 
+  /* Within the text, a short piece of code stays whole at the end of a line. A long one breaks */
+  Docs.InlineCode = {
+    LONGEST: 30,
+    init: function (root) {
+      domAll('code', root).forEach(function (code) {
+        if (!code.closest('pre, td, h2, h3, .docs-term') && code.textContent.length <= Docs.InlineCode.LONGEST) code.classList.add('is-whole');
+      });
+    }
+  };
+
   /* What scrolls sideways takes the focus, to do it with the keyboard: not every browser gives it */
   Docs.Scrollers = {
     init: function (root) {
@@ -482,7 +492,7 @@
   }
 
   Docs.init = function (root) {
-    ['Highlight', 'Tabs', 'Copy', 'CodeBars', 'Scrollers', 'Skip', 'TOC', 'Panels', 'Anchors', 'Pager', 'Links', 'Lang', 'Nav', 'Scroll', 'SearchButton']
+    ['Highlight', 'Tabs', 'Copy', 'CodeBars', 'InlineCode', 'Scrollers', 'Skip', 'TOC', 'Panels', 'Anchors', 'Pager', 'Links', 'Lang', 'Nav', 'Scroll', 'SearchButton']
       .forEach(function (name) { start(name, root); });
   };
 

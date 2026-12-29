@@ -108,6 +108,11 @@ code {
   border: 1px solid var(--docs-code-chip-line); border-radius: var(--docs-radius-s);
   background: var(--docs-code-chip); color: var(--docs-code-chip-ink);
 }
+/* docs.js marks the short ones, which fit from this width on, also with a larger font in the browser.
+   Those of the first paragraph do not wait for it: the page would jump */
+@media (min-width: 22em) {
+  :is(.docs-lead, .home-lead, .docs-facts) code, code.is-whole { white-space: nowrap; }
+}
 /* A name on a line of its own, and not a word within the text, has no box */
 :is(pre, h2, h3) code, :is(.docs-term, .site-install, .home-calls, .home-api) code { padding: 0; border: 0; background: none; }
 a code { color: inherit; }

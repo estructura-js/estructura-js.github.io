@@ -262,6 +262,15 @@
       states.push(state());
       T.check(root + ': on a small screen, the menu and the contents open one at a time, and close with Escape, outside, on a link, or when the focus leaves',
         states.join(' | ') === ['false,false false,false', 'true,false true,false', 'false,true false,true', 'false,false false,false', 'false,false false,false', 'false,false false,false', 'true,false true,false', 'false,false false,false'].join(' | '), states);
+      // Each part of a piece of code that is cut looks like another one
+      var pieces = small.all('.docs-main :is(p, li):not(.docs-term) > code').filter(visible), cut = pieces.filter(function (el) { return el.getClientRects().length > 1; });
+      T.check(root + ': on a small screen, a short piece of code is not cut at the end of a line, and a long one is', pieces.length > 50 && cut.length > 0 && cut.every(function (el) { return el.textContent.length > 30; }),
+        cut.map(function (el) { return el.textContent; }));
+      small.frame.style.width = '340px';
+      await until(function () { return small.win.innerWidth === 340; });
+      T.check(root + ': where a short one may not fit, it can be cut too', pieces.every(function (el) { return small.win.getComputedStyle(el).whiteSpace === 'normal'; }));
+      small.frame.style.width = '390px';
+      await until(function () { return small.win.innerWidth === 390; });
       // What is wider than its block can be scrolled with the keyboard, so it takes the focus; what fits does not
       await until(function () { return small.$('pre code[tabindex]'); });
       var narrow = blocks(small);

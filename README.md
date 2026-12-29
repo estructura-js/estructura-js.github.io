@@ -94,7 +94,7 @@ There is no build: each page is written by hand in each language, and the tests 
 
 - **Sections:** an `<h2 id>` or `<h3 id>` goes into “On this page” and into the search.
 - **Options, methods, and messages:** an `<li id>` of a `<ul class="docs-api">`, with its name in `<p class="docs-term"><code>`, is a result of the search with its own address.
-- **Code:** `<pre><code class="language-javascript">` gets its copy button. In the guide, `//>` says what a line returns, and the tests run it.
+- **Code:** `<pre><code class="language-javascript">` gets its copy button. In the guide, `//>` says what a line returns, and the tests run it. Within the text, a `<code>` of up to 30 characters is not cut at the end of a line.
 - **Alternatives:** a `<ul class="docs-options">` becomes tabs.
 - **Style sheets:** a new one goes into `shared/docs.css` and into the preloads of each page.
 - **New pages:** they go into the side navigation and the footer of the others, into `sitemap.xml`, and into the list of `shared/docs.search.js`.

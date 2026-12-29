@@ -94,7 +94,7 @@ No hay compilación: cada página se escribe a mano en cada idioma, y las prueba
 
 - **Secciones:** un `<h2 id>` o `<h3 id>` entra en «En esta página» y en el buscador.
 - **Opciones, métodos y mensajes:** un `<li id>` de una `<ul class="docs-api">`, con su nombre en `<p class="docs-term"><code>`, es un resultado del buscador con dirección propia.
-- **Código:** `<pre><code class="language-javascript">` recibe su botón de copiar. En la guía, `//>` dice lo que devuelve una línea, y las pruebas la ejecutan.
+- **Código:** `<pre><code class="language-javascript">` recibe su botón de copiar. En la guía, `//>` dice lo que devuelve una línea, y las pruebas la ejecutan. Dentro del texto, un `<code>` de hasta 30 caracteres no se corta al final de la línea.
 - **Alternativas:** una `<ul class="docs-options">` se convierte en pestañas.
 - **Hojas de estilo:** una nueva va en `shared/docs.css` y en las precargas de cada página.
 - **Páginas nuevas:** van en la navegación lateral y en el pie de las demás, en `sitemap.xml` y en la lista de `shared/docs.search.js`.

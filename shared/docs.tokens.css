@@ -28,11 +28,11 @@
   /* Code blocks: dark in both themes. One hue per role: names in mustard, keywords in coral, strings in green, values in teal */
   --docs-code-bg: #201c12;
   --docs-code-ink: #f4eddb;
-  --docs-code-comment: #a2977b;
-  --docs-code-keyword: #ff9478;
-  --docs-code-string: #a5d77a;
-  --docs-code-number: #7fd4cb;
-  --docs-code-name: #f3c44f;
+  --docs-code-comment: #9a8f73;
+  --docs-code-keyword: #fa8a6c;
+  --docs-code-string: #b6e68c;
+  --docs-code-number: #74cfd6;
+  --docs-code-name: #f0bd42;
   --docs-code-line: rgba(255, 255, 255, 0.1);
   --docs-code-hover: rgba(255, 255, 255, 0.1);
   --docs-code-mark: rgba(230, 182, 46, 0.2);
@@ -41,7 +41,7 @@
   /* Callouts: note (mustard) and warning (red-orange), each with its bar */
   --docs-note-bg: #f7ecc0;
   --docs-note-line: #d1a429;
-  --docs-warn-bg: #fce3d3;
+  --docs-warn-bg: #fbd8c6;
   --docs-warn-line: #d5602a;
   --docs-warn-ink: #8a2f0b;
   /* Notices of the example apps */
@@ -123,9 +123,9 @@
     --docs-code-line: rgba(255, 255, 255, 0.16);
     --docs-note-bg: #2b250e;
     --docs-note-line: #c9a12d;
-    --docs-warn-bg: #3b1a12;
-    --docs-warn-line: #e0723f;
-    --docs-warn-ink: #ffb595;
+    --docs-warn-bg: #47201a;
+    --docs-warn-line: #d9542b;
+    --docs-warn-ink: #ffb8a0;
     --docs-ok: #a9c77a;
     --docs-ok-bg: #1d2414;
     --docs-danger: #f0a28f;
