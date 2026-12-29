@@ -102,7 +102,7 @@
 	<main class="docs-main">
 		<header id="description">
 			<div class="docs-title"><h1 class="title">Core guide</h1></div>
-			<p class="docs-lead">Type-based multiple dispatch: methods and handlers, subtypes and aliases, specificity, error handling, and TypeScript. The first four sections cover the essentials.</p>
+			<p class="docs-lead">Type-based multiple dispatch: <code>_e()</code> chooses which functions apply to each call from the types of all its arguments. The guide covers methods and handlers, subtypes and aliases, specificity, error handling, and TypeScript; the essentials are in the first four sections.</p>
 			<ul class="docs-facts">
 				<li><b>Global:</b> <code>_e</code></li>
 				<li><b>Compatibility:</b> ES3+</li>
@@ -140,7 +140,7 @@ _e(['a', 'b'], '-').join(); //&gt; "a-b"</code><button type="button" aria-live="
 
 		<section>
 			<h2 id="sequence">Type sequences</h2>
-			<p>The dispatcher looks for the whole type sequence: a method of <code>Array</code> is attached in <code>_e(array)</code>, not in <code>_e(array, string)</code>. Global methods, assigned outside any type, are attached in every call:</p>
+			<p>The dispatcher looks for the whole type sequence (the type of each argument, in order): a method of <code>Array</code> is attached in <code>_e(array)</code>, not in <code>_e(array, string)</code>. Global methods, assigned outside any type, are attached in every call:</p>
 			<pre><code class="language-javascript">_e.fn({
   Array: {
     size: ([list]) =&gt; list.length,

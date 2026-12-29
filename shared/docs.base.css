@@ -59,7 +59,7 @@ a:hover, a:focus-visible { color: var(--docs-accent-ink); }
 /* Links within text: underlined, so they stand out without relying on color alone */
 main :is(p, li, dd) > a:not(.docs-button) {
   text-decoration: underline;
-  text-decoration-color: var(--docs-line-strong);
+  text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
@@ -119,18 +119,17 @@ p a, li a { overflow-wrap: break-word; }
     --docs-code-bg: transparent;
     --docs-code-ink: #1e1a11;
     --docs-code-comment: #665d49;
-    --docs-code-keyword: #80620f;
+    --docs-code-keyword: #9c3a1d;
     --docs-code-string: #4c6420;
-    --docs-code-number: #8f4a12;
-    --docs-code-name: #4a3806;
+    --docs-code-number: #1c6660;
+    --docs-code-name: #80620f;
     --docs-code-line: #d8c998;
   }
   .site-bar, .docs-skip, .docs-nav, .docs-toc, .docs-subbar, .docs-pager, .docs-anchor, .docs-top, .docs-tablist, button.copy, .site-footer nav, .home-hint, .home-choose, .home-import form { display: none !important; }
   .docs-tabpanel[hidden] { display: block !important; }
   .docs-tabpanel::before { content: attr(data-name); font-weight: 700; }
   .home-import { display: block !important; }
-  /* Nor the background of the words in code, whose margin would look like spaces, nor that of the chosen rule */
-  :not(pre) > code { padding: 0 !important; }
+  /* Nor the background of the chosen rule */
   .home-try span[data-rule] { background: none !important; box-shadow: none !important; }
   /* A heading goes with what follows it, and a block of code or a row of the reference is not cut, unless it is longer than the page */
   :is(h2, h3, .docs-term) { break-after: avoid; }

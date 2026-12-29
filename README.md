@@ -99,7 +99,7 @@ There is no build: each page is written by hand in each language, and the tests 
 - **Style sheets:** a new one goes into `shared/docs.css` and into the preloads of each page.
 - **New pages:** they go into the side navigation and the footer of the others, into `sitemap.xml`, and into the list of `shared/docs.search.js`.
 
-The colors, sizes, and times are in `shared/docs.tokens.css`. The mustard fill marks only the main action or what is selected.
+The colors, sizes, and times are in `shared/docs.tokens.css`. The mustard fill marks only the main action or what is selected. Headings, labels, and API names keep the technical term; the paragraph says it in plain words where a term does not explain itself.
 
 ## Deployment
 

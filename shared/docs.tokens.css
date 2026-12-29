@@ -14,32 +14,37 @@
   /* 4.5:1 or more on every light background */
   --docs-accent: #80620f;
   --docs-accent-ink: #4a3806;
-  --docs-accent-soft: #f8ebc4;
-  --docs-line: #ece4cf;
+  --docs-accent-soft: #f6e4a8;
+  --docs-line: #e9e0c8;
   --docs-line-strong: #d8c998;
   /* Edge of the text fields: 3:1 or more on every background */
   --docs-field-line: #948250;
   --docs-card: #fffefa;
-  --docs-chip: #f4eedd;
-  /* Code: dark in both themes */
+  --docs-chip: #eee6d0;
+  /* Code within the text: a box, an edge, and an ink of its own. Translucent, to be seen on every background */
+  --docs-code-chip: rgba(122, 92, 12, 0.12);
+  --docs-code-chip-line: rgba(122, 92, 12, 0.26);
+  --docs-code-chip-ink: #84300c;
+  /* Code blocks: dark in both themes. One hue per role: names in mustard, keywords in coral, strings in green, values in teal */
   --docs-code-bg: #201c12;
-  --docs-code-ink: #f6efdc;
+  --docs-code-ink: #f4eddb;
   --docs-code-comment: #a2977b;
-  --docs-code-keyword: #ecc452;
-  --docs-code-string: #b9ca82;
-  --docs-code-number: #eaa56d;
-  --docs-code-name: #dcc791;
+  --docs-code-keyword: #ff9478;
+  --docs-code-string: #a5d77a;
+  --docs-code-number: #7fd4cb;
+  --docs-code-name: #f3c44f;
   --docs-code-line: rgba(255, 255, 255, 0.1);
   --docs-code-hover: rgba(255, 255, 255, 0.1);
   --docs-code-mark: rgba(230, 182, 46, 0.2);
   --docs-code-scroll: rgba(255, 255, 255, 0.25);
 
-  /* Callouts: note (mustard) and warning (amber) */
-  --docs-note-bg: #f8f1dc;
-  --docs-warn-bg: #fdeeda;
-  --docs-warn-ink: #6b3a05;
+  /* Callouts: note (mustard) and warning (red-orange), each with its bar */
+  --docs-note-bg: #f7ecc0;
+  --docs-note-line: #d1a429;
+  --docs-warn-bg: #fce3d3;
+  --docs-warn-line: #d5602a;
+  --docs-warn-ink: #8a2f0b;
   /* Notices of the example apps */
-  --docs-note-line: #c9a94a;
   --docs-ok: #3f6b2a;
   --docs-ok-bg: #eef3de;
   --docs-danger: #a8321c;
@@ -53,6 +58,9 @@
   --docs-space-5: 2rem;
   --docs-space-6: 3rem;
   --docs-space-7: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+  /* Reading rhythm: between two paragraphs, and after a block (code, table, callout, list) */
+  --docs-flow: 1.2rem;
+  --docs-flow-block: 1.75rem;
 
   /* Shape: one radius per role */
   --docs-radius-s: 0.375rem;   /* inline pieces: code chips, navigation items, small controls */
@@ -101,17 +109,23 @@
     --docs-muted: #b9ae95;
     --docs-accent: #e0bf55;
     --docs-accent-ink: #f7e6b4;
-    --docs-accent-soft: #2f2811;
+    --docs-accent-soft: #3a300f;
     --docs-line: #332d1f;
     --docs-line-strong: #51472c;
     --docs-field-line: #85764c;
     --docs-card: #1d1a12;
-    --docs-chip: #272216;
-    --docs-code-bg: #0f0d08;
-    --docs-note-bg: #241f12;
-    --docs-warn-bg: #2b1d0e;
-    --docs-warn-ink: #f6c995;
-    --docs-note-line: #b8973c;
+    --docs-chip: #262219;
+    --docs-code-chip: rgba(255, 233, 168, 0.1);
+    --docs-code-chip-line: rgba(255, 233, 168, 0.22);
+    --docs-code-chip-ink: #f7a078;
+    /* Darker than the page, and with an edge that is seen on it */
+    --docs-code-bg: #0b0906;
+    --docs-code-line: rgba(255, 255, 255, 0.16);
+    --docs-note-bg: #2b250e;
+    --docs-note-line: #c9a12d;
+    --docs-warn-bg: #3b1a12;
+    --docs-warn-line: #e0723f;
+    --docs-warn-ink: #ffb595;
     --docs-ok: #a9c77a;
     --docs-ok-bg: #1d2414;
     --docs-danger: #f0a28f;

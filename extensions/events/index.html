@@ -125,7 +125,7 @@
 
 		<section>
 			<h2 id="quick_start">Quick start</h2>
-			<p>With a namespace in the event (<code>.save</code>), the listener can be removed later without keeping its function:</p>
+			<p>With a namespace (the name after the dot in <code>click.save</code>), the listener can be removed later without keeping its function:</p>
 			<pre><code class="language-javascript">var button = document.querySelector('#save');
 
 _events(button).on('click.save', function (event) {

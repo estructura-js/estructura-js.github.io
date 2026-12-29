@@ -93,7 +93,7 @@
 		<header class="home-hero" id="description">
 			<div>
 				<h1>Type-based multiple dispatch for JavaScript</h1>
-				<p class="home-lead">Estructura is a lightweight, dependency-free JavaScript framework that lets you assign functions to be automatically attached to custom or extended data types, based on one or more arguments.</p>
+				<p class="home-lead">Estructura is a lightweight, dependency-free JavaScript framework that lets you assign functions to be automatically attached to custom or extended data types, based on one or more arguments. It replaces the chains of <code>if/else</code> or <code>switch</code> that decide what to do by the type of each argument.</p>
 				<div class="home-actions">
 					<a class="docs-button docs-button-primary" href="guide/">Quick start guide</a>
 					<a class="docs-button" href="#extensions">View extensions</a>
@@ -108,7 +108,7 @@
 			</div>
 			<div class="home-try">
 				<pre><code class="nohighlight"><span class="home-line">_e.<span class="hljs-title">subtype</span>({</span><span class="home-line">  <span class="hljs-type">Object</span>: { <span class="hljs-type">Price</span>: (it) =&gt; <span class="hljs-string">'eur'</span> <span class="hljs-keyword">in</span> it }</span><span class="home-line">});</span><span class="home-line"> </span><span class="home-line">_e.<span class="hljs-title">fn</span>({</span><span data-rule="Number">  <span class="hljs-type">Number</span>: { <span class="hljs-type">Number</span>: { <span class="hljs-attr">add</span>: ([a, b]) =&gt; a + b } },</span><span data-rule="String">  <span class="hljs-type">String</span>: { <span class="hljs-type">String</span>: { <span class="hljs-attr">add</span>: ([a, b]) =&gt; a + <span class="hljs-string">' '</span> + b } },</span><span data-rule="Array">  <span class="hljs-type">Array</span>:  { <span class="hljs-type">Array</span>:  { <span class="hljs-attr">add</span>: ([a, b]) =&gt; a.concat(b) } },</span><span data-rule="Date">  <span class="hljs-type">Date</span>:   { <span class="hljs-type">Number</span>: { <span class="hljs-attr">add</span>: ([day, n]) =&gt; addDays(day, n) } },</span><span data-rule="Price">  <span class="hljs-type">Price</span>:  { <span class="hljs-type">Price</span>:  { <span class="hljs-attr">add</span>: ([a, b]) =&gt; addPrices(a, b) } }</span><span class="home-line">});</span></code></pre>
-				<p class="home-hint">Select a call: the definition that the dispatcher resolves is highlighted.</p>
+				<p class="home-hint">Select a call: the types of its arguments choose the highlighted function.</p>
 				<ul class="home-calls" aria-label="Calls to the dispatcher">
 					<li><button type="button" aria-pressed="true" data-call="Number"><code>_e(2, 3).add()</code><code class="home-result">5</code></button></li>
 					<li><button type="button" aria-pressed="false" data-call="String"><code>_e('Hello', 'Ana').add()</code><code class="home-result">"Hello Ana"</code></button></li>
@@ -152,7 +152,7 @@ const _e = require('estructura-js');</code><button type="button" aria-live="poli
 				<li>
 					<div>
 						<h3>Assignments: <code>_e.fn()</code></h3>
-						<p>Methods are assigned to a type sequence: the first key is the type of the first argument, and each nested type is that of the next argument. A method receives the arguments of the dispatcher in an array.</p>
+						<p>Methods are assigned to a type sequence: the first key is the type of the first argument, and each nested type is that of the next argument. A method receives the arguments of <code>_e()</code> in an array.</p>
 					</div>
 <pre><code class="language-javascript">_e.fn({
   String: {
@@ -170,7 +170,7 @@ const _e = require('estructura-js');</code><button type="button" aria-live="poli
 				<li>
 					<div>
 						<h3>Dispatch: <code>_e()</code></h3>
-						<p>The dispatcher resolves the types of its arguments at run time and returns an object with the methods assigned to that sequence.</p>
+						<p>The dispatcher detects the type of each argument at run time and returns an object with the methods assigned to that type sequence.</p>
 					</div>
 <pre><code class="language-javascript">_e('hello').describe();  //&gt; "Text: hello"
 _e([10, 20]).describe(); //&gt; "List of 2"

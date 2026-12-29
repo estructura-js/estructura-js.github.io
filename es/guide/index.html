@@ -102,7 +102,7 @@
 	<main class="docs-main">
 		<header id="description">
 			<div class="docs-title"><h1 class="title">Guía del núcleo</h1></div>
-			<p class="docs-lead">Despacho múltiple por tipos: métodos y manejadores, subtipos y alias, especificidad, control de errores y TypeScript. Las cuatro primeras secciones contienen lo esencial.</p>
+			<p class="docs-lead">Despacho múltiple por tipos: <code>_e()</code> elige qué funciones corresponden a cada llamada según el tipo de todos sus argumentos. La guía trata métodos y manejadores, subtipos y alias, especificidad, control de errores y TypeScript; las cuatro primeras secciones contienen lo esencial.</p>
 			<ul class="docs-facts">
 				<li><b>Global:</b> <code>_e</code></li>
 				<li><b>Compatibilidad:</b> ES3+</li>
@@ -140,7 +140,7 @@ _e(['a', 'b'], '-').join(); //&gt; "a-b"</code><button type="button" aria-live="
 
 		<section>
 			<h2 id="sequence">Secuencias de tipos</h2>
-			<p>El despachador busca la secuencia de tipos completa: un método de <code>Array</code> se adjunta en <code>_e(array)</code>, no en <code>_e(array, string)</code>. Los métodos globales, asignados fuera de cualquier tipo, se adjuntan en todas las llamadas:</p>
+			<p>El despachador busca la secuencia de tipos completa (el tipo de cada argumento, en orden): un método de <code>Array</code> se adjunta en <code>_e(array)</code>, no en <code>_e(array, string)</code>. Los métodos globales, asignados fuera de cualquier tipo, se adjuntan en todas las llamadas:</p>
 			<pre><code class="language-javascript">_e.fn({
   Array: {
     size: ([list]) =&gt; list.length,
@@ -237,7 +237,7 @@ _e.type([1, 2]);          //&gt; ["Object", "Array", "List"]</code><button type=
 });
 
 _e([1, 2]).show(); //&gt; "objeto"</code><button type="button" aria-live="polite" class="copy">Copiar</button></pre>
-			<p>Con <code>collision: 'specific'</code>, prevalece el tipo más específico, y los métodos globales son solo un «fallback». Es la elección habitual con subtipos:</p>
+			<p>Con <code>collision: 'specific'</code>, prevalece el tipo más específico, y los métodos globales quedan como último recurso. Es la elección habitual con subtipos:</p>
 			<pre><code class="language-javascript">_e.config({ collision: 'specific' });
 
 _e.fn({

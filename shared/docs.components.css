@@ -2,19 +2,21 @@
 
 /* ---------- Rhythm of the content ---------- */
 .docs-main > section { margin-top: 3.5rem; }
-.docs-main section > * + * { margin-top: var(--docs-space-3); }
+.docs-main section > * + * { margin-top: var(--docs-flow); }
 .docs-main section > h2 { margin-top: 4.5rem; }
 .docs-main section > h2:first-child { margin-top: 0; }
-.docs-main section > h3 { margin-top: 2.5rem; }
-.docs-main section > :is(h2, h3) + :is(p, ul, div, pre) { margin-top: var(--docs-space-2); }
+.docs-main section > h3 { margin-top: 2.75rem; }
+.docs-main section > :is(h2, h3) + :is(p, ul, div, pre) { margin-top: 0.75rem; }
 .docs-main section > h2 + h3 { margin-top: var(--docs-space-4); }
-.docs-main li > * + * { margin-top: var(--docs-space-2); }
+/* A block is closer to the text that introduces it than to the text that follows it */
+.docs-main section > :is(pre, ul, .docs-table, .docs-callout, .docs-demo) + :is(p, ul, pre, div):not(.docs-note, .docs-label) { margin-top: var(--docs-flow-block); }
+.docs-main li > * + * { margin-top: 0.6rem; }
 
 /* ---------- Headings ---------- */
 .title { font-size: clamp(2.1rem, 1.6rem + 2vw, 2.75rem); line-height: 1.1; letter-spacing: -0.03em; }
 main h2 { font-size: 1.6rem; letter-spacing: -0.02em; }
 main h3 { font-size: 1.15rem; letter-spacing: -0.01em; }
-main :is(h2, h3) code { padding: 0; background: none; font-size: 0.92em; }
+main :is(h2, h3) code { color: inherit; font-size: 0.92em; }
 
 /* "#" anchor of each heading and of each API row: visible on hover or with keyboard focus */
 .docs-anchor { margin-left: 0.4em; color: var(--docs-accent); font-weight: 400; opacity: 0; }
@@ -24,10 +26,9 @@ main :is(h2, h3) code { padding: 0; background: none; font-size: 0.92em; }
 /* ---------- Head of a page: what it is, in one screen ---------- */
 .docs-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--docs-space-2) 0.75rem; }
 .docs-lead { margin-top: var(--docs-space-3); font-size: 1.15rem; line-height: 1.55; color: var(--docs-muted); }
-.docs-lead code { color: var(--docs-ink); }
 .docs-facts {
-  display: flex; flex-wrap: wrap; gap: var(--docs-space-1) var(--docs-space-4);
-  margin-top: var(--docs-space-3);
+  display: flex; flex-wrap: wrap; gap: var(--docs-space-2) var(--docs-space-4);
+  margin-top: var(--docs-space-4);
   color: var(--docs-muted); font-size: var(--docs-font-s);
 }
 .docs-facts b { font-weight: 400; }
@@ -41,7 +42,7 @@ main :is(h2, h3) code { padding: 0; background: none; font-size: 0.92em; }
 
 /* ---------- Lists ---------- */
 main section ul:not([class]) > li { position: relative; padding-left: 1.25rem; }
-main section ul:not([class]) > li + li { margin-top: var(--docs-space-2); }
+main section ul:not([class]) > li + li { margin-top: 0.6rem; }
 main section ul:not([class]) > li::before {
   content: ''; position: absolute; left: 0.2rem; top: 0.65em;
   width: 0.35rem; height: 0.35rem; border-radius: var(--docs-radius-pill);
@@ -50,21 +51,22 @@ main section ul:not([class]) > li::before {
 
 /* API rows: the name, with its type, and below what it does */
 .docs-api { border-bottom: 1px solid var(--docs-line); }
-.docs-api > li { padding-block: 0.85rem; border-top: 1px solid var(--docs-line); }
-.docs-api > li > * + * { margin-top: 0.5rem; }
-.docs-api > li > .docs-term + * { margin-top: 0.15rem; }
+.docs-api > li { padding-block: 1.1rem; border-top: 1px solid var(--docs-line); }
+.docs-api > li > * + * { margin-top: 0.65rem; }
+.docs-api > li > .docs-term + * { margin-top: 0.35rem; }
 .docs-api > li:target { background: linear-gradient(90deg, var(--docs-accent-soft), transparent); }
 .docs-term { color: var(--docs-muted); }
-.docs-term > :is(code, b) { color: var(--docs-accent-ink); }
-.docs-term > code { padding: 0; background: none; color: var(--docs-accent-ink); font-size: 0.92rem; font-weight: 700; }
-.docs-type { margin-left: 0.4rem; color: var(--docs-muted); font-family: var(--docs-mono); font-size: var(--docs-font-xs); }
-.docs-need { margin-left: 0.4rem; color: var(--docs-accent); font-size: var(--docs-font-xs); font-weight: 700; }
+.docs-term > b { color: var(--docs-accent-ink); }
+.docs-term > code { color: var(--docs-code-chip-ink); font-size: 0.95rem; font-weight: 700; }
+.docs-type { margin-left: 0.5rem; color: var(--docs-muted); font-family: var(--docs-mono); font-size: var(--docs-font-xs); }
+.docs-need { margin-left: 0.5rem; color: var(--docs-accent); font-size: var(--docs-font-xs); font-weight: 700; }
 /* Name of a group of rows or of an example */
 .docs-label { font-weight: 700; }
+.docs-main section > * + .docs-label { margin-top: var(--docs-space-5); }
 .docs-label + * { margin-top: var(--docs-space-2) !important; }
 
 /* Note: a detail that can be skipped on a first reading */
-.docs-note { padding-left: 0.85rem; border-left: 2px solid var(--docs-line-strong); color: var(--docs-muted); font-size: var(--docs-font-m); }
+.docs-note { padding-left: 1rem; border-left: 2px solid var(--docs-line-strong); color: var(--docs-muted); font-size: var(--docs-font-m); }
 .docs-note b { color: var(--docs-ink); }
 /* The paragraphs of one note share its line */
 .docs-note + .docs-note:not(:has(> b:first-child)) { margin-top: 0 !important; padding-top: 0.5rem; }
@@ -72,7 +74,7 @@ main section ul:not([class]) > li::before {
 /* ---------- Tables ---------- */
 .docs-table { overflow-x: auto; }
 .docs-table table { width: 100%; border-collapse: collapse; font-size: var(--docs-font-m); }
-.docs-table :is(th, td) { padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--docs-line); text-align: left; vertical-align: top; }
+.docs-table :is(th, td) { padding: 0.75rem 1.25rem 0.75rem 0; border-bottom: 1px solid var(--docs-line); text-align: left; vertical-align: top; }
 .docs-table th { color: var(--docs-muted); font-size: var(--docs-font-s); }
 .docs-table tbody th { color: var(--docs-ink); }
 
@@ -100,7 +102,15 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 }
 
 /* ---------- Code ---------- */
-code { padding: 0.1em 0.35em; border-radius: 0.3rem; background: var(--docs-chip); }
+/* Within the text: a box with an edge and an ink of its own */
+code {
+  padding: 0.1em 0.38em;
+  border: 1px solid var(--docs-code-chip-line); border-radius: var(--docs-radius-s);
+  background: var(--docs-code-chip); color: var(--docs-code-chip-ink);
+}
+/* A name on a line of its own, and not a word within the text, has no box */
+:is(pre, h2, h3) code, :is(.docs-term, .site-install, .home-calls, .home-api) code { padding: 0; border: 0; background: none; }
+a code { color: inherit; }
 pre {
   position: relative;
   border-radius: var(--docs-radius-m);
@@ -109,24 +119,25 @@ pre {
   overflow: hidden;
 }
 pre code {
-  display: block; padding: 0.25rem 1.1rem 1rem; border-radius: 0; background: none;
+  display: block; padding: 0.25rem 1.25rem 1.15rem; border-radius: 0; color: inherit;
   font-size: 0.8125rem; line-height: 1.7; white-space: pre; overflow-x: auto;
   scrollbar-width: thin; scrollbar-color: var(--docs-code-scroll) transparent;
 }
 /* The room of the bar with the language, until docs.js adds it */
 pre::before { content: ''; display: block; height: 2.25rem; }
 pre:has(> .code-bar)::before { display: none; }
-.code-bar { display: flex; align-items: center; justify-content: space-between; height: 2.25rem; padding: 0 0.4rem 0 1.1rem; }
+.code-bar { display: flex; align-items: center; justify-content: space-between; height: 2.25rem; padding: 0 0.4rem 0 1.25rem; }
 .code-lang { color: var(--docs-code-comment); font-family: var(--docs-mono); font-size: 0.72rem; }
 
 /* Classes of highlight.js */
 .hljs-comment { color: var(--docs-code-comment); }
-:is(.hljs-keyword, .hljs-literal, .hljs-name, .hljs-meta) { color: var(--docs-code-keyword); }
+:is(.hljs-keyword, .hljs-name, .hljs-meta) { color: var(--docs-code-keyword); }
 .hljs-tag { color: var(--docs-code-comment); }
 :is(.hljs-string, .hljs-regexp) { color: var(--docs-code-string); }
-:is(.hljs-number, .hljs-symbol) { color: var(--docs-code-number); }
-:is(.hljs-attr, .hljs-attribute, .hljs-built_in, .hljs-type) { color: var(--docs-code-name); }
-.hljs-title { font-weight: 700; }
+/* Values and what the language gives: numbers, true, null, this, document */
+:is(.hljs-number, .hljs-symbol, .hljs-literal, .hljs-built_in, .hljs-variable.language_) { color: var(--docs-code-number); }
+:is(.hljs-attr, .hljs-attribute) { color: var(--docs-code-name); }
+:is(.hljs-title, .hljs-type) { font-weight: 700; }
 
 /* Copy button. The CSP does not allow data: images: its icon is drawn with borders */
 button.copy {
@@ -164,8 +175,8 @@ button.copy.is-copied::after {
 }
 .docs-tab:hover { color: var(--docs-ink); }
 .docs-tab[aria-selected="true"] { color: var(--docs-ink); border-bottom-color: var(--docs-mustard); }
-.docs-tabpanel { margin-top: 0.75rem; }
-.docs-tabpanel > * + * { margin-top: var(--docs-space-2); }
+.docs-tabpanel { margin-top: var(--docs-space-3); }
+.docs-tabpanel > * + * { margin-top: 0.75rem; }
 .docs-tabpanel:not([hidden]) { animation: docs-fade var(--docs-dur-2) var(--docs-ease); }
 
 /* ---------- Buttons ---------- */
@@ -182,17 +193,23 @@ button.copy.is-copied::after {
 .docs-button-primary:hover, .docs-demo button:not(.copy):hover { border-color: var(--docs-mustard-hover); background: var(--docs-mustard-hover); color: var(--docs-on-mustard); }
 .docs-button:active, .docs-demo button:active { transform: scale(0.98); }
 
-/* ---------- Callouts: what must not be missed ---------- */
-.docs-callout { padding: var(--docs-space-3) 1.1rem; border-radius: var(--docs-radius-m); background: var(--docs-note-bg); }
-.docs-callout > :is(b, strong):first-child { color: var(--docs-accent-ink); }
-.docs-callout-warn { background: var(--docs-warn-bg); }
-.docs-callout-warn > :is(b, strong):first-child { color: var(--docs-warn-ink); }
-:is(.docs-callout, .docs-demo) code { background: color-mix(in srgb, var(--docs-ink) 7%, transparent); }
+/* ---------- Callouts: what must not be missed. A note has a mustard bar, and a warning, a red-orange one ---------- */
+.docs-callout {
+  padding: 1.1rem 1.25rem;
+  border-left: var(--docs-marker) solid var(--docs-note-line); border-radius: 0 var(--docs-radius-m) var(--docs-radius-m) 0;
+  background: var(--docs-note-bg);
+}
+.docs-callout > * + * { margin-top: 0.6rem; }
+.docs-callout > :is(b, strong):first-child, .docs-callout > p:first-child > :is(b, strong):first-child { color: var(--docs-accent-ink); }
+.docs-callout-warn { border-left-color: var(--docs-warn-line); background: var(--docs-warn-bg); }
+.docs-callout-warn > :is(b, strong):first-child, .docs-callout-warn > p:first-child > :is(b, strong):first-child { color: var(--docs-warn-ink); }
+/* On a tinted background, the color of a link is not enough */
+.docs-callout a { color: var(--docs-accent-ink); }
 
 /* ---------- Live demo ---------- */
 .docs-demo {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--docs-space-2) 0.75rem;
-  padding: 1.1rem; min-height: 4rem;
+  padding: 1.25rem; min-height: 4rem;
   border: 1px solid var(--docs-line-strong); border-radius: var(--docs-radius-m);
   background: var(--docs-card);
 }

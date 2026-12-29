@@ -76,9 +76,11 @@ kbd {
   font-size: 0.72rem; line-height: 1.4; white-space: nowrap;
 }
 @media (scripting: none) { .site-search { display: none; } }
-/* With the colors of the system, what is chosen needs a line */
+/* With the colors of the system, what is chosen needs a line, and a block of code, its edge */
 @media (forced-colors: active) {
   :is(.docs-nav a, .docs-toc a, .docs-search a, .docs-tab, .home-calls button):is([aria-current], [aria-selected="true"], [aria-pressed="true"]), .home-try .is-match { outline: 2px solid Highlight; outline-offset: -2px; }
+  :is(pre, .home-try) { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .home-try pre { outline: 0; }
 }
 
 @media screen and (max-width: 63.99em) {
