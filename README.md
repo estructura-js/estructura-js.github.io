@@ -97,6 +97,7 @@ There is no build: each page is written by hand in each language, and the tests 
 - **Code:** `<pre><code class="language-javascript">` gets its copy button. In the guide, `//>` says what a line returns, and the tests run it. Within the text, a `<code>` of up to 30 characters is not cut at the end of a line.
 - **Alternatives:** a `<ul class="docs-options">` becomes tabs.
 - **Style sheets:** a new one goes into `shared/docs.css` and into the preloads of each page.
+- **Theme:** the `<head>` loads `shared/docs.theme.js` without `defer` and before the styles, so that the first paint already has the chosen theme.
 - **New pages:** they go into the side navigation and the footer of the others, into `sitemap.xml`, and into the list of `shared/docs.search.js`.
 
 The colors, sizes, and times are in `shared/docs.tokens.css`. The mustard fill marks only the main action or what is selected. Headings, labels, and API names keep the technical term; the paragraph says it in plain words where a term does not explain itself.

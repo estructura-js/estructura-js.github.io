@@ -97,6 +97,7 @@ No hay compilación: cada página se escribe a mano en cada idioma, y las prueba
 - **Código:** `<pre><code class="language-javascript">` recibe su botón de copiar. En la guía, `//>` dice lo que devuelve una línea, y las pruebas la ejecutan. Dentro del texto, un `<code>` de hasta 30 caracteres no se corta al final de la línea.
 - **Alternativas:** una `<ul class="docs-options">` se convierte en pestañas.
 - **Hojas de estilo:** una nueva va en `shared/docs.css` y en las precargas de cada página.
+- **Tema:** el `<head>` carga `shared/docs.theme.js` sin `defer` y antes de los estilos, para que el primer pintado ya tenga el tema elegido.
 - **Páginas nuevas:** van en la navegación lateral y en el pie de las demás, en `sitemap.xml` y en la lista de `shared/docs.search.js`.
 
 Los colores, los tamaños y los tiempos están en `shared/docs.tokens.css`. El relleno mostaza marca solo la acción principal o lo que está seleccionado. Los titulares, los rótulos y los nombres de la API conservan el término técnico; el párrafo lo dice con palabras llanas donde un término no se explica solo.

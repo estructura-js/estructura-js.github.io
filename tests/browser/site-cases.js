@@ -85,14 +85,14 @@
       var doc = page.doc, meta = function (key) { var el = doc.querySelector('meta[property="' + key + '"], meta[name="' + key + '"]'); return el && el.content; };
       if (urls[i] !== '/404.html') {
         var scripts = Array.from(doc.querySelectorAll('head script[src*="/"], head script[src^="app"], head script[src^="estructura"]')).filter(function (el) { return el.src.indexOf(location.origin) === 0; });
-        if (!doc.querySelector('meta[http-equiv="Content-Security-Policy"]') || !meta('og:title') || !meta('og:image') || meta('og:image') !== meta('twitter:image') || !scripts.length || !scripts.every(function (el) { return el.defer; })) {
+        if (!doc.querySelector('meta[http-equiv="Content-Security-Policy"]') || !meta('og:title') || !meta('og:image') || meta('og:image') !== meta('twitter:image') || !scripts.length || !scripts.every(function (el) { return el.defer !== /docs\.theme\.js$/.test(el.src); })) {
           unlike.push([urls[i], meta('og:image'), meta('twitter:image'), scripts.length]);
         }
       }
       page.frame.remove();
     }
     T.check('no page has scripts or styles blocked by its own policy, nor errors in the console', problems.length === 0, problems);
-    T.check('every page has a policy, the metadata of social networks with one image, and scripts with "defer"', unlike.length === 0, unlike);
+    T.check('every page has a policy, the metadata of social networks with one image, and scripts with "defer", except the one of the theme', unlike.length === 0, unlike);
 
     // The "Copy" button
     var http = await open('/es/extensions/http/'), pre = http.doc.querySelector('pre'), button = pre.querySelector('button.copy'), code = pre.querySelector('code');
@@ -177,16 +177,16 @@
         // The scroll bar of a window with 400% zoom is only 4 pixels wide, and phones have none
         narrow.doc.documentElement.style.scrollbarWidth = width < 360 ? 'none' : '';
         await until(function () { return narrow.win.innerWidth === width; });
-        // At least the logo, the guide, the extensions, the search, and the language. The others are in the menu and the footer
+        // At least the logo, the guide, the extensions, the theme, the search, and the language. The others are in the menu and the footer
         var bar = narrow.doc.querySelector('.site-links').getBoundingClientRect();
-        links = [].slice.call(narrow.doc.querySelectorAll('.site-bar :is(a, button)')).filter(function (link) { return narrow.win.getComputedStyle(link).display !== 'none'; });
+        links = [].slice.call(narrow.doc.querySelectorAll('.site-bar :is(a, button, .site-theme)')).filter(function (link) { return narrow.win.getComputedStyle(link).display !== 'none'; });
         links.forEach(function (link) {
           var box = link.getBoundingClientRect();
           // With larger letters, a link that has no room is in a second line, out of sight until it takes the focus
           if (/ 150$/.test(setting) && link.closest('.site-links') && box.top >= bar.bottom) { return; }
           if (!box.width || box.left < 0 || box.right > width || box.top >= bar.bottom) { cut.push(url + ' ' + setting + ' ' + link.className + ' ' + Math.round(box.left) + '-' + Math.round(box.right)); }
         });
-        if (links.length < 5) { cut.push(url + ' ' + setting + ': ' + links.length); }
+        if (links.length < 6) { cut.push(url + ' ' + setting + ': ' + links.length); }
       }
       narrow.frame.remove();
     }

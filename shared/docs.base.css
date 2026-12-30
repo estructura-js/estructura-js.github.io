@@ -7,7 +7,6 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: light dark;
   /* To animate the height of <details> */
   interpolate-size: allow-keywords;
   -webkit-text-size-adjust: 100%;
@@ -101,6 +100,9 @@ p a, li a { overflow-wrap: break-word; }
 }
 .docs-skip:hover, .docs-skip:focus-visible { color: var(--docs-card); }
 .docs-skip:focus-visible { transform: none; }
+
+/* While the theme changes (docs.theme.js) */
+.is-switching :is(*, *::after, *::before) { transition: none !important; }
 
 @keyframes docs-fade { from { opacity: 0; } to { opacity: 1; } }
 

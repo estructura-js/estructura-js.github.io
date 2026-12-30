@@ -244,6 +244,35 @@
       T.check(root + ': on a medium screen, the focus goes to the contents when they open, and back to the button with Escape', first === medium.$('.docs-toc a') && medium.doc.activeElement === opener && !visible(medium.$('.docs-toc .docs-panel')), first.outerHTML);
       medium.frame.remove();
 
+      // ---------- Theme ----------
+      localStorage.removeItem('estructura-theme');
+      var themed = await open(root + 'guide/'), other = await open(root + 'examples/pos-services-and-products/'), dark = themed.win.matchMedia('(prefers-color-scheme: dark)').matches;
+      var option = function (page, value) { return page.$('.site-theme input[value="' + value + '"]'); };
+      var look = function (page) { var style = page.win.getComputedStyle(page.doc.body); return [page.doc.documentElement.getAttribute('data-theme'), style.backgroundColor, page.$('meta[name="theme-color"]').content].join(); };
+      var LIGHT = 'light,rgb(251, 248, 239),#fbf8ef', DARK = 'dark,rgb(21, 19, 13),#15130d', looks = [look(themed), option(themed, 'auto').checked];
+      T.check(root + ': the choice of the theme is on the left of the search, and starts with the one of the system', themed.$('.site-theme').nextElementSibling === themed.$('.site-search') && looks.join() === [dark ? DARK : LIGHT, true].join(), looks);
+      looks = [];
+      for (var value of ['dark', 'light']) {
+        option(themed, value).click();
+        await until(function () { return look(other) === look(themed); });
+        var later = await open(root);
+        looks.push(look(themed), look(other), look(later), option(later, value).checked);
+        later.frame.remove();
+      }
+      T.check(root + ': the chosen theme is that of every page: the ones that are open, and the next ones', looks.join() === [DARK, DARK, DARK, true, LIGHT, LIGHT, LIGHT, true].join(), looks);
+      // Each tap goes on to the next one, where only the chosen one is seen
+      themed.frame.style.width = '390px';
+      await until(function () { return themed.win.innerWidth === 390; });
+      var place = themed.$('.site-theme').getBoundingClientRect(), taps = [];
+      for (var tap = 0; tap < 3; tap++) {
+        themed.doc.elementFromPoint(place.left + place.width / 2, place.top + place.height / 2).click();
+        taps.push(themed.$('.site-theme input:checked').value, themed.all('.site-theme label').filter(function (el) { return themed.win.getComputedStyle(el).opacity === '1'; }).length);
+      }
+      T.check(root + ': on a small screen, only the chosen theme is seen, and each tap goes on to the next one', taps.join() === 'dark,1,auto,1,light,1', taps);
+      localStorage.removeItem('estructura-theme');
+      themed.frame.remove();
+      other.frame.remove();
+
       // ---------- Small screen ----------
       var small = await open(root + 'extensions/dom/', 390);
       await until(function () { return small.$('.docs-toc'); });

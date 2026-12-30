@@ -3,6 +3,8 @@
 @font-face { font-family: 'A'; src: url('../fb.ttf'); font-weight: bold; font-display: swap; }
 
 :root {
+  color-scheme: light;
+
   /* Palette: paper, ink, and mustard. The filled mustard is only for the main action of a view and for what is selected
      in it; the accent is the same mustard, darkened until it can be read as text */
   --docs-mustard: #e6b62e;
@@ -100,8 +102,10 @@
   --docs-mono: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
 }
 
-@media screen and (prefers-color-scheme: dark) {
-  :root {
+/* docs.theme.js sets the theme: the chosen one, or the one of the system. On paper, always the light one */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
     --docs-mustard-hover: #f2c84d;
     --docs-on-mustard: #1d1603;
     --docs-paper: #15130d;

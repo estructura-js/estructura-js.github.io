@@ -37,7 +37,7 @@
 ::selection { background: var(--docs-accent); color: var(--docs-card); }
 ::placeholder { color: var(--docs-muted); opacity: 1; }
 
-html { color-scheme: light dark; -webkit-tap-highlight-color: transparent; }
+html { -webkit-tap-highlight-color: transparent; }
 html, body {
     width: 100%;
     height: 100vh;
@@ -179,10 +179,8 @@ body > header {
 }
 h1 span { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
 h1 img { height: 2rem; margin-right: 0.6rem; }
-@media (prefers-color-scheme: dark) {
-    /* The icons are dark on transparent: they are lightened like the logo of the documentation */
-    h1 img { filter: invert(1) hue-rotate(180deg) brightness(1.05); }
-}
+/* The icons are dark on transparent: they are lightened like the logo of the documentation */
+:root[data-theme="dark"] h1 img { filter: invert(1) hue-rotate(180deg) brightness(1.05); }
 
 main {
     flex-grow: 1;
